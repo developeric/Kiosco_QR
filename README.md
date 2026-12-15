@@ -39,3 +39,36 @@ La primera vez la app pide **Crear dueño**. Los empleados se crean desde Invent
 ## App del celular del dueño
 
 En la carpeta `movil/` hay una web instalable (PWA) de solo lectura que lee de Supabase. Ver `movil/README.md` y `db/supabase_movil.sql`.
+
+
+## Usar el sistema desde el celular, sin PC (caja en la nube)
+
+Hay dos formas de trabajar y se pueden combinar:
+
+| Modo | Dónde está la base | Sirve para |
+|---|---|---|
+| **PC** (como hasta ahora) | PostgreSQL en la PC del kiosco, copia a Supabase cada 5 min | Kioscos con PC; anda aunque se corte internet |
+| **Nube** | Supabase es la base principal; el servidor corre en Vercel | Kioscos sin PC: se vende y se gestiona todo desde el celular |
+
+### Pasos para el modo nube
+
+1. **Base:** si ya ejecutaste `db/supabase.sql` y `db/supabase_movil.sql` en Supabase, ejecutá también `db/nube_principal.sql`
+   (SQL Editor → pegar → Run). No borra nada.
+2. **Servidor (Vercel):** New Project → este repo, con **Root Directory = `server`**. Vercel detecta Express solo
+   (usa `server/server.js` y `server/vercel.json`, que compila con `npm run build`). Cargá las variables de entorno:
+   - `MODO_NUBE` = `true`
+   - `DATABASE_URL`: Supabase → Connect → **Transaction pooler** (puerto 6543; es el recomendado para Vercel) con tu contraseña.
+     Si no lo ves, el Session pooler también anda.
+   - `JWT_SECRET`: una frase larga y secreta (más de 32 caracteres).
+   - `CORS_ORIGIN`: la dirección de la caja (paso 3). Se puede cargar después y volver a hacer el deploy.
+   Cuando termine, `https://TU-SERVIDOR.vercel.app/api/salud` tiene que responder `{"ok":true}`.
+3. **Caja (Vercel):** New Project → este repo, con **Root Directory vacío** (la raíz). Variable `VITE_API_URL` =
+   `https://TU-SERVIDOR.vercel.app/api`. Después volvé al proyecto del servidor y poné la dirección de la caja en `CORS_ORIGIN`.
+4. **Primer uso:** abrí la caja en el celular. Si la base está vacía te pide **crear el Dueño**; después cargás productos y
+   empleados desde Inventario y Administración. Para instalarla como app: menú del navegador → "Agregar a la pantalla de inicio".
+5. **Cámara:** el botón de la cámara en Venta e Inventario lee códigos de barras. Pide permiso la primera vez y solo funciona con HTTPS (Vercel ya lo trae).
+
+El panel del dueño (`movil/`, solo lectura) sigue funcionando igual: lee las mismas tablas de Supabase.
+
+> Alternativa: `render.yaml` publica el mismo servidor en Render (el plan gratis se duerme a los 15 minutos sin uso).
+> En el login de la caja aparece el botón **Instalar app** (en iPhone explica el camino: Compartir → Agregar a inicio).

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   LuArrowLeft,
   LuBoxes,
+  LuCamera,
   LuFileDown,
   LuFileUp,
   LuPackagePlus,
@@ -16,6 +17,7 @@ import {
 import * as categoriasApi from '../../api/categorias.api'
 import * as productosApi from '../../api/productos.api'
 import BotonTema from '../../components/BotonTema'
+import CamaraEscaner from '../../components/CamaraEscaner'
 import Mensaje, { type TipoMensaje } from '../../components/Mensaje'
 import { boton } from '../../components/botones'
 import { formatearNumero, formatearPesos } from '../../utils/dinero'
@@ -49,7 +51,11 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
   const [filtroCategoria, setFiltroCategoria] = useState('')
   const [soloStockBajo, setSoloStockBajo] = useState(false)
   const [ventana, setVentana] = useState<Ventana>(null)
-  const [mensaje, setMensaje] = useState<{ texto: string; tipo: TipoMensaje } | null>(null)
+  const [camara, setCamara] = useState(false)
+  const [mensaje, setMensaje] = useState<{
+    texto: string
+    tipo: TipoMensaje
+  } | null>(null)
   const busquedaRef = useRef<HTMLInputElement>(null)
   const archivoRef = useRef<HTMLInputElement>(null) // input de archivo escondido
 
@@ -121,22 +127,24 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
 
   // Si se escanea un código con la pistola en el buscador:
   // existe -> se abre para cargar stock | no existe -> se abre "nuevo producto" con ese código.
+  const abrirPorCodigo = (codigo: string) => {
+    const existente = productos.find((p) => p.codigo === codigo)
+    setVentana(existente ? { tipo: 'stock', producto: existente } : { tipo: 'nuevo', codigo })
+    setBusqueda('')
+  }
+
   const enterEnBusqueda = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return
     const codigo = busqueda.trim()
     if (!/^\d{4,}$/.test(codigo)) return // solo si parece un código de barras (4 o más dígitos)
     // preventDefault: si no, el mismo Enter "aprieta" el formulario que se abre y lo envía vacío.
     e.preventDefault()
-    const existente = productos.find((p) => p.codigo === codigo)
-    setVentana(existente ? { tipo: 'stock', producto: existente } : { tipo: 'nuevo', codigo })
-    setBusqueda('')
+    abrirPorCodigo(codigo)
   }
 
   // Reemplaza un producto en la lista (o lo agrega si es nuevo) y la mantiene ordenada por nombre.
   const actualizarEnLista = (producto: Producto) => {
-    setProductos((lista) =>
-      [...lista.filter((p) => p.id !== producto.id), producto].sort((a, b) => a.nombre.localeCompare(b.nombre)),
-    )
+    setProductos((lista) => [...lista.filter((p) => p.id !== producto.id), producto].sort((a, b) => a.nombre.localeCompare(b.nombre)))
   }
 
   const cerrarVentana = () => {
@@ -158,11 +166,11 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
   return (
     <div className="min-h-screen p-4">
       {/* ----- Barra superior ----- */}
-      <header className="mx-auto mb-4 flex max-w-6xl items-center justify-between rounded-xl bg-superficie px-4 py-2 shadow">
+      <header className="mx-auto mb-4 flex max-w-6xl flex-wrap items-center justify-between gap-2 rounded-xl bg-superficie px-4 py-2 shadow">
         <h1 className="flex items-center gap-2 text-xl font-bold">
           <LuBoxes className="text-blue-600" /> Inventario
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <BotonTema />
           {/* Las decisiones importantes (empleados, aumentos, backups) están aparte */}
           <button
@@ -191,17 +199,26 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
 
         {/* ----- Herramientas ----- */}
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <div className="relative min-w-60 flex-1">
+          <div className="relative min-w-0 flex-1 basis-full sm:min-w-60 sm:basis-0">
             <LuSearch className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-texto-tenue" />
             <input
               ref={busquedaRef}
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               onKeyDown={enterEnBusqueda}
-              autoFocus
+              autoFocus={!window.matchMedia('(pointer: coarse)').matches}
               placeholder="Buscar por nombre o escanear un código"
-              className="w-full rounded-lg border-2 border-blue-400 bg-superficie p-2 pl-9 outline-none placeholder:text-texto-tenue focus:border-blue-600"
+              className="w-full rounded-lg border-2 border-blue-400 bg-superficie p-2 pr-11 pl-9 outline-none placeholder:text-texto-tenue focus:border-blue-600"
             />
+            <button
+              type="button"
+              onClick={() => setCamara(true)}
+              title="Escanear con la cámara"
+              aria-label="Escanear con la cámara"
+              className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md bg-blue-600 p-1.5 text-white hover:bg-blue-700"
+            >
+              <LuCamera />
+            </button>
           </div>
           <select
             value={filtroCategoria}
@@ -234,7 +251,72 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
 
         {/* ----- Tabla ----- */}
         {/* overflow-x-auto: en pantallas chicas la tabla se puede deslizar de costado */}
-        <div className="overflow-x-auto">
+        {/* Celular: una tarjeta por producto */}
+        <ul className="divide-y divide-borde md:hidden">
+          {filtrados.map((p) => {
+            const ganancia = p.precioVenta - p.precioCompra
+            const stockBajo = p.stock <= p.stockMinimo
+            return (
+              <li key={p.id} className="py-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {p.nombre}
+                      {p.ventaRapida && (
+                        <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-black dark:bg-amber-900/40 dark:text-amber-200">
+                          venta rápida
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-xs text-texto-suave">
+                      {p.categoriaId ? nombreCategoria.get(p.categoriaId) : 'Sin categoría'}
+                      {p.codigo && ` · ${p.codigo}`}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded px-2 py-0.5 text-sm tabular-nums ${
+                      stockBajo ? 'bg-red-100 font-bold text-red-800 dark:bg-red-900/40 dark:text-red-300' : 'bg-superficie-alt'
+                    }`}
+                  >
+                    {formatearNumero(p.stock)} u.
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center justify-between">
+                  <p className="text-sm tabular-nums">
+                    <b>{formatearPesos(p.precioVenta)}</b>
+                    <span className="ml-2 text-xs text-texto-suave">costo {formatearPesos(p.precioCompra)}</span>
+                    <span
+                      className={`ml-2 text-xs ${ganancia < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}
+                    >
+                      +{formatearPesos(ganancia)}
+                    </span>
+                  </p>
+                  <div className="flex">
+                    <button
+                      onClick={() => setVentana({ tipo: 'stock', producto: p })}
+                      aria-label="Cargar stock"
+                      className={`${ACCION} h-10 w-10 text-green-600`}
+                    >
+                      <LuPackagePlus />
+                    </button>
+                    <button
+                      onClick={() => setVentana({ tipo: 'editar', producto: p })}
+                      aria-label="Editar"
+                      className={`${ACCION} h-10 w-10 text-blue-600`}
+                    >
+                      <LuPencil />
+                    </button>
+                    <button onClick={() => darDeBaja(p)} aria-label="Dar de baja" className={`${ACCION} h-10 w-10 text-red-500`}>
+                      <LuTrash2 />
+                    </button>
+                  </div>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-borde text-texto-suave">
               <tr>
@@ -266,7 +348,9 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
                     <td className="text-texto-suave">{p.categoriaId ? nombreCategoria.get(p.categoriaId) : '—'}</td>
                     <td className="text-right tabular-nums">{formatearPesos(p.precioCompra)}</td>
                     <td className="text-right tabular-nums">{formatearPesos(p.precioVenta)}</td>
-                    <td className={`text-right tabular-nums ${ganancia < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}>
+                    <td
+                      className={`text-right tabular-nums ${ganancia < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}
+                    >
                       {formatearPesos(ganancia)}
                     </td>
                     <td className="text-right">
@@ -280,10 +364,18 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
                       </span>
                     </td>
                     <td className="text-right whitespace-nowrap">
-                      <button onClick={() => setVentana({ tipo: 'stock', producto: p })} title="Cargar stock" className={`${ACCION} text-green-600`}>
+                      <button
+                        onClick={() => setVentana({ tipo: 'stock', producto: p })}
+                        title="Cargar stock"
+                        className={`${ACCION} text-green-600`}
+                      >
                         <LuPackagePlus />
                       </button>
-                      <button onClick={() => setVentana({ tipo: 'editar', producto: p })} title="Editar" className={`${ACCION} text-blue-600`}>
+                      <button
+                        onClick={() => setVentana({ tipo: 'editar', producto: p })}
+                        title="Editar"
+                        className={`${ACCION} text-blue-600`}
+                      >
                         <LuPencil />
                       </button>
                       <button onClick={() => darDeBaja(p)} title="Dar de baja" className={`${ACCION} text-red-500`}>
@@ -295,12 +387,12 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
               })}
             </tbody>
           </table>
-          {filtrados.length === 0 && (
-            <p className="py-8 text-center text-texto-tenue">
-              {productos.length === 0 ? 'Todavía no cargaste productos. Empezá con "Nuevo producto".' : 'No hay productos que coincidan.'}
-            </p>
-          )}
         </div>
+        {filtrados.length === 0 && (
+          <p className="py-8 text-center text-texto-tenue">
+            {productos.length === 0 ? 'Todavía no cargaste productos. Empezá con "Nuevo producto".' : 'No hay productos que coincidan.'}
+          </p>
+        )}
         {/* ----- Excel: abajo a la derecha, después de todos los productos ----- */}
         <div className="mt-4 flex justify-end gap-2">
           <button onClick={exportar} title="Descargar el inventario como Excel" className={BOTON_EXCEL}>
@@ -314,6 +406,16 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
         </div>
       </main>
 
+      {camara && (
+        <CamaraEscaner
+          onCodigo={(c) => {
+            setCamara(false)
+            abrirPorCodigo(c)
+          }}
+          onCerrar={() => setCamara(false)}
+        />
+      )}
+
       {/* ----- Ventanas ----- */}
       {(ventana?.tipo === 'nuevo' || ventana?.tipo === 'editar') && (
         <ProductoFormModal
@@ -321,7 +423,9 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
           codigoInicial={ventana.tipo === 'nuevo' ? ventana.codigo : undefined}
           categorias={categorias}
           onCategoriaCreada={(c) =>
-            setCategorias((lista) => (lista.some((x) => x.id === c.id) ? lista : [...lista, c].sort((a, b) => a.nombre.localeCompare(b.nombre))))
+            setCategorias((lista) =>
+              lista.some((x) => x.id === c.id) ? lista : [...lista, c].sort((a, b) => a.nombre.localeCompare(b.nombre)),
+            )
           }
           onCancelar={cerrarVentana}
           onGuardado={(producto, esNuevo) => {
@@ -331,9 +435,7 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
           }}
         />
       )}
-      {ventana?.tipo === 'importar' && (
-        <ImportarModal archivo={ventana.archivo} onCancelar={cerrarVentana} onImportado={importado} />
-      )}
+      {ventana?.tipo === 'importar' && <ImportarModal archivo={ventana.archivo} onCancelar={cerrarVentana} onImportado={importado} />}
       {ventana?.tipo === 'stock' && (
         <StockModal
           producto={ventana.producto}

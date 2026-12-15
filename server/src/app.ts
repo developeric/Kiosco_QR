@@ -7,7 +7,10 @@ import { manejarErrores } from './middlewares/errores.js'
 
 export const app = express()
 
-app.use(cors()) // permite que el frontend (puerto 5173) le hable a la API (puerto 3000)
+// CORS: qué páginas pueden hablarle a la API. En tu PC alcanza con permitir todo; en internet
+// se limita a las direcciones de CORS_ORIGIN (separadas por coma), ej.: https://kiosco-caja.vercel.app
+const origenes = process.env.CORS_ORIGIN?.split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean)
+app.use(cors(origenes?.length ? { origin: origenes } : undefined))
 app.use(express.json()) // convierte el body JSON en req.body
 
 // Página de inicio: si alguien abre http://localhost:3000 sin ruta, le mostramos por dónde seguir.

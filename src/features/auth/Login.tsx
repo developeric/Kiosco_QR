@@ -6,6 +6,7 @@ import { LuArrowLeft, LuCrown, LuDelete, LuLogIn, LuStore, LuUserRound } from 'r
 import * as authApi from '../../api/auth.api'
 import { ErrorApi } from '../../api/cliente'
 import { guardarSesion } from '../../api/sesion'
+import BotonInstalar from '../../components/BotonInstalar'
 import BotonTema from '../../components/BotonTema'
 import Mensaje from '../../components/Mensaje'
 import type { Usuario } from '../../types'
@@ -106,6 +107,7 @@ export default function Login({ onLogin }: Props) {
                 </button>
               ))}
             </div>
+            <BotonInstalar />
           </>
         ) : (
           // <form> con onSubmit: se envía con el botón o apretando Enter.

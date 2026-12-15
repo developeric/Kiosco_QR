@@ -54,6 +54,20 @@ export default function SeccionRespaldo() {
   }
 
   if (!estado) return <p className="text-texto-suave">Cargando…</p>
+  // Servidor en la nube: la base es Supabase, que hace sus propios backups
+  if (estado.modoNube) {
+    return (
+      <div className="rounded-lg border border-borde p-4">
+        <h3 className="mb-2 flex items-center gap-2 font-semibold">
+          <LuCloud className="text-blue-600" /> Tus datos están en la nube
+        </h3>
+        <p className="text-sm text-texto-suave">
+          Este sistema guarda todo directamente en Supabase, así que no hace falta copiar nada ni tener la PC prendida. Los backups de la base los
+          hace Supabase.
+        </p>
+      </div>
+    )
+  }
   const { backups, nube } = estado
   const ultimoFallo = backups.recientes[0] && !backups.recientes[0].ok ? backups.recientes[0] : null
 

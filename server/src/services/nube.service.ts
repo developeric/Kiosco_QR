@@ -113,8 +113,8 @@ export async function sincronizar() {
     // ejecutó db/supabase_movil.sql (la tabla no existe), no pasa nada.
     await nube
       .query(
-        `INSERT INTO nube_estado (id, ultima_copia) VALUES (1, now())
-         ON CONFLICT (id) DO UPDATE SET ultima_copia = EXCLUDED.ultima_copia`,
+        `INSERT INTO nube_estado (id, ultima_copia, principal) VALUES (1, now(), FALSE)
+         ON CONFLICT (id) DO UPDATE SET ultima_copia = EXCLUDED.ultima_copia, principal = FALSE`,
       )
       .catch(() => {})
 
@@ -161,4 +161,15 @@ export function programarSincronizacion() {
   setTimeout(vuelta, 20_000)
   setInterval(vuelta, MINUTOS_ENTRE_COPIAS * 60_000)
   console.log(`Nube: copia a Supabase cada ${MINUTOS_ENTRE_COPIAS} minutos`)
+}
+
+// Modo nube: la base de Supabase ES la principal. Se anota para que el celular del dueño no muestre
+// el aviso de "la PC no envía datos". Necesita haber ejecutado db/nube_principal.sql (si no, se ignora).
+export function marcarComoPrincipal() {
+  pool
+    .query(
+      `INSERT INTO nube_estado (id, ultima_copia, principal) VALUES (1, now(), TRUE)
+       ON CONFLICT (id) DO UPDATE SET principal = TRUE, ultima_copia = now()`,
+    )
+    .catch(() => console.log('Aviso: ejecutá db/nube_principal.sql en Supabase para que el panel del dueño sepa que la base es la principal.'))
 }

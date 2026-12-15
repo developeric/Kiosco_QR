@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
+import './utils/instalar' // empieza a escuchar el aviso de "se puede instalar" lo antes posible
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -12,3 +13,9 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+// Service worker mínimo: Chrome lo pide para ofrecer "Instalar app". No guarda nada en caché,
+// así la caja siempre muestra datos al día (necesita internet igual).
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))
+}

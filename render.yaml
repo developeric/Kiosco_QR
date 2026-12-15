@@ -1,0 +1,22 @@
+# Plano para publicar el servidor (API) en Render: https://render.com  ->  New + -> Blueprint
+# Render lee este archivo y crea el servicio. Los valores secretos los cargás vos en el panel.
+services:
+  - type: web
+    name: kiosco-api
+    runtime: node
+    rootDir: server
+    plan: starter # "free" se duerme a los 15 minutos sin uso y tarda ~1 minuto en despertar
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/salud
+    envVars:
+      - key: MODO_NUBE
+        value: "true"
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL # Supabase -> Connect -> Session pooler (con la contraseña de la base)
+        sync: false
+      - key: JWT_SECRET # una frase larga y secreta (más de 32 caracteres)
+        sync: false
+      - key: CORS_ORIGIN # la dirección de la caja en Vercel, sin "/" al final
+        sync: false

@@ -7,9 +7,20 @@ pg.types.setTypeParser(1700, (valor) => parseFloat(valor)) // 1700 = NUMERIC (pr
 pg.types.setTypeParser(20, (valor) => parseInt(valor, 10)) // 20 = BIGINT (lo que devuelve COUNT)
 pg.types.setTypeParser(1082, (valor) => valor) // 1082 = DATE: queda "2026-12-15", sin correrse por zona horaria
 
+// Las bases en internet (Supabase) exigen conexión cifrada (SSL); la de tu PC, no.
+// Se activa sola si la dirección no es local; DATABASE_SSL=true/false lo fuerza.
+const esLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL ?? '')
+const usarSsl = process.env.DATABASE_SSL ? process.env.DATABASE_SSL === 'true' : !esLocal
+
 export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
+  // rejectUnauthorized:false acepta el certificado de Supabase sin verificar la cadena; igual viaja cifrado.
+  ssl: usarSsl ? { rejectUnauthorized: false } : undefined,
+  // En Vercel (muchas copias del servidor a la vez) cada una usa pocas conexiones para no agotar las de Supabase.
+  max: Number(process.env.DB_MAX_CONEXIONES) || (process.env.VERCEL ? 3 : 10),
 })
+// Un corte momentáneo de la base no tiene que tirar abajo el servidor
+pool.on('error', (error) => console.error('Error en una conexión inactiva de la base:', error.message))
 
 // Tipo de lo que se puede usar para hacer consultas: el pool o un cliente dentro de una transacción.
 export type Consultable = pg.Pool | pg.PoolClient

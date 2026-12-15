@@ -15,7 +15,7 @@ export default function Modal({ titulo, icono, children, ancho = 'normal' }: Pro
     <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4">
       {/* max-h + overflow-y-auto: si el contenido es más alto que la pantalla, se puede scrollear */}
       <div
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-xl bg-superficie p-6 shadow-lg ${ancho === 'grande' ? 'max-w-lg' : 'max-w-sm'}`}
+        className={`max-h-[90dvh] w-full overflow-y-auto rounded-xl bg-superficie p-6 shadow-lg ${ancho === 'grande' ? 'max-w-lg' : 'max-w-sm'}`}
       >
         <h2 className="mb-4 flex items-center gap-2 text-xl font-bold">
           {icono} {titulo}

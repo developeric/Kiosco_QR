@@ -3,6 +3,7 @@ export type MedioPago = 'efectivo' | 'transferencia' | 'mixto' | 'fiado'
 
 export interface Estado {
   ultima_copia: string | null // cuándo la PC copió datos por última vez
+  principal: boolean // true si el sistema guarda directo en la nube (no hay copia que se pueda atrasar)
   hoy: string
   turno_abierto: { id: number; empleado: string; inicio: string; efectivo_inicial: number } | null
 }

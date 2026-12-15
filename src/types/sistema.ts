@@ -15,6 +15,7 @@ export interface EstadoSistema {
     ultimoIntento: { fecha: string; ok: boolean; filas: number; mensaje: string | null } | null
     ultimaExitosa: { fecha: string; filas: number } | null
   }
+  modoNube: boolean // true si el servidor corre en la nube y la base es Supabase
 }
 
 // Aumento masivo de precios

@@ -2,7 +2,8 @@
 // La pistola "escribe" el código como un teclado y al final manda Enter.
 // Si en cambio se escribe un nombre, van apareciendo los productos que coinciden.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { LuScanBarcode } from 'react-icons/lu'
+import { LuCamera, LuScanBarcode } from 'react-icons/lu'
+import CamaraEscaner from '../../components/CamaraEscaner'
 import { formatearPesos } from '../../utils/dinero'
 import { normalizar } from '../../utils/texto'
 import type { Producto } from '../../types'
@@ -16,13 +17,18 @@ interface Props {
 }
 
 const MAX_SUGERENCIAS = 8
+// En celulares (pantalla táctil) NO se vuelve a enfocar el campo solo: abriría el teclado a cada toque.
+const esTactil = () => window.matchMedia('(pointer: coarse)').matches
 
 export default function Escaner({ productos, onEncontrado, onNoEncontrado, bloqueado, senalEnfocar }: Props) {
   const [codigo, setCodigo] = useState('')
   const [marcado, setMarcado] = useState(0) // cuál sugerencia está resaltada (flechas arriba/abajo)
+  const [camara, setCamara] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const enfocar = () => inputRef.current?.focus()
+  const enfocar = () => {
+    if (!esTactil()) inputRef.current?.focus()
+  }
 
   // Cuando se cierra una ventana (bloqueado pasa a false) o llega la señal, el cursor vuelve al escáner.
   useEffect(() => {
@@ -58,6 +64,14 @@ export default function Escaner({ productos, onEncontrado, onNoEncontrado, bloqu
     setCodigo('')
     setMarcado(0)
     enfocar()
+  }
+
+  // Un código leído con la cámara se trata igual que uno escrito + Enter
+  const codigoDeCamara = (leido: string) => {
+    setCamara(false)
+    const porCodigo = productos.find((p) => p.codigo === leido)
+    if (porCodigo) onEncontrado(porCodigo)
+    else onNoEncontrado(leido)
   }
 
   const manejarTecla = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -110,8 +124,18 @@ export default function Escaner({ productos, onEncontrado, onNoEncontrado, bloqu
         autoComplete="off"
         role="combobox"
         aria-expanded={sugerencias.length > 0}
-        className="w-full rounded-lg border-2 border-blue-400 bg-superficie p-3 pl-12 text-lg outline-none placeholder:text-texto-tenue focus:border-blue-600"
+        className="w-full rounded-lg border-2 border-blue-400 bg-superficie p-3 pr-14 pl-12 text-lg outline-none placeholder:text-texto-tenue focus:border-blue-600"
       />
+      <button
+        type="button"
+        onClick={() => setCamara(true)}
+        title="Escanear con la cámara"
+        aria-label="Escanear con la cámara"
+        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg bg-blue-600 p-2 text-xl text-white hover:bg-blue-700"
+      >
+        <LuCamera />
+      </button>
+      {camara && <CamaraEscaner onCodigo={codigoDeCamara} onCerrar={() => setCamara(false)} />}
 
       {/* Lista de coincidencias. onMouseDown + preventDefault: al hacer click no se le quita el foco al campo. */}
       {sugerencias.length > 0 && (

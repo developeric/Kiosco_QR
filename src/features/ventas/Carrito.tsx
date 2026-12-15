@@ -22,44 +22,85 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar }: Props) {
   }
 
   return (
-    <table className="mt-4 w-full text-left">
-      <thead className="border-b border-borde text-sm text-texto-suave">
-        <tr>
-          <th className="py-2">Producto</th>
-          <th className="text-center">Cantidad</th>
-          <th className="text-right">Precio</th>
-          <th className="text-right">Subtotal</th>
-          <th className="w-10"></th>
-        </tr>
-      </thead>
-      <tbody>
+    <>
+      {/* Celular: una tarjeta por producto (la tabla no entra en una pantalla angosta) */}
+      <ul className="mt-4 divide-y divide-borde sm:hidden">
         {items.map((item) => (
-          <tr key={item.productoId} className="border-b border-borde">
-            <td className="py-2">{item.nombre}</td>
-            <td className="text-center">
-              <button onClick={() => onCambiarCantidad(item.productoId, -1)} title="Quitar uno" className={BOTON_CANTIDAD}>
-                <LuMinus />
-              </button>
-              <span className="inline-block w-10 text-center">{item.cantidad}</span>
-              <button onClick={() => onCambiarCantidad(item.productoId, 1)} title="Agregar uno" className={BOTON_CANTIDAD}>
-                <LuPlus />
-              </button>
-            </td>
-            <td className="text-right tabular-nums">{formatearPesos(item.precioVenta)}</td>
-            <td className="text-right font-medium tabular-nums">{formatearPesos(item.precioVenta * item.cantidad)}</td>
-            <td className="text-right">
+          <li key={item.productoId} className="py-3">
+            <div className="flex items-start justify-between gap-2">
+              <p className="min-w-0 font-medium">{item.nombre}</p>
               <button
                 onClick={() => onQuitar(item.productoId)}
-                title="Quitar de la venta"
                 aria-label={`Quitar ${item.nombre} de la venta`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40"
+                className="-mt-1 -mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40"
               >
                 <LuTrash2 />
               </button>
-            </td>
-          </tr>
+            </div>
+            <div className="mt-1 flex items-center justify-between">
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => onCambiarCantidad(item.productoId, -1)}
+                  aria-label="Quitar uno"
+                  className={`${BOTON_CANTIDAD} h-10 w-10`}
+                >
+                  <LuMinus />
+                </button>
+                <span className="inline-block w-10 text-center text-lg">{item.cantidad}</span>
+                <button
+                  onClick={() => onCambiarCantidad(item.productoId, 1)}
+                  aria-label="Agregar uno"
+                  className={`${BOTON_CANTIDAD} h-10 w-10`}
+                >
+                  <LuPlus />
+                </button>
+                <span className="ml-2 text-sm text-texto-suave tabular-nums">× {formatearPesos(item.precioVenta)}</span>
+              </div>
+              <p className="text-lg font-bold tabular-nums">{formatearPesos(item.precioVenta * item.cantidad)}</p>
+            </div>
+          </li>
         ))}
-      </tbody>
-    </table>
+      </ul>
+
+      <table className="mt-4 hidden w-full text-left sm:table">
+        <thead className="border-b border-borde text-sm text-texto-suave">
+          <tr>
+            <th className="py-2">Producto</th>
+            <th className="text-center">Cantidad</th>
+            <th className="text-right">Precio</th>
+            <th className="text-right">Subtotal</th>
+            <th className="w-10"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.productoId} className="border-b border-borde">
+              <td className="py-2">{item.nombre}</td>
+              <td className="text-center">
+                <button onClick={() => onCambiarCantidad(item.productoId, -1)} title="Quitar uno" className={BOTON_CANTIDAD}>
+                  <LuMinus />
+                </button>
+                <span className="inline-block w-10 text-center">{item.cantidad}</span>
+                <button onClick={() => onCambiarCantidad(item.productoId, 1)} title="Agregar uno" className={BOTON_CANTIDAD}>
+                  <LuPlus />
+                </button>
+              </td>
+              <td className="text-right tabular-nums">{formatearPesos(item.precioVenta)}</td>
+              <td className="text-right font-medium tabular-nums">{formatearPesos(item.precioVenta * item.cantidad)}</td>
+              <td className="text-right">
+                <button
+                  onClick={() => onQuitar(item.productoId)}
+                  title="Quitar de la venta"
+                  aria-label={`Quitar ${item.nombre} de la venta`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40"
+                >
+                  <LuTrash2 />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   )
 }

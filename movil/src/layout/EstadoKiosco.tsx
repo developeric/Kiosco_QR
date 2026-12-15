@@ -8,7 +8,7 @@ import type { Estado } from '../types'
 const MINUTOS_PARA_AVISAR = 30
 
 export default function EstadoKiosco({ estado }: { estado: Estado }) {
-  const atrasado = !estado.ultima_copia || minutosDesde(estado.ultima_copia) > MINUTOS_PARA_AVISAR
+  const atrasado = !estado.principal && (!estado.ultima_copia || minutosDesde(estado.ultima_copia) > MINUTOS_PARA_AVISAR)
   const turno = estado.turno_abierto
 
   return (
@@ -24,7 +24,7 @@ export default function EstadoKiosco({ estado }: { estado: Estado }) {
             'Caja cerrada'
           )}
         </span>
-        {estado.ultima_copia && <span>Datos {hace(estado.ultima_copia)}</span>}
+        {!estado.principal && estado.ultima_copia && <span>Datos {hace(estado.ultima_copia)}</span>}
       </div>
       {atrasado && (
         <p className="flex items-start gap-2 rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">
