@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react'
+// react-icons trae miles de íconos como componentes de React.
+// "lu" es el set Lucide: se importa solo lo que se usa, así la app no pesa de más.
+import { LuArrowLeft, LuCrown, LuDelete, LuLogIn, LuStore, LuUserRound } from 'react-icons/lu'
+// "* as authApi" junta todas las funciones del archivo en un objeto: authApi.login(), authApi.listarUsuarios()
+import * as authApi from '../../api/auth.api'
+import { guardarSesion } from '../../api/sesion'
+import BotonTema from '../../components/BotonTema'
+import Mensaje from '../../components/Mensaje'
+import type { Usuario } from '../../types'
+
+// Las "props" son los datos que un componente recibe de su padre (App.tsx).
+interface Props {
+  onLogin: (usuario: Usuario) => void
+}
+
+const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
+const TECLA = 'flex items-center justify-center rounded-lg bg-superficie-alt p-3 text-xl hover:bg-superficie-hover'
+
+export default function Login({ onLogin }: Props) {
+  const [usuarios, setUsuarios] = useState<Usuario[]>([])
+  const [elegido, setElegido] = useState<Usuario | null>(null)
+  const [pin, setPin] = useState('')
+  const [error, setError] = useState('')
+  const [cargando, setCargando] = useState(false)
+
+  useEffect(() => {
+    // .then se ejecuta cuando la Promise termina bien; .catch si falla.
+    authApi
+      .listarUsuarios()
+      .then(setUsuarios)
+      .catch(() => setError('No se pudo conectar con el servidor. ¿Está prendida la API?'))
+  }, [])
+
+  const ingresar = async (e: React.FormEvent) => {
+    e.preventDefault() // evita que el formulario recargue la página
+    if (!elegido || !pin) return
+
+    setCargando(true)
+    setError('')
+    try {
+      const { token, usuario } = await authApi.login(elegido.id, pin)
+      guardarSesion(token, usuario)
+      onLogin(usuario)
+    } catch (err) {
+      setError((err as Error).message)
+      setPin('')
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  const tocarNumero = (n: string) => setPin((p) => (p.length < 6 ? p + n : p))
+
+  const volver = () => {
+    setElegido(null)
+    setPin('')
+    setError('')
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="relative w-full max-w-sm rounded-xl bg-superficie p-6 shadow">
+        <BotonTema className="absolute top-3 right-3" />
+
+        <h1 className="mb-4 flex items-center justify-center gap-2 text-2xl font-bold">
+          <LuStore className="text-blue-600" /> Kiosco
+        </h1>
+
+        {error && <Mensaje tipo="error" texto={error} className="mb-3" />}
+
+        {!elegido ? (
+          <>
+            <p className="mb-2 text-texto-suave">¿Quién sos?</p>
+            <div className="grid gap-2">
+              {usuarios.map((u) => (
+                <button
+                  key={u.id}
+                  onClick={() => setElegido(u)}
+                  className="flex items-center gap-3 rounded-lg bg-superficie-alt p-4 text-left text-lg hover:bg-superficie-hover"
+                >
+                  {u.rol === 'dueno' ? <LuCrown className="text-amber-500" /> : <LuUserRound className="text-texto-suave" />}
+                  {u.nombre}
+                  <span className="ml-auto text-sm text-texto-tenue">{u.rol === 'dueno' ? 'Dueño' : 'Empleado'}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          // <form> con onSubmit: se envía con el botón o apretando Enter.
+          <form onSubmit={ingresar}>
+            <p className="mb-2 text-texto-suave">
+              Hola <b className="text-texto">{elegido.nombre}</b>, ingresá tu PIN
+            </p>
+            <input
+              type="password" // muestra puntitos en vez de los números
+              inputMode="numeric" // en celulares abre el teclado numérico
+              autoFocus
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} // borra todo lo que no sea número
+              maxLength={6}
+              className="mb-3 w-full rounded-lg border-2 border-blue-400 bg-superficie p-3 text-center text-2xl tracking-widest outline-none"
+            />
+            <div className="mb-3 grid grid-cols-3 gap-2">
+              {TECLAS.map((n) => (
+                // type="button" para que tocarlo no envíe el formulario
+                <button key={n} type="button" onClick={() => tocarNumero(n)} className={TECLA}>
+                  {n}
+                </button>
+              ))}
+              <button type="button" onClick={() => setPin((p) => p.slice(0, -1))} title="Borrar" className={TECLA}>
+                <LuDelete />
+              </button>
+              <button type="button" onClick={() => tocarNumero('0')} className={TECLA}>
+                0
+              </button>
+              <button
+                type="submit"
+                disabled={cargando || !pin}
+                title="Entrar"
+                className="flex items-center justify-center rounded-lg bg-blue-600 p-3 text-xl text-white hover:bg-blue-700 disabled:opacity-40"
+              >
+                <LuLogIn />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={volver}
+              className="flex w-full items-center justify-center gap-1 text-sm text-texto-suave hover:underline"
+            >
+              <LuArrowLeft /> Elegir otro usuario
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}

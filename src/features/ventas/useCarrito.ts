@@ -1,0 +1,43 @@
+// Custom hook con toda la lógica del carrito. La pantalla solo lo usa:
+//   const carrito = useCarrito()
+//   carrito.agregar(producto) / carrito.total / carrito.vaciar() ...
+import { useState } from 'react'
+import type { ItemCarrito, Producto } from '../../types'
+
+export function useCarrito() {
+  const [items, setItems] = useState<ItemCarrito[]>([])
+
+  // Agrega un producto. Si ya estaba, le suma 1 a la cantidad.
+  const agregar = (producto: Producto) => {
+    setItems((anterior) => {
+      const existente = anterior.find((i) => i.productoId === producto.id)
+      if (existente) {
+        // .map devuelve un array NUEVO: en React nunca se modifica el estado directamente.
+        return anterior.map((i) => (i.productoId === producto.id ? { ...i, cantidad: i.cantidad + 1 } : i))
+      }
+      return [...anterior, { productoId: producto.id, nombre: producto.nombre, cantidad: 1, precioVenta: producto.precioVenta }]
+    })
+  }
+
+  // Suma o resta cantidad. Si llega a 0, el producto se saca del carrito.
+  const cambiarCantidad = (productoId: number, diferencia: number) => {
+    setItems((anterior) =>
+      anterior
+        .map((i) => (i.productoId === productoId ? { ...i, cantidad: i.cantidad + diferencia } : i))
+        .filter((i) => i.cantidad > 0),
+    )
+  }
+
+  const quitar = (productoId: number) => setItems((anterior) => anterior.filter((i) => i.productoId !== productoId))
+
+  const vaciar = () => setItems([])
+
+  // Si cambia el precio de un producto que ya está en el carrito, lo actualizamos.
+  const actualizarPrecio = (productoId: number, precioVenta: number) =>
+    setItems((anterior) => anterior.map((i) => (i.productoId === productoId ? { ...i, precioVenta } : i)))
+
+  // Valor calculado: se recalcula en cada render a partir de "items".
+  const total = items.reduce((suma, i) => suma + i.precioVenta * i.cantidad, 0)
+
+  return { items, total, agregar, cambiarCantidad, quitar, vaciar, actualizarPrecio }
+}

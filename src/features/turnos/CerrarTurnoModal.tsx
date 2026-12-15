@@ -1,0 +1,104 @@
+// Ventana de cierre de turno: muestra cuánto debería haber, pide lo contado y muestra el arqueo.
+import { useState } from 'react'
+import { LuCircleAlert, LuCircleCheck, LuLockKeyhole, LuLogOut, LuX } from 'react-icons/lu'
+import * as turnosApi from '../../api/turnos.api'
+import Fila from '../../components/Fila'
+import InputDinero from '../../components/InputDinero'
+import Mensaje from '../../components/Mensaje'
+import Modal from '../../components/Modal'
+import { boton } from '../../components/botones'
+import { formatearPesos } from '../../utils/dinero'
+import type { CierreTurno, ResumenTurno } from '../../types'
+
+interface Props {
+  resumen: ResumenTurno | null
+  onCancelar: () => void
+  onTerminar: () => void // después de ver el resultado (cierra la sesión)
+}
+
+// Colores del resultado del arqueo
+const COLOR_RESULTADO = {
+  justa: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
+  falta: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+  sobra: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+}
+
+export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar }: Props) {
+  const [contado, setContado] = useState<number | null>(null)
+  const [cierre, setCierre] = useState<CierreTurno | null>(null)
+  const [error, setError] = useState('')
+
+  const confirmar = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (contado === null) {
+      setError('Ingresá lo que contaste (si no hay nada, poné 0)')
+      return
+    }
+    try {
+      setCierre(await turnosApi.cerrar(contado))
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+
+  // ----- Paso 2: resultado del arqueo -----
+  if (cierre) {
+    const estado = cierre.diferencia === 0 ? 'justa' : cierre.diferencia < 0 ? 'falta' : 'sobra'
+    return (
+      <Modal titulo="Turno cerrado" icono={<LuCircleCheck className="text-green-600" />}>
+        {resumen && <Fila texto="Empezaste el turno con" monto={resumen.efectivoInicial} />}
+        <Fila texto="Debería haber" monto={cierre.esperado} fuerte />
+        <Fila texto="Contaste" monto={cierre.contado} fuerte />
+        <p className={`mt-2 flex justify-between rounded p-2 font-bold ${COLOR_RESULTADO[estado]}`}>
+          <span className="flex items-center gap-2">
+            {estado === 'justa' ? <LuCircleCheck /> : <LuCircleAlert />}
+            {estado === 'justa' ? 'Caja justa' : estado === 'falta' ? 'Falta' : 'Sobra'}
+          </span>
+          {/* Math.abs saca el signo: -100 -> 100 */}
+          <span>{formatearPesos(Math.abs(cierre.diferencia))}</span>
+        </p>
+        <button onClick={onTerminar} className={`${boton.primario} mt-4 w-full`}>
+          <LuLogOut /> Listo
+        </button>
+      </Modal>
+    )
+  }
+
+  // ----- Paso 1: contar la caja -----
+  return (
+    <Modal titulo="Cerrar turno" icono={<LuLockKeyhole />}>
+      <form onSubmit={confirmar}>
+        {resumen && (
+          <div className="mb-4 rounded-lg bg-superficie-alt p-3">
+            <Fila texto="Empezaste el turno con:" monto={resumen.efectivoInicial} />
+            <Fila texto="+ Ventas en efectivo:" monto={resumen.ventasEfectivo} />
+            <Fila texto="+ Transferencias:" monto={resumen.ventasTransferencia} />
+            <div className="my-1 border-t border-borde" />
+            <Fila texto="Deberías tener:" monto={resumen.deberiaHaber} fuerte />
+          </div>
+        )}
+        <p className="mb-2 text-sm text-texto-suave">
+          Contá el efectivo de la caja, sumale las transferencias recibidas y escribí el total.
+        </p>
+        <InputDinero
+          valor={contado}
+          onChange={(v) => {
+            setContado(v)
+            setError('')
+          }}
+          autoFocus
+          className="text-2xl"
+        />
+        {error && <Mensaje tipo="error" texto={error} className="mt-2" />}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" onClick={onCancelar} className={boton.secundario}>
+            <LuX /> Cancelar
+          </button>
+          <button type="submit" className={boton.oscuro}>
+            <LuLockKeyhole /> Cerrar
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kiosco - Venta</title>
+    <!-- Aplica el tema ANTES de que cargue React, para que no se vea un "flash" blanco
+         al abrir la app en modo oscuro. Usa la misma clave que src/hooks/useTema.ts -->
+    <script>
+      try {
+        const guardado = localStorage.getItem('kiosco_tema')
+        const oscuro = guardado ? guardado === 'oscuro' : matchMedia('(prefers-color-scheme: dark)').matches
+        if (oscuro) document.documentElement.classList.add('dark')
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
