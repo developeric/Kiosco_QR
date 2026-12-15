@@ -15,8 +15,8 @@ export default function PantallaFiados() {
   return (
     <Cargable datos={datos} error={error} cargando={cargando}>
       {(f) => (
-        <div className="space-y-3">
-          <Tarjeta>
+        <div className="grid items-start gap-3 lg:grid-cols-3">
+          <Tarjeta className="lg:col-span-3">
             <p className="text-sm text-texto-suave">Total que te deben</p>
             <p className="text-4xl font-bold text-amber-600 tabular-nums dark:text-amber-400">{formatearPesos(f.total)}</p>
             <p className="mt-1 text-sm text-texto-suave">
@@ -24,7 +24,7 @@ export default function PantallaFiados() {
             </p>
           </Tarjeta>
 
-          {f.clientes.length === 0 && <p className="py-6 text-center text-texto-tenue">Nadie debe plata. 🎉</p>}
+          {f.clientes.length === 0 && <p className="col-span-full py-6 text-center text-texto-tenue">Nadie debe plata. 🎉</p>}
 
           {f.clientes.map((c) => (
             <Tarjeta key={c.nombre}>

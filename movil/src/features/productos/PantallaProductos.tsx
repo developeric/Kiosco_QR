@@ -13,7 +13,7 @@ export default function PantallaProductos() {
   const bajos = useDatos(api.stockBajo, [version])
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
       <section>
         <h2 className="mb-2 flex items-center gap-2 font-semibold">
           <LuTrophy className="text-amber-500" /> Más vendidos

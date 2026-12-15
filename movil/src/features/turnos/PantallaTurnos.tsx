@@ -55,7 +55,7 @@ export default function PantallaTurnos() {
         turnos.length === 0 ? (
           <p className="py-8 text-center text-texto-tenue">Todavía no hay turnos.</p>
         ) : (
-          <div className="space-y-3">
+          <div className="grid items-start gap-3 lg:grid-cols-2">
             {turnos.map((t) => (
               <Tarjeta key={t.id}>
                 <div className="flex items-start justify-between gap-2">
@@ -83,7 +83,7 @@ export default function PantallaTurnos() {
                 {t.observaciones && <p className="mt-2 rounded-lg bg-superficie-alt px-2 py-1 text-sm">“{t.observaciones}”</p>}
               </Tarjeta>
             ))}
-            <p className="py-2 text-center text-xs text-texto-tenue">
+            <p className="col-span-full py-2 text-center text-xs text-texto-tenue">
               “Debía haber” suma efectivo y transferencias, igual que la caja de la PC. Se muestran los últimos 30 turnos.
             </p>
           </div>

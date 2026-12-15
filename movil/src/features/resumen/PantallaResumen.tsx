@@ -18,7 +18,7 @@ export default function PantallaResumen() {
       {(r) => {
         const maximo = Math.max(...r.por_dia.map((d) => d.total), 1)
         return (
-          <div className="space-y-3">
+          <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
             <Tarjeta>
               <p className="text-sm text-texto-suave">Vendido</p>
               <p className="text-4xl font-bold tabular-nums">{formatearPesos(r.total)}</p>
@@ -30,7 +30,7 @@ export default function PantallaResumen() {
               </p>
             </Tarjeta>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 lg:col-span-2 lg:gap-4">
               <Dato titulo="Efectivo" valor={formatearPesos(r.efectivo)} icono={<LuBanknote className="text-green-600" />} />
               <Dato titulo="Transferencias" valor={formatearPesos(r.transferencia)} icono={<LuSmartphone className="text-blue-600" />} />
               <Dato titulo="Fiado (a cobrar)" valor={formatearPesos(r.fiado)} icono={<LuNotebookPen className="text-amber-600" />} />
@@ -38,14 +38,14 @@ export default function PantallaResumen() {
             </div>
 
             {r.anuladas > 0 && (
-              <p className="flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-300">
+              <p className="flex items-center gap-2 rounded-xl bg-red-50 lg:col-span-3 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-300">
                 <LuBan />
                 {r.anuladas} {r.anuladas === 1 ? 'venta anulada' : 'ventas anuladas'} por {formatearPesos(r.anuladas_monto)} (no suman arriba)
               </p>
             )}
 
             {r.por_dia.length > 1 && (
-              <Tarjeta>
+              <Tarjeta className="lg:col-span-3">
                 <h2 className="mb-3 font-semibold">Día por día</h2>
                 <ul className="space-y-2">
                   {r.por_dia.map((d) => (
@@ -67,7 +67,7 @@ export default function PantallaResumen() {
               </Tarjeta>
             )}
 
-            {r.ventas === 0 && r.anuladas === 0 && <p className="py-6 text-center text-texto-tenue">No hay ventas en este período.</p>}
+            {r.ventas === 0 && r.anuladas === 0 && <p className="py-6 text-center text-texto-tenue lg:col-span-3">No hay ventas en este período.</p>}
           </div>
         )
       }}

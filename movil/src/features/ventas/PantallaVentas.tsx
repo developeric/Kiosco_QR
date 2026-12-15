@@ -32,8 +32,8 @@ export default function PantallaVentas() {
         const lista = soloAnuladas ? ventas.filter((v) => v.anulada) : ventas
         const cantAnuladas = ventas.filter((v) => v.anulada).length
         return (
-          <div className="space-y-3">
-            <div className="flex gap-2">
+          <div className="grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">
+            <div className="col-span-full flex gap-2">
               <Chip activo={!soloAnuladas} onClick={() => setSoloAnuladas(false)}>
                 Todas ({ventas.length})
               </Chip>
@@ -42,7 +42,7 @@ export default function PantallaVentas() {
               </Chip>
             </div>
 
-            {lista.length === 0 && <p className="py-8 text-center text-texto-tenue">No hay ventas para mostrar.</p>}
+            {lista.length === 0 && <p className="col-span-full py-8 text-center text-texto-tenue">No hay ventas para mostrar.</p>}
 
             {lista.map((v) => {
               const medio = MEDIOS[v.medio_pago]
@@ -99,7 +99,7 @@ export default function PantallaVentas() {
             })}
 
             {ventas.length >= LIMITE && (
-              <p className="py-2 text-center text-xs text-texto-tenue">Se muestran las últimas {LIMITE} ventas del período.</p>
+              <p className="col-span-full py-2 text-center text-xs text-texto-tenue">Se muestran las últimas {LIMITE} ventas del período.</p>
             )}
           </div>
         )
