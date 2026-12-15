@@ -196,3 +196,71 @@ export async function desactivarProducto(id: number, usuarioId: number) {
   })
   return { ok: true }
 }
+
+// ---------------------------------------------------------------------
+// AUMENTO MASIVO de precios (por ejemplo, +8% a todas las bebidas)
+// Igual que la importación de Excel: con "simular" se calcula todo dentro de una
+// transacción y al final se hace ROLLBACK, así la vista previa muestra exactamente
+// lo que va a pasar sin guardar nada.
+// ---------------------------------------------------------------------
+export interface OpcionesAumento {
+  porcentaje: number // 8 = +8%, -10 = rebaja del 10%
+  categoriaId: number | null // null = todos los productos
+  aplicarA: 'venta' | 'compra' | 'ambos'
+  redondeo: number // 0 = sin redondear; 10, 50, 100 = al múltiplo más cercano para arriba
+}
+
+// Aplica el porcentaje y el redondeo a un precio
+function nuevoPrecio(precio: number, { porcentaje, redondeo }: OpcionesAumento) {
+  const calculado = precio * (1 + porcentaje / 100)
+  if (!redondeo) return Math.round(calculado * 100) / 100 // solo a centavos
+  // Si sube, redondeamos para arriba (Math.ceil); si baja, al más cercano (Math.round).
+  const redondear = porcentaje >= 0 ? Math.ceil : Math.round
+  return redondear(calculado / redondeo) * redondeo
+}
+
+export async function aumentarPrecios(opciones: OpcionesAumento, usuarioId: number, simular: boolean) {
+  const db = await pool.connect()
+  try {
+    await db.query('BEGIN')
+    const { rows } = await db.query(
+      `SELECT id, nombre, precio_compra, precio_venta FROM productos
+       WHERE activo AND ($1::int IS NULL OR categoria_id = $1)
+       ORDER BY nombre`,
+      [opciones.categoriaId],
+    )
+
+    const cambios = []
+    for (const p of rows) {
+      const compra = opciones.aplicarA === 'venta' ? p.precio_compra : nuevoPrecio(p.precio_compra, opciones)
+      const venta = opciones.aplicarA === 'compra' ? p.precio_venta : nuevoPrecio(p.precio_venta, opciones)
+      if (compra === p.precio_compra && venta === p.precio_venta) continue // no cambia (ej.: precio 0)
+
+      await db.query('UPDATE productos SET precio_compra = $1, precio_venta = $2 WHERE id = $3', [compra, venta, p.id])
+      cambios.push({
+        id: p.id,
+        nombre: p.nombre,
+        antes: { compra: p.precio_compra, venta: p.precio_venta },
+        despues: { compra, venta },
+      })
+    }
+
+    if (simular) {
+      await db.query('ROLLBACK')
+    } else {
+      await registrarAuditoria(
+        { usuarioId, accion: 'aumento_masivo', entidad: 'productos', detalle: { ...opciones, productos: cambios.length } },
+        db,
+      )
+      await db.query('COMMIT')
+    }
+    return { simulacion: simular, cantidad: cambios.length, cambios }
+  } catch (error) {
+    await db.query('ROLLBACK')
+    // Un precio que pase el máximo de la columna (NUMERIC 12,2) da este error de Postgres
+    if ((error as any).code === '22003') throw new ErrorHttp(400, 'Con ese porcentaje algún precio queda demasiado alto')
+    throw error
+  } finally {
+    db.release()
+  }
+}

@@ -20,6 +20,9 @@ export function leerSesion(): Usuario | null {
 
 export const leerToken = () => localStorage.getItem(CLAVE_TOKEN)
 
+// Reemplaza solo el token (por ejemplo, después de cambiar el PIN)
+export const guardarToken = (token: string) => localStorage.setItem(CLAVE_TOKEN, token)
+
 export function borrarSesion() {
   localStorage.removeItem(CLAVE_TOKEN)
   localStorage.removeItem(CLAVE_USUARIO)

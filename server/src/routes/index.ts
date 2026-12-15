@@ -1,8 +1,11 @@
 // Junta todas las rutas de la API. En app.ts se montan bajo "/api".
 import { Router } from 'express'
 import { authRoutes } from './auth.routes.js'
+import { usuariosRoutes } from './usuarios.routes.js'
 import { productosRoutes } from './productos.routes.js'
 import { categoriasRoutes } from './categorias.routes.js'
+import { clientesRoutes } from './clientes.routes.js'
+import { sistemaRoutes } from './sistema.routes.js'
 import { turnosRoutes } from './turnos.routes.js'
 import { ventasRoutes } from './ventas.routes.js'
 import { reportesRoutes } from './reportes.routes.js'
@@ -10,8 +13,11 @@ import { reportesRoutes } from './reportes.routes.js'
 export const rutas = Router()
 
 rutas.use('/auth', authRoutes)
+rutas.use('/usuarios', usuariosRoutes)
 rutas.use('/productos', productosRoutes)
 rutas.use('/categorias', categoriasRoutes)
+rutas.use('/clientes', clientesRoutes)
+rutas.use('/sistema', sistemaRoutes)
 rutas.use('/turnos', turnosRoutes)
 rutas.use('/ventas', ventasRoutes)
 rutas.use('/reportes', reportesRoutes)

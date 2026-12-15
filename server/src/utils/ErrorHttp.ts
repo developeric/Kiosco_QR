@@ -6,6 +6,8 @@ export class ErrorHttp extends Error {
   constructor(
     public status: number, // "public" en el constructor crea la propiedad this.status automáticamente
     mensaje: string,
+    // Datos extra para el frontend, por ejemplo { segundos: 30 } cuando un usuario queda bloqueado.
+    public datos?: Record<string, unknown>,
   ) {
     super(mensaje) // llama al constructor de Error con el mensaje
   }

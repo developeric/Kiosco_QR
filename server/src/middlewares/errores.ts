@@ -8,7 +8,8 @@ export function manejarErrores(error: Error, _req: Request, res: Response, _next
   // Errores "esperados" (datos inválidos, no encontrado, etc.): devolvemos su código y mensaje.
   // instanceof pregunta si el error fue creado con la clase ErrorHttp.
   if (error instanceof ErrorHttp) {
-    return res.status(error.status).json({ error: error.message })
+    // "...error.datos" agrega los datos extra (si hay) al JSON: { error, segundos: 30 }
+    return res.status(error.status).json({ error: error.message, ...error.datos })
   }
 
   // Errores que tira Express al leer el body: archivo muy grande o JSON mal escrito.

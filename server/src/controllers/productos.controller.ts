@@ -117,3 +117,22 @@ export async function importarExcel(req: Request, res: Response) {
   }
   res.json(resultado)
 }
+
+// POST /api/productos/aumento?simular=true
+// body: { porcentaje: 8, categoriaId: null, aplicarA: 'venta', redondeo: 10 }
+export async function aumentarPrecios(req: Request, res: Response) {
+  const porcentaje = Number(req.body.porcentaje)
+  const categoriaId = req.body.categoriaId == null || req.body.categoriaId === '' ? null : leerId(req.body.categoriaId)
+  const { aplicarA } = req.body
+  const redondeo = Number(req.body.redondeo ?? 0)
+
+  if (!Number.isFinite(porcentaje) || porcentaje === 0 || porcentaje < -90 || porcentaje > 500) {
+    throw new ErrorHttp(400, 'El porcentaje tiene que ser distinto de 0, entre -90 y 500')
+  }
+  if (req.body.categoriaId != null && req.body.categoriaId !== '' && categoriaId === null) throw new ErrorHttp(400, 'Categoría inválida')
+  if (!['venta', 'compra', 'ambos'].includes(aplicarA)) throw new ErrorHttp(400, 'Elegí a qué precio aplicar el aumento')
+  if (![0, 10, 50, 100].includes(redondeo)) throw new ErrorHttp(400, 'Redondeo inválido')
+
+  const simular = req.query.simular === 'true'
+  res.json(await productosService.aumentarPrecios({ porcentaje, categoriaId, aplicarA, redondeo }, req.usuario!.id, simular))
+}

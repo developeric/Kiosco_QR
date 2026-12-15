@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { LuBoxes, LuLogOut, LuPlay, LuWallet } from 'react-icons/lu'
+import { ErrorApi } from '../../api/cliente'
 import * as turnosApi from '../../api/turnos.api'
 import BotonTema from '../../components/BotonTema'
 import InputDinero from '../../components/InputDinero'
@@ -12,9 +13,10 @@ interface Props {
   onTurnoAbierto: (turno: Turno) => void
   onSalir: () => void
   onInventario?: () => void // solo llega si es el dueño
+  onRecargar: () => void // si alguien abrió un turno mientras tanto, se vuelve a consultar
 }
 
-export default function AbrirTurno({ usuario, onTurnoAbierto, onSalir, onInventario }: Props) {
+export default function AbrirTurno({ usuario, onTurnoAbierto, onSalir, onInventario, onRecargar }: Props) {
   const [efectivo, setEfectivo] = useState<number | null>(null)
   const [error, setError] = useState('')
 
@@ -28,6 +30,8 @@ export default function AbrirTurno({ usuario, onTurnoAbierto, onSalir, onInventa
     try {
       onTurnoAbierto(await turnosApi.abrir(efectivo))
     } catch (err) {
+      // 409 = ya hay un turno abierto (lo abrió otro desde otra PC): volvemos a consultar
+      if (err instanceof ErrorApi && err.status === 409) return onRecargar()
       setError((err as Error).message)
     }
   }

@@ -13,7 +13,8 @@ import type { CierreTurno, ResumenTurno } from '../../types'
 interface Props {
   resumen: ResumenTurno | null
   onCancelar: () => void
-  onTerminar: () => void // después de ver el resultado (cierra la sesión)
+  onTerminar: () => void // después de ver el resultado
+  textoTerminar?: string // texto del botón final ("Listo", "Abrir mi turno"...)
 }
 
 // Colores del resultado del arqueo
@@ -23,7 +24,7 @@ const COLOR_RESULTADO = {
   sobra: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
 }
 
-export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar }: Props) {
+export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, textoTerminar = 'Listo' }: Props) {
   const [contado, setContado] = useState<number | null>(null)
   const [cierre, setCierre] = useState<CierreTurno | null>(null)
   const [error, setError] = useState('')
@@ -46,7 +47,8 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar }: Pr
     const estado = cierre.diferencia === 0 ? 'justa' : cierre.diferencia < 0 ? 'falta' : 'sobra'
     return (
       <Modal titulo="Turno cerrado" icono={<LuCircleCheck className="text-green-600" />}>
-        {resumen && <Fila texto="Empezaste el turno con" monto={resumen.efectivoInicial} />}
+        <p className="mb-2 text-sm text-texto-suave">Turno de {cierre.de}</p>
+        <Fila texto="Empezó el turno con" monto={cierre.efectivoInicial} />
         <Fila texto="Debería haber" monto={cierre.esperado} fuerte />
         <Fila texto="Contaste" monto={cierre.contado} fuerte />
         <p className={`mt-2 flex justify-between rounded p-2 font-bold ${COLOR_RESULTADO[estado]}`}>
@@ -58,7 +60,7 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar }: Pr
           <span>{formatearPesos(Math.abs(cierre.diferencia))}</span>
         </p>
         <button onClick={onTerminar} className={`${boton.primario} mt-4 w-full`}>
-          <LuLogOut /> Listo
+          <LuLogOut /> {textoTerminar}
         </button>
       </Modal>
     )
@@ -66,15 +68,22 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar }: Pr
 
   // ----- Paso 1: contar la caja -----
   return (
-    <Modal titulo="Cerrar turno" icono={<LuLockKeyhole />}>
+    <Modal titulo={resumen ? `Cerrar turno de ${resumen.usuarioNombre}` : 'Cerrar turno'} icono={<LuLockKeyhole />}>
       <form onSubmit={confirmar}>
         {resumen && (
           <div className="mb-4 rounded-lg bg-superficie-alt p-3">
             <Fila texto="Empezaste el turno con:" monto={resumen.efectivoInicial} />
             <Fila texto="+ Ventas en efectivo:" monto={resumen.ventasEfectivo} />
             <Fila texto="+ Transferencias:" monto={resumen.ventasTransferencia} />
+            {resumen.cobrosFiadoEfectivo + resumen.cobrosFiadoTransferencia > 0 && (
+              <Fila texto="+ Cobros de fiados:" monto={resumen.cobrosFiadoEfectivo + resumen.cobrosFiadoTransferencia} />
+            )}
+            {resumen.devoluciones > 0 && <Fila texto="− Devoluciones:" monto={-resumen.devoluciones} />}
             <div className="my-1 border-t border-borde" />
             <Fila texto="Deberías tener:" monto={resumen.deberiaHaber} fuerte />
+            {resumen.ventasFiado > 0 && (
+              <p className="mt-1 text-xs text-texto-tenue">Lo fiado ({formatearPesos(resumen.ventasFiado)}) no se cuenta: todavía no se cobró.</p>
+            )}
           </div>
         )}
         <p className="mb-2 text-sm text-texto-suave">

@@ -2,28 +2,36 @@ import { conTransaccion, pool } from '../config/db.js'
 import { ErrorHttp } from '../utils/ErrorHttp.js'
 import { MONTO_MAXIMO, redondear } from '../utils/dinero.js'
 import { registrarAuditoria } from './auditoria.service.js'
+import { turnoDelUsuario } from './turnos.service.js'
 
-export type MedioPago = 'efectivo' | 'transferencia'
 export interface ItemPedido {
   productoId: number
   cantidad: number
 }
 
-// Crea una venta. Solo se reciben id y cantidad: los PRECIOS los busca el servidor en la base
-// (nunca hay que confiar en precios que manda el navegador).
-//
-// Todo va en una transacción: venta, ítems, stock y movimientos se guardan juntos o no se guarda nada.
-export function crearVenta(usuarioId: number, medioPago: MedioPago, items: ItemPedido[]) {
-  return conTransaccion(async (db) => {
-    const turno = await db.query('SELECT id FROM turnos WHERE usuario_id = $1 AND fin IS NULL', [usuarioId])
-    if (turno.rows.length === 0) throw new ErrorHttp(409, 'Tenés que abrir un turno antes de vender')
+// Cómo se paga. Se mandan los montos y el servidor revisa que cierren con el total:
+//   - Efectivo:       { efectivo: total }
+//   - Transferencia:  { transferencia: total }
+//   - Mixto:          { efectivo: 3000, transferencia: 4650 }
+//   - Fiado:          { clienteId: 5 } (todo fiado) o { clienteId: 5, efectivo: 2000 } (entrega una parte)
+//   - pagaCon: el billete que entregó, para calcular el vuelto (solo informativo)
+export interface Pago {
+  efectivo: number
+  transferencia: number
+  clienteId: number | null
+  pagaCon: number | null
+}
 
-    // "= ANY($1)" busca todos los ids del array en una sola consulta.
+// Crea una venta. Los PRECIOS los busca el servidor en la base (nunca se confía en el navegador).
+// Todo en una transacción: venta, ítems, stock y movimientos se guardan juntos o nada.
+export function crearVenta(usuarioId: number, items: ItemPedido[], pago: Pago) {
+  return conTransaccion(async (db) => {
+    const turnoId = await turnoDelUsuario(db, usuarioId)
+
     const productos = await db.query(
       'SELECT id, nombre, precio_compra, precio_venta FROM productos WHERE id = ANY($1) AND activo',
       [items.map((i) => i.productoId)],
     )
-    // new Map crea un "diccionario" id -> producto para buscarlos rápido.
     const porId = new Map(productos.rows.map((p) => [p.id, p]))
 
     let total = 0
@@ -35,16 +43,34 @@ export function crearVenta(usuarioId: number, medioPago: MedioPago, items: ItemP
     total = redondear(total)
     if (total > MONTO_MAXIMO) throw new ErrorHttp(400, 'El total de la venta es demasiado alto')
 
+    // ----- Revisar el pago -----
+    const pagado = redondear(pago.efectivo + pago.transferencia)
+    let fiado = 0
+    if (pago.clienteId) {
+      const cliente = await db.query('SELECT id FROM clientes WHERE id = $1 AND activo', [pago.clienteId])
+      if (!cliente.rows[0]) throw new ErrorHttp(400, 'El cliente no existe')
+      fiado = redondear(total - pagado)
+      if (fiado <= 0) throw new ErrorHttp(400, 'Para anotar como fiado tiene que quedar algo a deber')
+    } else if (pagado !== total) {
+      throw new ErrorHttp(400, `Lo pagado (${pagado}) no coincide con el total (${total})`)
+    }
+    if (pago.pagaCon !== null && pago.pagaCon < pago.efectivo) {
+      throw new ErrorHttp(400, 'El billete entregado es menor que lo que paga en efectivo')
+    }
+
+    // Resumen del medio de pago para mostrar en listas
+    const medioPago =
+      fiado > 0 ? 'fiado' : pago.efectivo > 0 && pago.transferencia > 0 ? 'mixto' : pago.transferencia > 0 ? 'transferencia' : 'efectivo'
+
     const venta = await db.query(
-      `INSERT INTO ventas (turno_id, usuario_id, total, medio_pago)
-       VALUES ($1, $2, $3, $4) RETURNING id, fecha, total`,
-      [turno.rows[0].id, usuarioId, total, medioPago],
+      `INSERT INTO ventas (turno_id, usuario_id, total, medio_pago, monto_efectivo, monto_transferencia, monto_fiado, cliente_id, paga_con)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, fecha`,
+      [turnoId, usuarioId, total, medioPago, pago.efectivo, pago.transferencia, fiado, pago.clienteId, pago.pagaCon],
     )
     const ventaId = venta.rows[0].id
 
     for (const item of items) {
       const p = porId.get(item.productoId)
-      // Guardamos una copia de nombre y precios del momento de la venta.
       await db.query(
         `INSERT INTO venta_items (venta_id, producto_id, nombre, cantidad, precio_compra, precio_venta)
          VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -52,13 +78,19 @@ export function crearVenta(usuarioId: number, medioPago: MedioPago, items: ItemP
       )
       await db.query('UPDATE productos SET stock = stock - $1 WHERE id = $2', [item.cantidad, p.id])
       await db.query(
-        `INSERT INTO movimientos_stock (producto_id, usuario_id, tipo, cantidad, venta_id)
-         VALUES ($1, $2, 'venta', $3, $4)`,
+        `INSERT INTO movimientos_stock (producto_id, usuario_id, tipo, cantidad, venta_id) VALUES ($1, $2, 'venta', $3, $4)`,
         [p.id, usuarioId, -item.cantidad, ventaId],
       )
     }
 
-    return { id: ventaId, fecha: venta.rows[0].fecha, total: venta.rows[0].total, medioPago }
+    return {
+      id: ventaId,
+      fecha: venta.rows[0].fecha,
+      total,
+      medioPago,
+      fiado,
+      vuelto: pago.pagaCon !== null ? redondear(pago.pagaCon - pago.efectivo) : null,
+    }
   })
 }
 
@@ -66,15 +98,20 @@ export function crearVenta(usuarioId: number, medioPago: MedioPago, items: ItemP
 export async function listarVentas(limite: number) {
   // json_agg junta los ítems de cada venta en un array JSON dentro de la misma fila.
   const { rows } = await pool.query(
-    `SELECT v.id, v.fecha, v.total, v.medio_pago AS "medioPago", v.anulada,
+    `SELECT v.id, v.fecha, v.total, v.medio_pago AS "medioPago", v.turno_id AS "turnoId",
+            v.monto_efectivo AS "montoEfectivo", v.monto_transferencia AS "montoTransferencia",
+            v.monto_fiado AS "montoFiado", c.nombre AS cliente,
+            v.anulada, v.motivo_anulacion AS "motivoAnulacion", ua.nombre AS "anuladaPor",
             u.nombre AS vendedor,
             json_agg(json_build_object(
               'nombre', vi.nombre, 'cantidad', vi.cantidad, 'precioVenta', vi.precio_venta
-            )) AS items
+            ) ORDER BY vi.id) AS items
      FROM ventas v
-     JOIN usuarios u     ON u.id = v.usuario_id
-     JOIN venta_items vi ON vi.venta_id = v.id
-     GROUP BY v.id, u.nombre
+     JOIN usuarios u       ON u.id = v.usuario_id
+     LEFT JOIN usuarios ua ON ua.id = v.anulada_por
+     LEFT JOIN clientes c  ON c.id = v.cliente_id
+     JOIN venta_items vi   ON vi.venta_id = v.id
+     GROUP BY v.id, u.nombre, ua.nombre, c.nombre
      ORDER BY v.fecha DESC
      LIMIT $1`,
     [limite],
@@ -82,37 +119,44 @@ export async function listarVentas(limite: number) {
   return rows
 }
 
-// Anula una venta: no se borra, se marca como anulada y se devuelve el stock.
-export function anularVenta(ventaId: number, usuarioId: number, motivo: string | null) {
+// Anula una venta: no se borra, se marca como anulada (con motivo) y se devuelve el stock.
+// Pueden anular el dueño (cualquier venta) y los empleados (solo ventas del turno abierto).
+export function anularVenta(ventaId: number, usuario: { id: number; rol: string }, motivo: string) {
   return conTransaccion(async (db) => {
     // FOR UPDATE bloquea la fila hasta el COMMIT: evita que dos personas anulen a la vez.
-    const venta = await db.query('SELECT id, anulada, total FROM ventas WHERE id = $1 FOR UPDATE', [ventaId])
-    if (venta.rows.length === 0 || venta.rows[0].anulada) {
-      throw new ErrorHttp(400, 'La venta no existe o ya está anulada')
+    const venta = await db.query(
+      `SELECT v.id, v.anulada, v.total, v.monto_fiado, t.fin IS NULL AS turno_abierto
+       FROM ventas v JOIN turnos t ON t.id = v.turno_id WHERE v.id = $1 FOR UPDATE OF v`,
+      [ventaId],
+    )
+    const v = venta.rows[0]
+    if (!v) throw new ErrorHttp(404, 'La venta no existe')
+    if (v.anulada) throw new ErrorHttp(400, 'La venta ya está anulada')
+    if (usuario.rol !== 'dueno' && !v.turno_abierto) {
+      throw new ErrorHttp(403, 'Solo se pueden anular ventas del turno actual. Para ventas anteriores, pedíselo al dueño.')
     }
 
-    await db.query('UPDATE ventas SET anulada = TRUE, anulada_por = $1, anulada_en = now() WHERE id = $2', [
-      usuarioId,
-      ventaId,
-    ])
+    // Guardamos qué turno estaba abierto: si la venta era de otro turno, la devolución
+    // se descuenta del arqueo de este (la plata sale de la caja de hoy).
+    const abierto = await db.query('SELECT id FROM turnos WHERE fin IS NULL')
+    await db.query(
+      `UPDATE ventas SET anulada = TRUE, anulada_por = $1, anulada_en = now(), motivo_anulacion = $2, anulada_turno_id = $3
+       WHERE id = $4`,
+      [usuario.id, motivo, abierto.rows[0]?.id ?? null, ventaId],
+    )
     const items = await db.query('SELECT producto_id, cantidad FROM venta_items WHERE venta_id = $1', [ventaId])
     for (const item of items.rows) {
       await db.query('UPDATE productos SET stock = stock + $1 WHERE id = $2', [item.cantidad, item.producto_id])
       await db.query(
         `INSERT INTO movimientos_stock (producto_id, usuario_id, tipo, cantidad, venta_id, motivo)
          VALUES ($1, $2, 'anulacion', $3, $4, $5)`,
-        [item.producto_id, usuarioId, item.cantidad, ventaId, motivo],
+        [item.producto_id, usuario.id, item.cantidad, ventaId, motivo],
       )
     }
+    // Si tenía parte fiada, la deuda del cliente baja sola (el saldo se calcula sin ventas anuladas).
     await registrarAuditoria(
-      {
-        usuarioId,
-        accion: 'venta_anulada',
-        entidad: 'ventas',
-        entidadId: ventaId,
-        detalle: { total: venta.rows[0].total, motivo },
-      },
-      db, // dentro de la misma transacción
+      { usuarioId: usuario.id, accion: 'venta_anulada', entidad: 'ventas', entidadId: ventaId, detalle: { total: v.total, motivo } },
+      db,
     )
     return { ok: true }
   })

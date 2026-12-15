@@ -1,25 +1,35 @@
+// El turno abierto de la caja (hay uno solo a la vez). Puede ser de otro usuario.
 export interface Turno {
   id: number
   inicio: string
   efectivoInicial: number
+  usuarioId: number
+  usuarioNombre: string
 }
 
 // Resumen del turno abierto (GET /api/turnos/actual/resumen)
 export interface ResumenTurno {
   turnoId: number
   inicio: string
+  usuarioNombre: string
   efectivoInicial: number
   cantidadVentas: number
   totalVendido: number
   ventasEfectivo: number
   ventasTransferencia: number
-  deberiaHaber: number // efectivo inicial + todas las ventas (efectivo y transferencias)
+  ventasFiado: number // lo fiado: NO entra a la caja
+  cobrosFiadoEfectivo: number // clientes que pagaron lo que debían
+  cobrosFiadoTransferencia: number
+  devoluciones: number // ventas de otros turnos anuladas en este: la plata salió de esta caja
+  deberiaHaber: number
   ganancia: number | null // null si el usuario no es el dueño
 }
 
 // Respuesta al cerrar el turno (arqueo)
 export interface CierreTurno {
   turnoId: number
+  de: string // de quién era el turno
+  efectivoInicial: number
   esperado: number
   contado: number
   diferencia: number // negativo = falta plata

@@ -7,9 +7,10 @@ import * as turnosApi from '../../api/turnos.api'
 import * as ventasApi from '../../api/ventas.api'
 import Mensaje, { type TipoMensaje } from '../../components/Mensaje'
 import { formatearPesos } from '../../utils/dinero'
-import type { MedioPago, Producto, ResumenTurno as Resumen, Usuario, Venta } from '../../types'
+import type { Pago, Producto, ResumenTurno as Resumen, Usuario, Venta } from '../../types'
 import CerrarTurnoModal from '../turnos/CerrarTurnoModal'
 import ResumenTurno from '../turnos/ResumenTurno'
+import AnularVentaModal from './AnularVentaModal'
 import BarraSuperior from './BarraSuperior'
 import Carrito from './Carrito'
 import EditarPrecioModal from './EditarPrecioModal'
@@ -21,25 +22,34 @@ import { useCarrito } from './useCarrito'
 
 interface Props {
   usuario: Usuario
-  onSalir: () => void
+  turnoId: number
+  onTurnoCerrado: () => void
+  onFiados: () => void
   onInventario?: () => void // solo llega si es el dueño
 }
 
-export default function PantallaVenta({ usuario, onSalir, onInventario }: Props) {
+// Qué ventana está abierta (una sola a la vez)
+type Ventana =
+  | { tipo: 'cerrarTurno' }
+  | { tipo: 'editarPrecio'; producto: Producto }
+  | { tipo: 'anular'; venta: Venta }
+  | null
+
+export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiados, onInventario }: Props) {
   const carrito = useCarrito()
+  const esDueno = usuario.rol === 'dueno'
   const [productos, setProductos] = useState<Producto[]>([])
   const [ventas, setVentas] = useState<Venta[]>([])
   const [resumen, setResumen] = useState<Resumen | null>(null)
   const [mensaje, setMensaje] = useState<{ texto: string; tipo: TipoMensaje } | null>(null)
   const [cobrando, setCobrando] = useState(false)
-
-  // Ventanas abiertas
-  const [cerrandoTurno, setCerrandoTurno] = useState(false)
-  const [editando, setEditando] = useState<Producto | null>(null)
+  const [ultimoVuelto, setUltimoVuelto] = useState<number | null>(null)
+  const [ventana, setVentana] = useState<Ventana>(null)
+  const [senalEnfocar, setSenalEnfocar] = useState(0) // al sumarle 1, el cursor vuelve al escáner
 
   const mostrarMensaje = (texto: string, tipo: TipoMensaje) => {
     setMensaje({ texto, tipo })
-    setTimeout(() => setMensaje(null), 2500)
+    setTimeout(() => setMensaje(null), 3000)
   }
 
   // Trae productos, últimas ventas y el resumen del turno.
@@ -48,7 +58,7 @@ export default function PantallaVenta({ usuario, onSalir, onInventario }: Props)
     try {
       const [listaProductos, ultimasVentas, resumenTurno] = await Promise.all([
         productosApi.listar(),
-        ventasApi.listar(5),
+        ventasApi.listar(8),
         turnosApi.resumen(),
       ])
       setProductos(listaProductos)
@@ -65,48 +75,60 @@ export default function PantallaVenta({ usuario, onSalir, onInventario }: Props)
 
   const agregar = (producto: Producto) => {
     carrito.agregar(producto)
+    setUltimoVuelto(null) // empezó otra venta: el vuelto anterior ya no importa
     if (producto.stock <= 0) mostrarMensaje(`Ojo: "${producto.nombre}" figura sin stock`, 'error')
   }
 
-  const cobrar = async (medioPago: MedioPago) => {
+  const cobrar = async (pago: Pago) => {
     if (carrito.items.length === 0 || cobrando) return // "cobrando" evita cobrar dos veces por doble click
     setCobrando(true)
     try {
       const venta = await ventasApi.crear(
-        medioPago,
         carrito.items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad })),
+        pago,
       )
       carrito.vaciar()
-      mostrarMensaje(`Venta cobrada: ${formatearPesos(venta.total)} (${medioPago})`, 'ok')
+      setUltimoVuelto(venta.vuelto)
+      const texto =
+        venta.medioPago === 'fiado'
+          ? `Fiado anotado: ${formatearPesos(venta.fiado)}`
+          : `Venta cobrada: ${formatearPesos(venta.total)} (${venta.medioPago})`
+      mostrarMensaje(texto, 'ok')
       await cargarDatos() // actualiza stock, últimas ventas y resumen del turno
     } catch (err) {
       // Si falla (ej.: se cayó el servidor), el carrito NO se borra: se puede reintentar.
       mostrarMensaje((err as Error).message, 'error')
     } finally {
       setCobrando(false)
+      setSenalEnfocar((n) => n + 1) // listo para escanear la próxima venta
     }
   }
 
   const abrirCierre = async () => {
-    setCerrandoTurno(true)
+    setVentana({ tipo: 'cerrarTurno' })
     // Pedimos el resumen de nuevo, por si alguien anuló una venta mientras tanto.
-    try {
-      setResumen(await turnosApi.resumen())
-    } catch {
-      /* si falla, se usa el último resumen que teníamos */
-    }
+    setResumen(await turnosApi.resumen().catch(() => resumen))
   }
 
   const precioGuardado = (actualizado: Producto) => {
     setProductos((lista) => lista.map((p) => (p.id === actualizado.id ? actualizado : p)))
     carrito.actualizarPrecio(actualizado.id, actualizado.precioVenta)
     mostrarMensaje(`Nuevo precio de "${actualizado.nombre}": ${formatearPesos(actualizado.precioVenta)}`, 'ok')
-    setEditando(null)
+    setVentana(null)
   }
+
+  // El dueño puede anular cualquier venta; los empleados, solo las del turno actual
+  // (el servidor controla lo mismo: esto es solo para no mostrar el botón de más).
+  const puedeAnular = (venta: Venta) => esDueno || venta.turnoId === turnoId
 
   return (
     <div className="min-h-screen p-4">
-      <BarraSuperior usuario={usuario} onCerrarTurno={abrirCierre} onSalir={onSalir} onInventario={onInventario} />
+      <BarraSuperior
+        usuario={usuario}
+        onCerrarTurno={abrirCierre}
+        onFiados={onFiados}
+        onInventario={onInventario}
+      />
 
       <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
         {/* ----- Columna izquierda: escáner y carrito ----- */}
@@ -118,7 +140,8 @@ export default function PantallaVenta({ usuario, onSalir, onInventario }: Props)
             productos={productos}
             onEncontrado={agregar}
             onNoEncontrado={(codigo) => mostrarMensaje(`No existe un producto con el código ${codigo}`, 'error')}
-            bloqueado={cerrandoTurno || editando !== null}
+            bloqueado={ventana !== null}
+            senalEnfocar={senalEnfocar}
           />
           {mensaje && <Mensaje tipo={mensaje.tipo} texto={mensaje.texto} className="mt-2" />}
           <Carrito items={carrito.items} onCambiarCantidad={carrito.cambiarCantidad} onQuitar={carrito.quitar} />
@@ -126,22 +149,40 @@ export default function PantallaVenta({ usuario, onSalir, onInventario }: Props)
 
         {/* ----- Columna derecha ----- */}
         <aside className="flex flex-col gap-4">
-          <PanelCobro total={carrito.total} deshabilitado={carrito.items.length === 0 || cobrando} onCobrar={cobrar} />
+          <PanelCobro
+            total={carrito.total}
+            deshabilitado={carrito.items.length === 0 || cobrando}
+            ultimoVuelto={ultimoVuelto}
+            onCobrar={cobrar}
+          />
           <VentaRapida
             productos={productos.filter((p) => p.ventaRapida)}
-            puedeEditar={usuario.rol === 'dueno'}
+            puedeEditar={esDueno}
             onAgregar={agregar}
-            onEditar={setEditando}
+            onEditar={(producto) => setVentana({ tipo: 'editarPrecio', producto })}
           />
           {resumen && <ResumenTurno resumen={resumen} />}
-          <UltimasVentas ventas={ventas} />
+          <UltimasVentas ventas={ventas} puedeAnular={puedeAnular} onAnular={(venta) => setVentana({ tipo: 'anular', venta })} />
         </aside>
       </div>
 
       {/* ----- Ventanas ----- */}
-      {editando && <EditarPrecioModal producto={editando} onCancelar={() => setEditando(null)} onGuardado={precioGuardado} />}
-      {cerrandoTurno && (
-        <CerrarTurnoModal resumen={resumen} onCancelar={() => setCerrandoTurno(false)} onTerminar={onSalir} />
+      {ventana?.tipo === 'editarPrecio' && (
+        <EditarPrecioModal producto={ventana.producto} onCancelar={() => setVentana(null)} onGuardado={precioGuardado} />
+      )}
+      {ventana?.tipo === 'anular' && (
+        <AnularVentaModal
+          venta={ventana.venta}
+          onCancelar={() => setVentana(null)}
+          onAnulada={() => {
+            setVentana(null)
+            mostrarMensaje('Venta anulada', 'ok')
+            cargarDatos()
+          }}
+        />
+      )}
+      {ventana?.tipo === 'cerrarTurno' && (
+        <CerrarTurnoModal resumen={resumen} onCancelar={() => setVentana(null)} onTerminar={onTurnoCerrado} />
       )}
     </div>
   )

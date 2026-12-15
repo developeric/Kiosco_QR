@@ -6,3 +6,11 @@ export interface Usuario {
   nombre: string
   rol: Rol
 }
+
+// Lo que ve el dueño en Administración > Empleados
+export interface UsuarioAdmin extends Usuario {
+  activo: boolean
+  creadoEn: string
+  intentosFallidos: number
+  segundosBloqueo: number // > 0 = está bloqueado por PIN incorrecto
+}

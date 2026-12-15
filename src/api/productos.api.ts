@@ -1,5 +1,5 @@
 import { descargar, pedir } from './cliente'
-import type { DatosProducto, Producto, ResultadoImportacion, TipoMovimientoStock } from '../types'
+import type { DatosProducto, OpcionesAumento, Producto, ResultadoAumento, ResultadoImportacion, TipoMovimientoStock } from '../types'
 
 export const listar = () => pedir<Producto[]>('/productos')
 
@@ -31,3 +31,7 @@ export const exportarExcel = () => {
 // simular = true -> vista previa (no guarda nada) | false -> importa de verdad
 export const importarExcel = (archivo: File, simular: boolean) =>
   pedir<ResultadoImportacion>(`/productos/importar?simular=${simular}`, { method: 'POST', archivo })
+
+// Aumento masivo: simular = true -> vista previa (no guarda nada)
+export const aumentarPrecios = (opciones: OpcionesAumento, simular: boolean) =>
+  pedir<ResultadoAumento>(`/productos/aumento?simular=${simular}`, { method: 'POST', body: opciones })

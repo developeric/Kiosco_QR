@@ -11,6 +11,7 @@ productosRoutes.get('/codigo/:codigo', productos.buscarPorCodigo)
 
 // Inventario: solo el dueño
 productosRoutes.get('/exportar', soloDueno, productos.exportarExcel)
+productosRoutes.post('/aumento', soloDueno, productos.aumentarPrecios)
 // express.raw recibe el archivo "crudo" (bytes) en vez de JSON. Límite: 5 MB.
 productosRoutes.post(
   '/importar',

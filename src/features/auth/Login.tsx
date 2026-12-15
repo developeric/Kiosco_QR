@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { LuArrowLeft, LuCrown, LuDelete, LuLogIn, LuStore, LuUserRound } from 'react-icons/lu'
 // "* as authApi" junta todas las funciones del archivo en un objeto: authApi.login(), authApi.listarUsuarios()
 import * as authApi from '../../api/auth.api'
+import { ErrorApi } from '../../api/cliente'
 import { guardarSesion } from '../../api/sesion'
 import BotonTema from '../../components/BotonTema'
 import Mensaje from '../../components/Mensaje'
@@ -23,6 +24,16 @@ export default function Login({ onLogin }: Props) {
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
+  // Segundos que faltan para poder volver a intentar (bloqueo por PIN incorrecto)
+  const [bloqueo, setBloqueo] = useState(0)
+
+  // Cuenta regresiva: cada 1 segundo resta 1 mientras haya bloqueo.
+  // La función que devuelve el efecto (clearInterval) se ejecuta al terminar: limpia el temporizador.
+  useEffect(() => {
+    if (bloqueo <= 0) return
+    const id = setInterval(() => setBloqueo((s) => s - 1), 1000)
+    return () => clearInterval(id)
+  }, [bloqueo > 0]) // solo se vuelve a ejecutar cuando empieza o termina el bloqueo
 
   useEffect(() => {
     // .then se ejecuta cuando la Promise termina bien; .catch si falla.
@@ -34,7 +45,7 @@ export default function Login({ onLogin }: Props) {
 
   const ingresar = async (e: React.FormEvent) => {
     e.preventDefault() // evita que el formulario recargue la página
-    if (!elegido || !pin) return
+    if (!elegido || !pin || bloqueo > 0) return
 
     setCargando(true)
     setError('')
@@ -45,6 +56,8 @@ export default function Login({ onLogin }: Props) {
     } catch (err) {
       setError((err as Error).message)
       setPin('')
+      // Si el servidor dice que está bloqueado, arranca la cuenta regresiva
+      if (err instanceof ErrorApi && typeof err.datos.segundos === 'number') setBloqueo(err.datos.segundos)
     } finally {
       setCargando(false)
     }
@@ -56,7 +69,11 @@ export default function Login({ onLogin }: Props) {
     setElegido(null)
     setPin('')
     setError('')
+    setBloqueo(0) // el bloqueo es de ESE usuario: al elegir otro, se puede seguir
   }
+
+  // "1:05" a partir de 65 segundos
+  const reloj = `${Math.floor(bloqueo / 60)}:${String(bloqueo % 60).padStart(2, '0')}`
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
@@ -67,7 +84,11 @@ export default function Login({ onLogin }: Props) {
           <LuStore className="text-blue-600" /> Kiosco
         </h1>
 
-        {error && <Mensaje tipo="error" texto={error} className="mb-3" />}
+        {bloqueo > 0 ? (
+          <Mensaje tipo="error" texto={`Usuario bloqueado por intentos fallidos. Probá de nuevo en ${reloj}`} className="mb-3" />
+        ) : (
+          error && <Mensaje tipo="error" texto={error} className="mb-3" />
+        )}
 
         {!elegido ? (
           <>
@@ -96,6 +117,7 @@ export default function Login({ onLogin }: Props) {
               type="password" // muestra puntitos en vez de los números
               inputMode="numeric" // en celulares abre el teclado numérico
               autoFocus
+              disabled={bloqueo > 0}
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} // borra todo lo que no sea número
               maxLength={6}
@@ -116,7 +138,7 @@ export default function Login({ onLogin }: Props) {
               </button>
               <button
                 type="submit"
-                disabled={cargando || !pin}
+                disabled={cargando || !pin || bloqueo > 0}
                 title="Entrar"
                 className="flex items-center justify-center rounded-lg bg-blue-600 p-3 text-xl text-white hover:bg-blue-700 disabled:opacity-40"
               >

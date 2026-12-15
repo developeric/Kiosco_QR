@@ -9,6 +9,7 @@ import {
   LuPencil,
   LuPlus,
   LuSearch,
+  LuShieldCheck,
   LuTrash2,
   LuTriangleAlert,
 } from 'react-icons/lu'
@@ -25,6 +26,7 @@ import StockModal from './StockModal'
 
 interface Props {
   onVolver: () => void
+  onAdministracion: () => void
   textoVolver: string // "Volver a la venta" o "Volver"
 }
 
@@ -40,7 +42,7 @@ type Ventana =
 const ACCION = 'inline-flex h-8 w-8 items-center justify-center rounded hover:bg-superficie-hover'
 const BOTON_EXCEL = 'flex items-center gap-2 rounded-lg bg-superficie-alt px-3 py-2 text-sm hover:bg-superficie-hover'
 
-export default function PantallaInventario({ onVolver, textoVolver }: Props) {
+export default function PantallaInventario({ onVolver, onAdministracion, textoVolver }: Props) {
   const [productos, setProductos] = useState<Producto[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [busqueda, setBusqueda] = useState('')
@@ -162,6 +164,13 @@ export default function PantallaInventario({ onVolver, textoVolver }: Props) {
         </h1>
         <div className="flex items-center gap-2">
           <BotonTema />
+          {/* Las decisiones importantes (empleados, aumentos, backups) están aparte */}
+          <button
+            onClick={onAdministracion}
+            className="flex items-center gap-2 rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-white hover:bg-slate-900 dark:bg-slate-600 dark:hover:bg-slate-500"
+          >
+            <LuShieldCheck /> Administración
+          </button>
           <button
             onClick={onVolver}
             className="flex items-center gap-2 rounded-lg bg-superficie-alt px-3 py-1.5 text-sm hover:bg-superficie-hover"
@@ -208,19 +217,13 @@ export default function PantallaInventario({ onVolver, textoVolver }: Props) {
           </select>
           <button
             onClick={() => setSoloStockBajo((v) => !v)}
-            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
-              soloStockBajo ? 'bg-red-600 text-white' : 'bg-superficie-alt hover:bg-superficie-hover'
+            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
+              soloStockBajo
+                ? 'bg-red-600 text-white hover:bg-red-700'
+                : 'bg-superficie-alt hover:bg-red-100 hover:text-red-700 dark:hover:bg-red-900/40 dark:hover:text-red-300'
             }`}
           >
             <LuTriangleAlert /> Stock bajo ({totales.stockBajo})
-          </button>
-          <button onClick={exportar} title="Descargar el inventario como Excel" className={BOTON_EXCEL}>
-            <LuFileDown className="text-green-600" /> Exportar
-          </button>
-          {/* El input de archivo es feo y difícil de estilizar: lo escondemos y lo "clickeamos" desde un botón. */}
-          <input ref={archivoRef} type="file" accept=".xlsx" onChange={archivoElegido} className="hidden" />
-          <button onClick={() => archivoRef.current?.click()} title="Cargar productos desde un Excel" className={BOTON_EXCEL}>
-            <LuFileUp className="text-green-600" /> Importar
           </button>
           <button onClick={() => setVentana({ tipo: 'nuevo' })} className={`${boton.primario} py-2`}>
             <LuPlus /> Nuevo producto
@@ -297,6 +300,17 @@ export default function PantallaInventario({ onVolver, textoVolver }: Props) {
               {productos.length === 0 ? 'Todavía no cargaste productos. Empezá con "Nuevo producto".' : 'No hay productos que coincidan.'}
             </p>
           )}
+        </div>
+        {/* ----- Excel: abajo a la derecha, después de todos los productos ----- */}
+        <div className="mt-4 flex justify-end gap-2">
+          <button onClick={exportar} title="Descargar el inventario como Excel" className={BOTON_EXCEL}>
+            <LuFileDown className="text-green-600" /> Exportar
+          </button>
+          {/* El input de archivo es feo y difícil de estilizar: lo escondemos y lo "clickeamos" desde un botón. */}
+          <input ref={archivoRef} type="file" accept=".xlsx" onChange={archivoElegido} className="hidden" />
+          <button onClick={() => archivoRef.current?.click()} title="Cargar productos desde un Excel" className={BOTON_EXCEL}>
+            <LuFileUp className="text-green-600" /> Importar
+          </button>
         </div>
       </main>
 

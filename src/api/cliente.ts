@@ -12,6 +12,19 @@ interface Opciones {
   archivo?: File // para subir un archivo (Excel) tal cual, sin convertirlo a JSON
 }
 
+// Error de la API con su código HTTP y los datos extra que mande el servidor
+// (por ejemplo { segundos: 30 } cuando un usuario queda bloqueado).
+export class ErrorApi extends Error {
+  status: number
+  datos: Record<string, unknown>
+
+  constructor(mensaje: string, status: number, datos: Record<string, unknown> = {}) {
+    super(mensaje) // llama al constructor de Error con el mensaje
+    this.status = status
+    this.datos = datos
+  }
+}
+
 const TIPO_EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 // Arma los headers con el token (si hay sesión)
@@ -34,17 +47,18 @@ export async function pedir<T>(ruta: string, opciones: Opciones = {}): Promise<T
     body: opciones.archivo ?? (opciones.body ? JSON.stringify(opciones.body) : undefined),
   })
 
-  const datos = await respuesta.json()
+  // Si el servidor está caído o no devuelve JSON, usamos un objeto vacío
+  const datos = await respuesta.json().catch(() => ({}))
 
   // respuesta.ok es true si el código es 200-299.
   if (!respuesta.ok) {
-    // 401 con token = la sesión venció: la borramos y recargamos para volver al login.
+    // 401 con token = la sesión se cerró (cambio de PIN o baja): la borramos y volvemos al login.
     if (respuesta.status === 401 && token) {
       borrarSesion()
       window.location.reload()
     }
     // "throw" corta la función y manda el error a quien la llamó (lo atrapa un try/catch).
-    throw new Error(datos.error ?? 'Error de conexión con el servidor')
+    throw new ErrorApi(datos.error ?? 'Error de conexión con el servidor', respuesta.status, datos)
   }
   return datos as T
 }
