@@ -84,7 +84,7 @@ export default function PanelTurnos() {
               </Tarjeta>
             ))}
             <p className="col-span-full py-2 text-center text-xs text-texto-tenue">
-              “Debía haber” suma efectivo y transferencias, igual que la caja de la PC. Se muestran los últimos 30 turnos.
+              “Debía haber” suma efectivo y transferencias, igual que el arqueo de la caja. Se muestran los últimos 30 turnos.
             </p>
           </div>
         )

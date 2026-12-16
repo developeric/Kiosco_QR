@@ -8,6 +8,7 @@ import { useDatos } from '../../hooks/useDatos'
 import { formatearNumero, formatearPesos } from '../../utils/dinero'
 import { diaDeTexto } from '../../utils/fechas'
 import { useContextoPagina } from './contexto'
+import PanelProductos from './PanelProductos'
 
 export default function PanelResumen() {
   const { rango, version } = useContextoPagina()
@@ -66,6 +67,11 @@ export default function PanelResumen() {
                 </ul>
               </Tarjeta>
             )}
+
+            {/* Solo en la PC: en el celular los productos tienen su propia pestaña */}
+            <div className="hidden lg:col-span-3 lg:block">
+              <PanelProductos />
+            </div>
 
             {r.ventas === 0 && r.anuladas === 0 && <p className="py-6 text-center text-texto-tenue lg:col-span-3">No hay ventas en este período.</p>}
           </div>

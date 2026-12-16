@@ -134,33 +134,27 @@ export default function App() {
       {/* La pantalla de inicio: el dueño ve el panel; el empleado, la caja */}
       <Route path="/" element={<Navigate to={esDueno ? '/panel' : '/caja'} replace />} />
       <Route path="/caja" element={caja()} />
+      {/* Pantallas del dueño: comparten el menú (lateral en la PC, de abajo en el celular) */}
       {esDueno && (
-        <Route path="/panel" element={<LayoutPanel nombre={usuario.nombre} onSalir={salir} />}>
-          <Route index element={<PanelResumen />} />
-          <Route path="ventas" element={<PanelVentas />} />
-          <Route path="productos" element={<PanelProductos />} />
-          <Route path="turnos" element={<PanelTurnos />} />
-          <Route path="fiados" element={<PanelFiados />} />
+        <Route element={<LayoutPanel nombre={usuario.nombre} onSalir={salir} />}>
+          <Route path="/panel" element={<PanelResumen />} />
+          <Route path="/panel/ventas" element={<PanelVentas />} />
+          <Route path="/panel/productos" element={<PanelProductos />} />
+          <Route path="/panel/turnos" element={<PanelTurnos />} />
+          <Route path="/panel/fiados" element={<PanelFiados />} />
+          <Route
+            path="/inventario"
+            element={
+              <PantallaInventario
+                onVolver={() => navigate(miTurnoAbierto ? '/caja' : '/panel')}
+                onAdministracion={() => navigate('/administracion')}
+                textoVolver={miTurnoAbierto ? 'Volver a la venta' : 'Volver al panel'}
+              />
+            }
+          />
+          <Route path="/administracion" element={<PantallaAdministracion onVolver={() => navigate('/inventario')} onEntrarComo={entrarComo} />} />
         </Route>
       )}
-      <Route
-        path="/inventario"
-        element={
-          esDueno ? (
-            <PantallaInventario
-              onVolver={() => navigate(miTurnoAbierto ? '/caja' : '/panel')}
-              onAdministracion={() => navigate('/administracion')}
-              textoVolver={miTurnoAbierto ? 'Volver a la venta' : 'Volver al panel'}
-            />
-          ) : (
-            <Navigate to="/" replace />
-          )
-        }
-      />
-      <Route
-        path="/administracion"
-        element={esDueno ? <PantallaAdministracion onVolver={() => navigate('/inventario')} onEntrarComo={entrarComo} /> : <Navigate to="/" replace />}
-      />
       <Route path="/fiados" element={<PantallaFiados onVolver={() => navigate('/caja')} />} />
       {/* /login, /crear-dueno o una URL inexistente: de vuelta al inicio */}
       <Route path="*" element={<Navigate to="/" replace />} />
