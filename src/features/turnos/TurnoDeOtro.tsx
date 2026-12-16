@@ -1,7 +1,7 @@
 // Pantalla cuando la caja tiene un turno abierto de OTRA persona.
 // Una caja = un turno: para vender, primero se cuenta la caja y se cierra ese turno.
 import { useState } from 'react'
-import { LuBoxes, LuLockKeyhole, LuLogOut, LuUserRound } from 'react-icons/lu'
+import { LuBoxes, LuChartColumn, LuLockKeyhole, LuLogOut, LuUserRound } from 'react-icons/lu'
 import BotonTema from '../../components/BotonTema'
 import { boton } from '../../components/botones'
 import type { ResumenTurno, Turno } from '../../types'
@@ -13,9 +13,10 @@ interface Props {
   onTurnoCerrado: () => void
   onSalir: () => void
   onInventario?: () => void // solo llega si es el dueño
+  onPanel?: () => void // solo llega si es el dueño
 }
 
-export default function TurnoDeOtro({ turno, onTurnoCerrado, onSalir, onInventario }: Props) {
+export default function TurnoDeOtro({ turno, onTurnoCerrado, onSalir, onInventario, onPanel }: Props) {
   const [cerrando, setCerrando] = useState(false)
   const [resumen, setResumen] = useState<ResumenTurno | null>(null)
 
@@ -43,6 +44,11 @@ export default function TurnoDeOtro({ turno, onTurnoCerrado, onSalir, onInventar
         <button onClick={abrirCierre} className={boton.oscuro}>
           <LuLockKeyhole /> Contar la caja y cerrar ese turno
         </button>
+        {onPanel && (
+          <button onClick={onPanel} className={boton.secundario}>
+            <LuChartColumn /> Panel del dueño
+          </button>
+        )}
         {onInventario && (
           <button onClick={onInventario} className={boton.secundario}>
             <LuBoxes /> Gestionar inventario

@@ -1,74 +1,120 @@
 # Sistema para kioscos
 
-App de punto de venta para kioscos: escaneo con lector de código de barras, una caja con turnos y arqueo,
-cobro en efectivo/transferencia/mixto con vuelto, fiados con cuenta corriente, inventario con Excel,
-empleados con PIN y bloqueo, auditoría, backups diarios y copia en la nube (Supabase). Modo oscuro.
+App de punto de venta para kioscos, instalable en el celular (PWA) y usable también desde la PC.
+Escaneo de códigos de barras (con lector o con la cámara), una caja con turnos y arqueo, cobro en
+efectivo/transferencia/mixto con vuelto, fiados con cuenta corriente, inventario con Excel,
+empleados con PIN y bloqueo, auditoría, panel del dueño con reportes y modo oscuro.
 
-**Stack:** React + TypeScript + Tailwind (frontend) · Node + Express + TypeScript (API) · PostgreSQL
+**Todo corre en la nube y en un solo proyecto de Vercel:** la web y la API (`/api`) comparten dirección,
+y la base de datos es PostgreSQL en Supabase. No hace falta ninguna PC en el kiosco.
+
+**Stack:** React + TypeScript + Tailwind (web) · Node + Express + TypeScript (API) · PostgreSQL (Supabase)
+
+## Qué ve cada uno
+
+| Rol | Pantallas |
+|---|---|
+| **Empleado** | Caja (abrir turno, vender, anular, cerrar turno) y Fiados |
+| **Dueño** | Todo lo anterior + **Panel** (resumen, ventas, más vendidos y stock bajo, turnos con arqueo, deudas), Inventario y Administración |
+
+La misma app se adapta al aparato: en el **celular** el panel tiene menú abajo y una columna;
+en la **PC** tiene menú lateral y contenido ancho. El dueño entra directo al Panel; el empleado, a la Caja.
 
 ## Estructura
 
 ```
-kiosco/
-├── db/                     # schema.sql (tablas, índices, vistas) y seed.sql (datos de prueba)
-├── server/                 # API (ver server/README.md)
-└── src/                    # frontend
-    ├── api/                # llamadas al servidor, una por tema (auth, productos, turnos, ventas)
-    ├── components/         # piezas reutilizables: Modal, Mensaje, InputDinero, BotonTema...
-    ├── features/           # pantallas agrupadas por funcionalidad
-    │   ├── auth/           #   crear dueño, login con PIN, cambiar PIN
-    │   ├── turnos/         #   abrir turno, relevo de caja, resumen, cierre
-    │   ├── ventas/         #   pantalla de venta (escáner, carrito, cobro, anular...)
-    │   ├── fiados/         #   clientes, deudas y pagos
-    │   ├── inventario/     #   productos, stock, Excel
-    │   └── administracion/ #   empleados, aumento de precios, backup y nube, mi PIN
-    ├── hooks/              # useTema (modo claro/oscuro)
-    ├── types/              # tipos de TypeScript compartidos
-    └── utils/              # formato y lectura de montos ($ 1 000 000,50)
+├── api/index.js            # función de Vercel: carga el servidor compilado (server/dist)
+├── db/                     # supabase.sql (tablas, índices, vistas) y seed.sql (datos de prueba)
+├── server/src/             # API
+│   ├── app.ts              #   arma Express (middlewares, rutas, errores)
+│   ├── index.ts            #   arranque local (npm run dev:api)
+│   ├── vercel.ts           #   entrada en Vercel
+│   ├── config/db.ts        #   conexión a Postgres + transacciones
+│   ├── routes/             #   qué URL va a qué controller (y con qué permisos)
+│   ├── controllers/        #   leen la petición, validan y responden
+│   ├── services/           #   lógica de negocio y consultas SQL
+│   ├── middlewares/        #   login (JWT + versión de sesión), solo dueño, errores
+│   └── scripts/            #   resetear el PIN del dueño
+└── src/                    # web (React)
+    ├── api/                # llamadas a la API, una por tema
+    ├── components/         # piezas reutilizables: Modal, Mensaje, InputDinero, Cargable...
+    ├── features/           # pantallas por funcionalidad: auth, turnos, ventas, fiados,
+    │                       #   inventario, administracion y panel (reportes del dueño)
+    ├── hooks/ types/ utils/
 ```
 
-## Cómo correrlo
+El camino de una petición: **route → middlewares → controller → service → base de datos**.
+Los services no saben nada de Express: si algo está mal tiran un `ErrorHttp(400, "mensaje")`.
 
-1. Base de datos: `psql -U postgres -d kiosco -f db/schema.sql` (y opcional `db/seed.sql` con productos de ejemplo)
-2. API: en `server/`, copiar `.env.example` a `.env`, y `npm install` + `npm run dev`
-3. Frontend: en la raíz, `npm install` + `npm run dev` → http://localhost:5173
+## Puesta en marcha (una sola vez)
 
-La primera vez la app pide **Crear dueño**. Los empleados se crean desde Inventario → Administración.
-
-
-## App del celular del dueño
-
-En la carpeta `movil/` hay una web instalable (PWA) de solo lectura que lee de Supabase. Ver `movil/README.md` y `db/supabase_movil.sql`.
-
-
-## Usar el sistema desde el celular, sin PC (caja en la nube)
-
-Hay dos formas de trabajar y se pueden combinar:
-
-| Modo | Dónde está la base | Sirve para |
-|---|---|---|
-| **PC** (como hasta ahora) | PostgreSQL en la PC del kiosco, copia a Supabase cada 5 min | Kioscos con PC; anda aunque se corte internet |
-| **Nube** | Supabase es la base principal; el servidor corre en Vercel | Kioscos sin PC: se vende y se gestiona todo desde el celular |
-
-### Pasos para el modo nube
-
-1. **Base:** si ya ejecutaste `db/supabase.sql` y `db/supabase_movil.sql` en Supabase, ejecutá también `db/nube_principal.sql`
-   (SQL Editor → pegar → Run). No borra nada.
-2. **Servidor (Vercel):** New Project → este repo, con **Root Directory = `server`**. Vercel detecta Express solo
-   (usa `server/server.js` y `server/vercel.json`, que compila con `npm run build`). Cargá las variables de entorno:
-   - `MODO_NUBE` = `true`
-   - `DATABASE_URL`: Supabase → Connect → **Transaction pooler** (puerto 6543; es el recomendado para Vercel) con tu contraseña.
+1. **Supabase:** creá un proyecto. En **SQL Editor** pegá `db/supabase.sql` → Run
+   (opcional: `db/seed.sql` con productos de ejemplo). Activa RLS en todas las tablas: nadie puede leer
+   los datos por la API pública de Supabase; solo el servidor, que entra con el usuario `postgres`.
+2. **Vercel:** New Project → este repo (Root Directory = la raíz). Ya trae `vercel.json`
+   (compila la API y la web). Cargá las variables de entorno:
+   - `DATABASE_URL`: Supabase → Connect → **Transaction pooler** (puerto 6543) con tu contraseña.
      Si no lo ves, el Session pooler también anda.
    - `JWT_SECRET`: una frase larga y secreta (más de 32 caracteres).
-   - `CORS_ORIGIN`: la dirección de la caja (paso 3). Se puede cargar después y volver a hacer el deploy.
-   Cuando termine, `https://TU-SERVIDOR.vercel.app/api/salud` tiene que responder `{"ok":true}`.
-3. **Caja (Vercel):** New Project → este repo, con **Root Directory vacío** (la raíz). Variable `VITE_API_URL` =
-   `https://TU-SERVIDOR.vercel.app/api`. Después volvé al proyecto del servidor y poné la dirección de la caja en `CORS_ORIGIN`.
-4. **Primer uso:** abrí la caja en el celular. Si la base está vacía te pide **crear el Dueño**; después cargás productos y
-   empleados desde Inventario y Administración. Para instalarla como app: menú del navegador → "Agregar a la pantalla de inicio".
-5. **Cámara:** el botón de la cámara en Venta e Inventario lee códigos de barras. Pide permiso la primera vez y solo funciona con HTTPS (Vercel ya lo trae).
+3. Cuando termine, `https://TU-PROYECTO.vercel.app/api/salud` tiene que responder `{"ok":true}`.
+4. **Primer uso:** abrí la dirección en el celular. Si la base está vacía te pide **Crear dueño**; después cargás
+   productos y empleados desde Inventario y Administración. Para instalarla: botón **Instalar app** del login
+   (en iPhone: Compartir → Agregar a inicio).
+5. **Cámara:** el botón de la cámara en Venta e Inventario lee códigos de barras. Pide permiso la primera vez
+   y solo funciona con HTTPS (Vercel ya lo trae).
 
-El panel del dueño (`movil/`, solo lectura) sigue funcionando igual: lee las mismas tablas de Supabase.
+## Desarrollo en tu compu
 
-> Alternativa: `render.yaml` publica el mismo servidor en Render (el plan gratis se duerme a los 15 minutos sin uso).
-> En el login de la caja aparece el botón **Instalar app** (en iPhone explica el camino: Compartir → Agregar a inicio).
+```
+npm install
+cp .env.example .env     # completá DATABASE_URL (Supabase) y JWT_SECRET
+npm run dev:api          # API en http://localhost:3000
+npm run dev              # web en http://localhost:5173 (le pasa /api a la API)
+```
+
+## Reglas importantes
+
+- **Un solo dueño** y **un solo turno abierto** (una caja): lo garantizan índices únicos en la base.
+- **Sesión permanente**: no vence sola. Se corta al tocar "Salir", al cambiar el PIN o al dar de baja al usuario (`version_sesion`).
+- **Bloqueo de PIN**: cada 5 fallos se bloquea 30 s, después 1 min, 5 min y 10 min. El dueño puede desbloquear.
+- **Pagos**: efectivo + transferencia + fiado tienen que sumar el total (lo controla la base con un CHECK).
+- **Anular**: el dueño, cualquier venta; los empleados, solo las del turno abierto. Siempre con motivo.
+- **Backups**: los hace Supabase (Database → Backups).
+- **Si el dueño se olvida el PIN**, desde tu compu con el `.env` completo: `npm run resetear-pin-dueno -- 1234`.
+  Pone el PIN nuevo, desbloquea al dueño y cierra sus sesiones. Queda en la auditoría.
+
+## Endpoints
+
+Todos menos `/api/salud`, `/api/auth/estado`, `/crear-dueno`, `/usuarios` y `/login` necesitan `Authorization: Bearer <token>`.
+
+| Método | Ruta | Quién | Qué hace |
+|---|---|---|---|
+| GET | /api/auth/estado | todos | `{ necesitaDueno }` |
+| POST | /api/auth/crear-dueno | todos | Solo funciona una vez |
+| GET | /api/auth/usuarios | todos | Lista para el login |
+| POST | /api/auth/login | todos | `{ usuarioId, pin }` → token (con bloqueo por intentos) |
+| PATCH | /api/auth/mi-pin | logueado | `{ pinActual, pinNuevo }` |
+| GET / POST | /api/usuarios | dueño | Lista / crear empleado |
+| PATCH | /api/usuarios/:id/pin | dueño | Resetear PIN de un empleado |
+| POST | /api/usuarios/:id/desbloquear | dueño | Saca el bloqueo |
+| POST | /api/usuarios/:id/entrar | dueño | "Entrar como" el empleado |
+| DELETE | /api/usuarios/:id | dueño | Dar de baja |
+| GET | /api/turnos/actual | logueado | El turno abierto (de quien sea) |
+| GET | /api/turnos/actual/resumen | logueado | Totales del turno y "deberías tener" |
+| POST | /api/turnos/abrir | logueado | `{ efectivoInicial }` |
+| POST | /api/turnos/cerrar | logueado | `{ efectivoContado }` → arqueo |
+| POST | /api/ventas | logueado (su turno) | `{ items, pago: { efectivo, transferencia, clienteId, pagaCon } }` |
+| GET | /api/ventas?limite=20 | logueado | Últimas ventas |
+| POST | /api/ventas/:id/anular | logueado | `{ motivo }` |
+| GET / POST | /api/clientes | logueado | Fiados: lista con saldo / crear |
+| GET | /api/clientes/:id/movimientos | logueado | Historial |
+| POST | /api/clientes/:id/pagos | logueado (su turno) | `{ monto, medioPago }` |
+| GET | /api/productos | logueado | Productos activos |
+| POST / PUT / DELETE | /api/productos(/:id) | dueño | Inventario |
+| POST | /api/productos/:id/stock | dueño | Ingreso o baja de stock |
+| POST | /api/productos/aumento?simular=true | dueño | Aumento masivo con vista previa |
+| GET | /api/productos/exportar | dueño | Excel del inventario |
+| POST | /api/productos/importar?simular=true | dueño | Importar Excel |
+| GET / POST | /api/categorias | logueado / dueño | Categorías |
+| GET | /api/panel/estado, resumen, ventas, mas-vendidos, stock-bajo, turnos, fiados | dueño | Datos del Panel (`resumen`, `ventas` y `mas-vendidos` llevan `?desde=AAAA-MM-DD&hasta=AAAA-MM-DD`) |
+| GET | /api/reportes/... | dueño | ventas-por-dia, mas-vendidos, stock-bajo, auditoria, turnos |

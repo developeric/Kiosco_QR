@@ -1,3 +1,7 @@
 {
-  "rewrites": [{ "source": "/((?!assets/|icon|manifest|favicon|icons|sw.js).*)", "destination": "/index.html" }]
+  "buildCommand": "npm run build:api && npm run build",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/((?!assets/|icon|manifest|favicon|icons|sw.js).*)", "destination": "/index.html" }
+  ]
 }

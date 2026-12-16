@@ -1,21 +1,19 @@
 // Administración (solo el dueño): las decisiones importantes, separadas para no
 // llenar de botones las pantallas de todos los días.
 import { useState, type ReactNode } from 'react'
-import { LuArrowLeft, LuDatabaseBackup, LuKeyRound, LuPercent, LuShieldCheck, LuUsers } from 'react-icons/lu'
+import { LuArrowLeft, LuKeyRound, LuPercent, LuShieldCheck, LuUsers } from 'react-icons/lu'
 import BotonTema from '../../components/BotonTema'
 import type { Usuario } from '../../types'
 import { FormCambiarPin } from '../auth/CambiarPinModal'
 import SeccionEmpleados from './SeccionEmpleados'
 import SeccionPrecios from './SeccionPrecios'
-import SeccionRespaldo from './SeccionRespaldo'
 
-type Seccion = 'empleados' | 'precios' | 'respaldo' | 'pin'
+type Seccion = 'empleados' | 'precios' | 'pin'
 
 // Las pestañas: id, título e ícono
 const SECCIONES: { id: Seccion; titulo: string; icono: ReactNode }[] = [
   { id: 'empleados', titulo: 'Empleados', icono: <LuUsers /> },
   { id: 'precios', titulo: 'Aumento de precios', icono: <LuPercent /> },
-  { id: 'respaldo', titulo: 'Backup y nube', icono: <LuDatabaseBackup /> },
   { id: 'pin', titulo: 'Mi PIN', icono: <LuKeyRound /> },
 ]
 
@@ -59,7 +57,6 @@ export default function PantallaAdministracion({ onVolver, onEntrarComo }: Props
 
         {seccion === 'empleados' && <SeccionEmpleados onEntrarComo={onEntrarComo} />}
         {seccion === 'precios' && <SeccionPrecios />}
-        {seccion === 'respaldo' && <SeccionRespaldo />}
         {seccion === 'pin' && (
           <div className="max-w-sm">
             <FormCambiarPin onListo={() => {}} />

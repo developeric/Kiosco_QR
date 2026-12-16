@@ -26,6 +26,7 @@ interface Props {
   onTurnoCerrado: () => void
   onFiados: () => void
   onInventario?: () => void // solo llega si es el dueño
+  onPanel?: () => void // solo llega si es el dueño
 }
 
 // Qué ventana está abierta (una sola a la vez)
@@ -35,7 +36,7 @@ type Ventana =
   | { tipo: 'anular'; venta: Venta }
   | null
 
-export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiados, onInventario }: Props) {
+export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiados, onInventario, onPanel }: Props) {
   const carrito = useCarrito()
   const esDueno = usuario.rol === 'dueno'
   const [productos, setProductos] = useState<Producto[]>([])
@@ -128,6 +129,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
         onCerrarTurno={abrirCierre}
         onFiados={onFiados}
         onInventario={onInventario}
+        onPanel={onPanel}
       />
 
       <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">

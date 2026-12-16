@@ -1,9 +1,11 @@
 // App decide qué pantalla mostrar según la URL y el estado de la sesión:
 //   sin sesión  -> /crear-dueno (una sola vez, si no existe el dueño) o /login
-//   con sesión  -> /            la caja:
+//   con sesión  -> /            el dueño va al panel y el empleado a la caja
+//                  /caja        la caja:
 //                                  sin turno abierto      -> AbrirTurno
 //                                  turno abierto de otro  -> TurnoDeOtro (contar caja y cerrarlo)
 //                                  turno abierto propio   -> PantallaVenta
+//                  /panel/...   resumen, ventas, productos, turnos y fiados del dueño (solo dueño)
 //                  /inventario, /administracion (solo dueño), /fiados
 import { useEffect, useState } from 'react'
 import { LuLoader } from 'react-icons/lu'
@@ -16,6 +18,12 @@ import CrearDueno from './features/auth/CrearDueno'
 import Login from './features/auth/Login'
 import PantallaFiados from './features/fiados/PantallaFiados'
 import PantallaInventario from './features/inventario/PantallaInventario'
+import LayoutPanel from './features/panel/LayoutPanel'
+import PanelFiados from './features/panel/PanelFiados'
+import PanelProductos from './features/panel/PanelProductos'
+import PanelResumen from './features/panel/PanelResumen'
+import PanelTurnos from './features/panel/PanelTurnos'
+import PanelVentas from './features/panel/PanelVentas'
 import AbrirTurno from './features/turnos/AbrirTurno'
 import TurnoDeOtro from './features/turnos/TurnoDeOtro'
 import PantallaVenta from './features/ventas/PantallaVenta'
@@ -95,15 +103,17 @@ export default function App() {
   const esDueno = usuario.rol === 'dueno'
   // Solo se pasa la función si es dueño: para el empleado queda "undefined" y el botón no aparece.
   const irAInventario = esDueno ? () => navigate('/inventario') : undefined
+  const irAlPanel = esDueno ? () => navigate('/panel') : undefined
+  const miTurnoAbierto = turno?.usuarioId === usuario.id
 
   // La caja (la pantalla de inicio "/") depende del estado del turno
   const caja = () => {
     if (turno === undefined) return <Cargando />
     if (turno === null) {
-      return <AbrirTurno usuario={usuario} onTurnoAbierto={setTurno} onSalir={salir} onInventario={irAInventario} onRecargar={cargarTurno} />
+      return <AbrirTurno usuario={usuario} onTurnoAbierto={setTurno} onSalir={salir} onInventario={irAInventario} onPanel={irAlPanel} onRecargar={cargarTurno} />
     }
     if (turno.usuarioId !== usuario.id) {
-      return <TurnoDeOtro turno={turno} onTurnoCerrado={cargarTurno} onSalir={salir} onInventario={irAInventario} />
+      return <TurnoDeOtro turno={turno} onTurnoCerrado={cargarTurno} onSalir={salir} onInventario={irAInventario} onPanel={irAlPanel} />
     }
     return (
       <PantallaVenta
@@ -112,6 +122,7 @@ export default function App() {
         onTurnoCerrado={cargarTurno}
         onFiados={() => navigate('/fiados')}
         onInventario={irAInventario}
+        onPanel={irAlPanel}
       />
     )
   }
@@ -120,15 +131,26 @@ export default function App() {
   // La API igual controla los permisos: acá solo evitamos mostrar pantallas que no corresponden.
   return (
     <Routes>
-      <Route path="/" element={caja()} />
+      {/* La pantalla de inicio: el dueño ve el panel; el empleado, la caja */}
+      <Route path="/" element={<Navigate to={esDueno ? '/panel' : '/caja'} replace />} />
+      <Route path="/caja" element={caja()} />
+      {esDueno && (
+        <Route path="/panel" element={<LayoutPanel nombre={usuario.nombre} onSalir={salir} />}>
+          <Route index element={<PanelResumen />} />
+          <Route path="ventas" element={<PanelVentas />} />
+          <Route path="productos" element={<PanelProductos />} />
+          <Route path="turnos" element={<PanelTurnos />} />
+          <Route path="fiados" element={<PanelFiados />} />
+        </Route>
+      )}
       <Route
         path="/inventario"
         element={
           esDueno ? (
             <PantallaInventario
-              onVolver={() => navigate('/')}
+              onVolver={() => navigate(miTurnoAbierto ? '/caja' : '/panel')}
               onAdministracion={() => navigate('/administracion')}
-              textoVolver={turno?.usuarioId === usuario.id ? 'Volver a la venta' : 'Volver'}
+              textoVolver={miTurnoAbierto ? 'Volver a la venta' : 'Volver al panel'}
             />
           ) : (
             <Navigate to="/" replace />
@@ -139,7 +161,7 @@ export default function App() {
         path="/administracion"
         element={esDueno ? <PantallaAdministracion onVolver={() => navigate('/inventario')} onEntrarComo={entrarComo} /> : <Navigate to="/" replace />}
       />
-      <Route path="/fiados" element={<PantallaFiados onVolver={() => navigate('/')} />} />
+      <Route path="/fiados" element={<PantallaFiados onVolver={() => navigate('/caja')} />} />
       {/* /login, /crear-dueno o una URL inexistente: de vuelta al inicio */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -3,8 +3,8 @@
 import { borrarSesion, leerToken } from './sesion'
 
 // import.meta.env lee variables de entorno en Vite (tienen que empezar con VITE_).
-// Si no existe VITE_API_URL, usamos la API local.
-const URL_API = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api'
+// Por defecto la API está en el mismo dominio (/api): en Vercel, y en desarrollo gracias al proxy de vite.config.ts.
+const URL_API = import.meta.env.VITE_API_URL ?? '/api'
 
 interface Opciones {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'

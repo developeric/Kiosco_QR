@@ -1,5 +1,5 @@
 // Herramienta de emergencia: si el dueño se olvidó el PIN, se le pone uno nuevo desde la PC.
-// Uso (en la carpeta server):  npm run resetear-pin-dueno -- 1234
+// Uso (en la raíz del proyecto, con DATABASE_URL en .env):  npm run resetear-pin-dueno -- 1234
 // Solo puede hacerlo alguien con acceso a la PC y a la base: por eso no está en la app.
 import 'dotenv/config'
 import bcrypt from 'bcryptjs'

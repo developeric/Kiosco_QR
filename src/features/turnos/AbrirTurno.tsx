@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuBoxes, LuLogOut, LuPlay, LuWallet } from 'react-icons/lu'
+import { LuBoxes, LuChartColumn, LuLogOut, LuPlay, LuWallet } from 'react-icons/lu'
 import { ErrorApi } from '../../api/cliente'
 import * as turnosApi from '../../api/turnos.api'
 import BotonTema from '../../components/BotonTema'
@@ -13,10 +13,11 @@ interface Props {
   onTurnoAbierto: (turno: Turno) => void
   onSalir: () => void
   onInventario?: () => void // solo llega si es el dueño
+  onPanel?: () => void // solo llega si es el dueño
   onRecargar: () => void // si alguien abrió un turno mientras tanto, se vuelve a consultar
 }
 
-export default function AbrirTurno({ usuario, onTurnoAbierto, onSalir, onInventario, onRecargar }: Props) {
+export default function AbrirTurno({ usuario, onTurnoAbierto, onSalir, onInventario, onPanel, onRecargar }: Props) {
   const [efectivo, setEfectivo] = useState<number | null>(null)
   const [error, setError] = useState('')
 
@@ -61,6 +62,11 @@ export default function AbrirTurno({ usuario, onTurnoAbierto, onSalir, onInventa
         <button type="submit" className={`${boton.exito} mt-4 w-full`}>
           <LuPlay /> Empezar a vender
         </button>
+        {onPanel && (
+          <button type="button" onClick={onPanel} className={`${boton.secundario} mt-2 w-full`}>
+            <LuChartColumn /> Panel del dueño
+          </button>
+        )}
         {onInventario && (
           <button type="button" onClick={onInventario} className={`${boton.secundario} mt-2 w-full`}>
             <LuBoxes /> Gestionar inventario

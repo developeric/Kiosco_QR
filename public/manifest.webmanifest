@@ -1,7 +1,7 @@
 {
-  "name": "Kiosco - Caja",
+  "name": "Kiosco",
   "short_name": "Kiosco",
-  "description": "Ventas, inventario y caja de tu kiosco",
+  "description": "Ventas, inventario, caja y panel de tu kiosco",
   "lang": "es-AR",
   "start_url": "/",
   "scope": "/",
