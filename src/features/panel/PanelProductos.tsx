@@ -6,7 +6,7 @@ import * as categoriasApi from '../../api/categorias.api'
 import Cargable from '../../components/Cargable'
 import Tarjeta from '../../components/Tarjeta'
 import { useDatos } from '../../hooks/useDatos'
-import { formatearCantidad, formatearNumero, formatearPesos } from '../../utils/dinero'
+import { formatearCantidad, formatearPesos } from '../../utils/dinero'
 import { useContextoPagina } from './contexto'
 import type { Categoria } from '../../types'
 
@@ -123,7 +123,7 @@ export default function PanelProductos() {
                         <b className={`rounded px-2 py-0.5 tabular-nums ${p.stock <= 0 ? 'bg-red-600 text-white' : 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'}`}>
                           {formatearCantidad(p.stock)}
                         </b>
-                        <span className="ml-2 text-texto-suave">mín. {formatearNumero(p.stock_minimo)}</span>
+                        <span className="ml-2 text-texto-suave">mín. {formatearCantidad(p.stock_minimo)}</span>
                       </span>
                     </li>
                   ))}

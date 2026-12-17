@@ -92,7 +92,7 @@ CREATE TABLE productos (
   precio_compra  NUMERIC(12,2) NOT NULL CHECK (precio_compra >= 0),
   precio_venta   NUMERIC(12,2) NOT NULL CHECK (precio_venta >= 0),
   stock          NUMERIC(12,3) NOT NULL DEFAULT 0,  -- puede quedar negativo (se vendió algo no cargado). Con decimales: kilos
-  stock_minimo   INTEGER NOT NULL DEFAULT 0,
+  stock_minimo   NUMERIC(12,3) NOT NULL DEFAULT 0,  -- con decimales si es por kilo
   venta_rapida   BOOLEAN NOT NULL DEFAULT FALSE,
   retornable     BOOLEAN NOT NULL DEFAULT FALSE,    -- bebida con envase: se cobra el envase si el cliente no trae el suyo
   precio_envase  NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (precio_envase >= 0),

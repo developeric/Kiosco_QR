@@ -276,9 +276,13 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
           </div>
           <div>
             <label htmlFor="minimo" className={ETIQUETA}>
-              Avisar si baja de
+              {porKilo ? 'Avisar si baja de (kg)' : 'Avisar si baja de'}
             </label>
-            <InputCantidad id="minimo" valor={stockMinimo} onChange={setStockMinimo} />
+            {porKilo ? (
+              <InputKilos id="minimo" valor={stockMinimo} onChange={setStockMinimo} />
+            ) : (
+              <InputCantidad id="minimo" valor={stockMinimo} onChange={setStockMinimo} />
+            )}
           </div>
         </div>
 

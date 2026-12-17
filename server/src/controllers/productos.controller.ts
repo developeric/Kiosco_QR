@@ -24,7 +24,9 @@ function leerDatosProducto(body: any): productosService.DatosProducto {
   const codigo = String(body.codigo ?? '').trim()
   const precioCompra = leerMonto(body.precioCompra)
   const precioVenta = leerMonto(body.precioVenta)
-  const stockMinimo = body.stockMinimo === undefined ? 0 : leerCantidad(body.stockMinimo)
+  // El aviso de stock bajo lleva decimales solo si es por kilo (0,5 kg); si no, es entero
+  const porKilo = Boolean(body.porKilo)
+  const stockMinimo = body.stockMinimo === undefined || Number(body.stockMinimo) === 0 ? 0 : porKilo ? leerCantidadConDecimales(body.stockMinimo) : leerCantidad(body.stockMinimo)
   const categoriaId = body.categoriaId === null || body.categoriaId === undefined ? null : leerId(body.categoriaId)
 
   if (!nombre) throw new ErrorHttp(400, 'El nombre es obligatorio')
@@ -47,7 +49,7 @@ function leerDatosProducto(body: any): productosService.DatosProducto {
     ventaRapida: Boolean(body.ventaRapida),
     retornable,
     precioEnvase,
-    porKilo: Boolean(body.porKilo),
+    porKilo,
   }
 }
 

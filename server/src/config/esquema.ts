@@ -27,6 +27,7 @@ export function asegurarEsquema() {
       CREATE UNIQUE INDEX IF NOT EXISTS uq_turnos_uuid_cliente ON turnos (uuid_cliente) WHERE uuid_cliente IS NOT NULL;
     `)
     await pasarCantidadesADecimales(db)
+    await pasarMinimoADecimales(db)
   }).catch((error) => {
     lista = null // si falló, se reintenta en el próximo pedido
     throw error
@@ -76,6 +77,24 @@ async function pasarCantidadesADecimales(db: Consultable) {
     GROUP BY p.id, p.nombre
     ORDER BY unidades_vendidas DESC;
 
+    CREATE VIEW v_stock_bajo AS
+    SELECT id, codigo, nombre, stock, stock_minimo
+    FROM productos
+    WHERE activo AND stock <= stock_minimo
+    ORDER BY stock ASC;
+  `)
+}
+
+// Una sola vez: el aviso de stock bajo (stock_minimo) también pasa a decimales, para productos por kilo ("avisar si baja de 0,5 kg").
+// v_stock_bajo depende de esa columna: se saca y se vuelve a crear igual.
+async function pasarMinimoADecimales(db: Consultable) {
+  const { rows } = await db.query(
+    `SELECT data_type FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'productos' AND column_name = 'stock_minimo'`,
+  )
+  if (rows[0]?.data_type !== 'integer') return
+  await db.query(`
+    DROP VIEW IF EXISTS v_stock_bajo;
+    ALTER TABLE productos ALTER COLUMN stock_minimo TYPE NUMERIC(12,3);
     CREATE VIEW v_stock_bajo AS
     SELECT id, codigo, nombre, stock, stock_minimo
     FROM productos

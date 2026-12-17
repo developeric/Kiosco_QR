@@ -351,7 +351,7 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
                     </td>
                     <td className="text-right">
                       <span
-                        title={stockBajo ? `Está en el mínimo o por debajo (mínimo: ${p.stockMinimo})` : undefined}
+                        title={stockBajo ? `Está en el mínimo o por debajo (mínimo: ${formatearCantidad(p.stockMinimo)})` : undefined}
                         className={`rounded px-2 py-0.5 tabular-nums ${
                           stockBajo ? 'bg-red-100 font-bold text-red-800 dark:bg-red-900/40 dark:text-red-300' : ''
                         }`}
