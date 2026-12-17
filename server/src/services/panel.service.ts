@@ -83,29 +83,30 @@ export async function ventas(desde: string, hasta: string, limite: number) {
      WHERE ${DIA} BETWEEN $1 AND $2
      ORDER BY v.fecha DESC
      LIMIT $3`,
-    [desde, hasta, acotar(limite, 1, 500)],
+    [desde, hasta, acotar(limite, 1, 1000)],
   )
   return rows
 }
 
-export async function masVendidos(desde: string, hasta: string, limite: number) {
+export async function masVendidos(desde: string, hasta: string, limite: number, categoriaId: number | null = null) {
   const { rows } = await pool.query(
     `SELECT MAX(vi.nombre) AS nombre, SUM(vi.cantidad) AS unidades,
             SUM(vi.precio_venta * vi.cantidad) AS total,
             SUM((vi.precio_venta - vi.precio_compra) * vi.cantidad) AS ganancia
-     FROM venta_items vi JOIN ventas v ON v.id = vi.venta_id
-     WHERE NOT v.anulada AND ${DIA} BETWEEN $1 AND $2
+     FROM venta_items vi JOIN ventas v ON v.id = vi.venta_id JOIN productos p ON p.id = vi.producto_id
+     WHERE NOT v.anulada AND ${DIA} BETWEEN $1 AND $2 AND ($4::int IS NULL OR p.categoria_id = $4)
      GROUP BY vi.producto_id
      ORDER BY SUM(vi.cantidad) DESC, SUM(vi.precio_venta * vi.cantidad) DESC
      LIMIT $3`,
-    [desde, hasta, acotar(limite, 1, 100)],
+    [desde, hasta, acotar(limite, 1, 100), categoriaId],
   )
   return rows
 }
 
-export async function stockBajo() {
+export async function stockBajo(categoriaId: number | null = null) {
   const { rows } = await pool.query(
-    `SELECT nombre, stock, stock_minimo FROM productos WHERE activo AND stock <= stock_minimo ORDER BY stock, nombre`,
+    `SELECT nombre, stock, stock_minimo FROM productos WHERE activo AND stock <= stock_minimo AND ($1::int IS NULL OR categoria_id = $1) ORDER BY stock, nombre`,
+    [categoriaId],
   )
   return rows
 }

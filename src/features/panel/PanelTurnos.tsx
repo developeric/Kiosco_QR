@@ -55,7 +55,7 @@ export default function PanelTurnos() {
         turnos.length === 0 ? (
           <p className="py-8 text-center text-texto-tenue">Todavía no hay turnos.</p>
         ) : (
-          <div className="grid items-start gap-3 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-xl gap-3">
             {turnos.map((t) => (
               <Tarjeta key={t.id}>
                 <div className="flex items-start justify-between gap-2">
@@ -84,7 +84,7 @@ export default function PanelTurnos() {
                 {t.observaciones && <p className="mt-2 rounded-lg bg-superficie-alt px-2 py-1 text-sm">“{t.observaciones}”</p>}
               </Tarjeta>
             ))}
-            <p className="col-span-full py-2 text-center text-xs text-texto-tenue">
+            <p className="py-2 text-center text-xs text-texto-tenue">
               El arqueo compara solo el efectivo del cajón; las transferencias se controlan en tu cuenta. Se muestran los últimos 30 turnos.
             </p>
           </div>

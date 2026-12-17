@@ -12,6 +12,12 @@ function leerRango(req: Request) {
 
 const limite = (req: Request, porDefecto: number) => Number(req.query.limite) || porDefecto
 
+// ?categoria=3 filtra por categoría; sin eso (o vacío) son todas
+const categoriaDe = (req: Request) => {
+  const id = Number(req.query.categoria)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
+
 export const estado = async (_req: Request, res: Response) => {
   res.json(await panel.estado())
 }
@@ -28,11 +34,11 @@ export const ventas = async (req: Request, res: Response) => {
 
 export const masVendidos = async (req: Request, res: Response) => {
   const { desde, hasta } = leerRango(req)
-  res.json(await panel.masVendidos(desde, hasta, limite(req, 15)))
+  res.json(await panel.masVendidos(desde, hasta, limite(req, 15), categoriaDe(req)))
 }
 
-export const stockBajo = async (_req: Request, res: Response) => {
-  res.json(await panel.stockBajo())
+export const stockBajo = async (req: Request, res: Response) => {
+  res.json(await panel.stockBajo(categoriaDe(req)))
 }
 
 export const turnos = async (req: Request, res: Response) => {

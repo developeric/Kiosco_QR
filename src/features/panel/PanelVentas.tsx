@@ -1,9 +1,10 @@
 // Lista de ventas del período, con lo que se vendió, quién vendió y las anuladas con su motivo.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LuArrowLeftRight, LuBan, LuBanknote, LuNotebookPen, LuSmartphone } from 'react-icons/lu'
 import type { ReactNode } from 'react'
 import * as api from '../../api/panel.api'
 import Cargable from '../../components/Cargable'
+import Paginacion from '../../components/Paginacion'
 import Tarjeta from '../../components/Tarjeta'
 import { useDatos } from '../../hooks/useDatos'
 import { formatearNumero, formatearPesos } from '../../utils/dinero'
@@ -11,7 +12,21 @@ import { diaCorto, hora } from '../../utils/fechas'
 import { useContextoPagina } from './contexto'
 import type { MedioPago } from '../../types/panel'
 
-const LIMITE = 100
+const LIMITE = 1000 // cuántas ventas del período se piden (se muestran de a páginas)
+const FILAS = 10 // filas por página; las columnas son 2 en la PC y 1 en el celular
+
+// ¿La pantalla es de PC (2 columnas)? Se actualiza si se achica o agranda la ventana.
+function useDosColumnas() {
+  const consulta = '(min-width: 1024px)'
+  const [dos, setDos] = useState(() => window.matchMedia(consulta).matches)
+  useEffect(() => {
+    const m = window.matchMedia(consulta)
+    const cambio = () => setDos(m.matches)
+    m.addEventListener('change', cambio)
+    return () => m.removeEventListener('change', cambio)
+  }, [])
+  return dos
+}
 
 const MEDIOS: Record<MedioPago, { icono: ReactNode; texto: string }> = {
   efectivo: { icono: <LuBanknote className="text-green-600" />, texto: 'Efectivo' },
@@ -23,6 +38,16 @@ const MEDIOS: Record<MedioPago, { icono: ReactNode; texto: string }> = {
 export default function PanelVentas() {
   const { rango, version } = useContextoPagina()
   const [soloAnuladas, setSoloAnuladas] = useState(false)
+  const [pagina, setPagina] = useState(1)
+  const dosColumnas = useDosColumnas()
+  const porPagina = FILAS * (dosColumnas ? 2 : 1)
+
+  // Otro período o otro filtro: se vuelve a la primera página
+  const [vista, setVista] = useState(`${rango.desde}${rango.hasta}${soloAnuladas}`)
+  if (vista !== `${rango.desde}${rango.hasta}${soloAnuladas}`) {
+    setVista(`${rango.desde}${rango.hasta}${soloAnuladas}`)
+    setPagina(1)
+  }
   const { datos, error, cargando } = useDatos(() => api.ventas(rango.desde, rango.hasta, LIMITE), [rango.desde, rango.hasta, version])
   const variosDias = rango.desde !== rango.hasta
 
@@ -31,8 +56,15 @@ export default function PanelVentas() {
       {(ventas) => {
         const lista = soloAnuladas ? ventas.filter((v) => v.anulada) : ventas
         const cantAnuladas = ventas.filter((v) => v.anulada).length
+        const totalPaginas = Math.max(1, Math.ceil(lista.length / porPagina))
+        const actual = Math.min(pagina, totalPaginas)
+        const visibles = lista.slice((actual - 1) * porPagina, actual * porPagina)
+        const irA = (n: number) => {
+          setPagina(n)
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        }
         return (
-          <div className="grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="grid items-start gap-3 lg:grid-cols-2">
             <div className="col-span-full flex gap-2">
               <Chip activo={!soloAnuladas} onClick={() => setSoloAnuladas(false)}>
                 Todas ({ventas.length})
@@ -44,7 +76,7 @@ export default function PanelVentas() {
 
             {lista.length === 0 && <p className="col-span-full py-8 text-center text-texto-tenue">No hay ventas para mostrar.</p>}
 
-            {lista.map((v) => {
+            {visibles.map((v) => {
               const medio = MEDIOS[v.medio_pago]
               return (
                 <Tarjeta key={v.id} className={v.anulada ? 'opacity-80' : ''}>
@@ -98,6 +130,9 @@ export default function PanelVentas() {
               )
             })}
 
+            <div className="col-span-full">
+              <Paginacion pagina={actual} totalPaginas={totalPaginas} onCambiar={irA} />
+            </div>
             {ventas.length >= LIMITE && (
               <p className="col-span-full py-2 text-center text-xs text-texto-tenue">Se muestran las últimas {LIMITE} ventas del período.</p>
             )}

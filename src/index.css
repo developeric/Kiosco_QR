@@ -239,3 +239,21 @@ body {
   78% { left: 4%; top: 82%; }
   100% { left: 50%; top: 82%; }
 }
+
+/* Tilde chico en la esquina del celular (transferencia) */
+.insignia-cobro {
+  position: absolute;
+  left: 0.55rem;
+  top: -2.7rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: oklch(0.6 0.17 150);
+  color: white;
+  font-size: 1.3rem;
+  border: 2px solid white;
+  box-shadow: 0 3px 10px oklch(0.4 0.1 150 / 0.45);
+  animation: cobro-aparece 0.3s 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}

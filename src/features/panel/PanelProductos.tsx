@@ -1,19 +1,28 @@
 // Más vendidos del período y productos que hay que reponer.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LuChevronDown, LuPackageX, LuTrophy } from 'react-icons/lu'
 import * as api from '../../api/panel.api'
+import * as categoriasApi from '../../api/categorias.api'
 import Cargable from '../../components/Cargable'
 import Tarjeta from '../../components/Tarjeta'
 import { useDatos } from '../../hooks/useDatos'
 import { formatearNumero, formatearPesos } from '../../utils/dinero'
 import { useContextoPagina } from './contexto'
+import type { Categoria } from '../../types'
 
 const DE_A_POCOS = 5
 
 export default function PanelProductos() {
   const [visibles, setVisibles] = useState(DE_A_POCOS)
   const { rango, version } = useContextoPagina()
-  const vendidos = useDatos(() => api.masVendidos(rango.desde, rango.hasta), [rango.desde, rango.hasta, version])
+  const [categoria, setCategoria] = useState('') // '' = todas
+  const [categorias, setCategorias] = useState<Categoria[]>([])
+  useEffect(() => {
+    categoriasApi.listar().then(setCategorias).catch(() => {})
+  }, [])
+  const categoriaId = categoria ? Number(categoria) : undefined
+
+  const vendidos = useDatos(() => api.masVendidos(rango.desde, rango.hasta, categoriaId), [rango.desde, rango.hasta, version, categoriaId])
 
   // Al cambiar de período se vuelve a mostrar solo los primeros
   const [periodo, setPeriodo] = useState(rango.desde + rango.hasta)
@@ -21,10 +30,35 @@ export default function PanelProductos() {
     setPeriodo(rango.desde + rango.hasta)
     setVisibles(DE_A_POCOS)
   }
-  const bajos = useDatos(api.stockBajo, [version])
+  // Al cambiar de categoría también se vuelve a mostrar solo los primeros
+  const [categoriaVista, setCategoriaVista] = useState(categoria)
+  if (categoriaVista !== categoria) {
+    setCategoriaVista(categoria)
+    setVisibles(DE_A_POCOS)
+  }
+  const bajos = useDatos(() => api.stockBajo(categoriaId), [version, categoriaId])
 
   return (
     <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="lg:col-span-2">
+        <label htmlFor="filtro-categoria" className="sr-only">
+          Categoría
+        </label>
+        <select
+          id="filtro-categoria"
+          value={categoria}
+          onChange={(e) => setCategoria(e.target.value)}
+          className="w-full rounded-lg border-2 border-borde bg-superficie p-2.5 outline-none focus:border-blue-600 lg:max-w-xs"
+        >
+          <option value="">Todas las categorías</option>
+          {categorias.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <section>
         <h2 className="mb-2 flex items-center gap-2 font-semibold">
           <LuTrophy className="text-amber-500" /> Más vendidos
@@ -32,7 +66,7 @@ export default function PanelProductos() {
         <Cargable {...vendidos}>
           {(lista) =>
             lista.length === 0 ? (
-              <p className="py-6 text-center text-texto-tenue">No hay ventas en este período.</p>
+              <p className="py-6 text-center text-texto-tenue">No hay ventas en este período{categoria ? ' para esa categoría' : ''}.</p>
             ) : (
               <Tarjeta>
                 <ol className="space-y-3">
@@ -77,7 +111,7 @@ export default function PanelProductos() {
           {(lista) =>
             lista.length === 0 ? (
               <p className="rounded-xl bg-green-50 px-3 py-3 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-300">
-                Todo el stock está por encima del mínimo.
+                Todo el stock {categoria ? 'de esa categoría ' : ''}está por encima del mínimo.
               </p>
             ) : (
               <Tarjeta>

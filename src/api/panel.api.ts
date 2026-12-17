@@ -8,8 +8,8 @@ export const estado = () => pedir<Estado>('/panel/estado')
 export const resumen = (desde: string, hasta: string) => pedir<Resumen>(`/panel/resumen?${periodo(desde, hasta)}`)
 export const ventas = (desde: string, hasta: string, limite = 100) =>
   pedir<Venta[]>(`/panel/ventas?${periodo(desde, hasta)}&limite=${limite}`)
-export const masVendidos = (desde: string, hasta: string) =>
-  pedir<MasVendido[]>(`/panel/mas-vendidos?${periodo(desde, hasta)}&limite=100`)
-export const stockBajo = () => pedir<StockBajo[]>('/panel/stock-bajo')
+export const masVendidos = (desde: string, hasta: string, categoriaId?: number) =>
+  pedir<MasVendido[]>(`/panel/mas-vendidos?${periodo(desde, hasta)}&limite=100${categoriaId ? `&categoria=${categoriaId}` : ''}`)
+export const stockBajo = (categoriaId?: number) => pedir<StockBajo[]>(`/panel/stock-bajo${categoriaId ? `?categoria=${categoriaId}` : ''}`)
 export const turnos = () => pedir<Turno[]>('/panel/turnos?limite=30')
 export const fiados = () => pedir<Fiados>('/panel/fiados')

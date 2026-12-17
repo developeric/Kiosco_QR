@@ -1,6 +1,6 @@
 // Animación corta (1 segundo) que se ve al cobrar. No tapa ni frena nada: se puede seguir escaneando mientras pasa.
 //   Efectivo:      billetes verdes que caen y un tilde al final.
-//   Transferencia: un celular azul con ondas que salen.
+//   Transferencia: un celular azul con ondas que salen y un tilde verde en la esquina.
 //   Mixto:         billetes de un lado y celular con ondas del otro, y un tilde al final.
 //   Fiado:         un lápiz que escribe renglones en una libreta (se anota la deuda; todavía no entró plata).
 // Si el aparato tiene activado "reducir movimiento", no se muestra.
@@ -38,7 +38,7 @@ function Billetes({ desde, hasta }: { desde: number; hasta: number }) {
   )
 }
 
-function Celular({ izq }: { izq: number }) {
+function Celular({ izq, conTilde = false }: { izq: number; conTilde?: boolean }) {
   return (
     <span className="celular-cobro" style={{ left: `${izq}%` }}>
       {[0, 0.18, 0.36].map((retraso) => (
@@ -47,6 +47,11 @@ function Celular({ izq }: { izq: number }) {
       <span className="icono-cobro">
         <LuSmartphone />
       </span>
+      {conTilde && (
+        <span className="insignia-cobro">
+          <LuCheck />
+        </span>
+      )}
     </span>
   )
 }
@@ -88,7 +93,7 @@ export default function AnimacionCobro({ tipo, onFin }: { tipo: TipoCobro; onFin
         </>
       )}
       {tipo === 'fiado' && <Libreta />}
-      {tipo === 'transferencia' && <Celular izq={50} />}
+      {tipo === 'transferencia' && <Celular izq={50} conTilde />}
       {tipo === 'mixto' && (
         <>
           <Billetes desde={0} hasta={48} />
