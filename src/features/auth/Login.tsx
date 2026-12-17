@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 // react-icons trae miles de íconos como componentes de React.
 // "lu" es el set Lucide: se importa solo lo que se usa, así la app no pesa de más.
 import { LuArrowLeft, LuCrown, LuDelete, LuLogIn, LuUserRound } from 'react-icons/lu'
-import Logo from '../../components/Logo'
+import LogoKiosco from '../../components/LogoKiosco'
+import { useConfigKiosco } from '../../hooks/useConfigKiosco'
 // "* as authApi" junta todas las funciones del archivo en un objeto: authApi.login(), authApi.listarUsuarios()
 import * as authApi from '../../api/auth.api'
 import { ErrorApi } from '../../api/cliente'
@@ -21,6 +22,7 @@ const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 const TECLA = 'flex items-center justify-center rounded-lg bg-superficie-alt p-3 text-xl hover:bg-superficie-hover'
 
 export default function Login({ onLogin }: Props) {
+  const { nombre: nombreKiosco } = useConfigKiosco()
   const [usuarios, setUsuarios] = useState<Usuario[]>([])
   const [elegido, setElegido] = useState<Usuario | null>(null)
   const [pin, setPin] = useState('')
@@ -83,7 +85,7 @@ export default function Login({ onLogin }: Props) {
         <BotonTema className="absolute top-3 right-3" />
 
         <h1 className="mb-4 flex items-center justify-center gap-3 text-2xl font-bold">
-          <Logo className="size-11" /> Kiosco
+          <LogoKiosco className="size-11" /> {nombreKiosco}
         </h1>
 
         {bloqueo > 0 ? (

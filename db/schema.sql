@@ -327,3 +327,12 @@ SELECT
      SELECT MAX(p.fecha) FROM pagos_cliente p WHERE p.cliente_id = c.id
    ) AS fechas) AS ultimo_movimiento
 FROM clientes c;
+
+-- Datos propios de este kiosco (nombre y logo). Una sola fila. La app también la crea sola si falta.
+CREATE TABLE IF NOT EXISTS configuracion (
+  id             SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  nombre         VARCHAR(40) NOT NULL DEFAULT 'Mi kiosco',
+  logo           TEXT,
+  actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+INSERT INTO configuracion (id) VALUES (1) ON CONFLICT DO NOTHING;

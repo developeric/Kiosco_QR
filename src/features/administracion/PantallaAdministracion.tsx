@@ -1,17 +1,19 @@
 // Administración (solo el dueño): las decisiones importantes, separadas para no
 // llenar de botones las pantallas de todos los días.
 import { useState, type ReactNode } from 'react'
-import { LuArrowLeft, LuKeyRound, LuPercent, LuShieldCheck, LuUsers } from 'react-icons/lu'
+import { LuArrowLeft, LuKeyRound, LuPercent, LuShieldCheck, LuStore, LuUsers } from 'react-icons/lu'
 import BotonTema from '../../components/BotonTema'
 import type { Usuario } from '../../types'
 import { FormCambiarPin } from '../auth/CambiarPinModal'
 import SeccionEmpleados from './SeccionEmpleados'
+import SeccionKiosco from './SeccionKiosco'
 import SeccionPrecios from './SeccionPrecios'
 
-type Seccion = 'empleados' | 'precios' | 'pin'
+type Seccion = 'kiosco' | 'empleados' | 'precios' | 'pin'
 
 // Las pestañas: id, título e ícono
 const SECCIONES: { id: Seccion; titulo: string; icono: ReactNode }[] = [
+  { id: 'kiosco', titulo: 'Mi kiosco', icono: <LuStore /> },
   { id: 'empleados', titulo: 'Empleados', icono: <LuUsers /> },
   { id: 'precios', titulo: 'Aumento de precios', icono: <LuPercent /> },
   { id: 'pin', titulo: 'Mi PIN', icono: <LuKeyRound /> },
@@ -23,7 +25,7 @@ interface Props {
 }
 
 export default function PantallaAdministracion({ onVolver, onEntrarComo }: Props) {
-  const [seccion, setSeccion] = useState<Seccion>('empleados')
+  const [seccion, setSeccion] = useState<Seccion>('kiosco')
 
   return (
     <div className="min-h-screen p-4">
@@ -55,6 +57,7 @@ export default function PantallaAdministracion({ onVolver, onEntrarComo }: Props
           ))}
         </nav>
 
+        {seccion === 'kiosco' && <SeccionKiosco />}
         {seccion === 'empleados' && <SeccionEmpleados onEntrarComo={onEntrarComo} />}
         {seccion === 'precios' && <SeccionPrecios />}
         {seccion === 'pin' && (

@@ -2,7 +2,8 @@
 // después el servidor no deja crear otro dueño.
 import { useState } from 'react'
 import { LuCrown } from 'react-icons/lu'
-import Logo from '../../components/Logo'
+import LogoKiosco from '../../components/LogoKiosco'
+import { useConfigKiosco } from '../../hooks/useConfigKiosco'
 import * as authApi from '../../api/auth.api'
 import { guardarSesion } from '../../api/sesion'
 import BotonTema from '../../components/BotonTema'
@@ -13,6 +14,7 @@ import type { Usuario } from '../../types'
 const CAMPO = 'w-full rounded-lg border-2 border-blue-400 bg-superficie p-3 outline-none placeholder:text-texto-tenue focus:border-blue-600'
 
 export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) => void }) {
+  const { nombre: nombreKiosco } = useConfigKiosco()
   const [nombre, setNombre] = useState('')
   const [pin, setPin] = useState('')
   const [pin2, setPin2] = useState('')
@@ -45,7 +47,7 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
       <form onSubmit={crear} className="relative grid w-full max-w-sm gap-3 rounded-xl bg-superficie p-6 shadow">
         <BotonTema className="absolute top-3 right-3" />
         <h1 className="flex items-center justify-center gap-3 text-2xl font-bold">
-          <Logo className="size-11" /> Kiosco
+          <LogoKiosco className="size-11" /> {nombreKiosco}
         </h1>
         <div className="rounded-lg bg-amber-100 p-3 text-sm text-black dark:bg-amber-900/40 dark:text-amber-100">
           <p className="flex items-center gap-2 font-bold">

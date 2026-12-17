@@ -2,7 +2,8 @@
 import { LuLogOut, LuRefreshCw } from 'react-icons/lu'
 import { NavLink } from 'react-router-dom'
 import BotonTema from '../../components/BotonTema'
-import Logo from '../../components/Logo'
+import LogoKiosco from '../../components/LogoKiosco'
+import { useConfigKiosco } from '../../hooks/useConfigKiosco'
 import { ACCESOS } from './accesos'
 import { PESTANAS } from './BarraInferior'
 
@@ -18,11 +19,12 @@ const clase = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export default function BarraLateral({ nombre, onActualizar, onSalir }: Props) {
+  const { nombre: nombreKiosco } = useConfigKiosco()
   return (
     // hidden lg:flex: solo aparece desde 1024px de ancho
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-borde bg-superficie lg:flex">
-      <div className="flex items-center gap-2 px-5 py-5 text-xl font-bold">
-        <Logo className="size-8" /> Mi kiosco
+      <div className="flex min-w-0 items-center gap-2 px-5 py-5 text-xl font-bold">
+        <LogoKiosco className="size-8" /> <span className="line-clamp-2 text-lg leading-tight break-words">{nombreKiosco}</span>
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3">
