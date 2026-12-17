@@ -1,4 +1,5 @@
 // Botones para vender productos sin código de barras (caramelos, chicles...).
+import { useRef } from 'react'
 import { LuPencil, LuZap } from 'react-icons/lu'
 import { formatearPesos } from '../../utils/dinero'
 import type { Producto } from '../../types'
@@ -25,22 +26,52 @@ const COLORES = [
   'bg-orange-100 text-black hover:bg-orange-200 dark:bg-orange-900/40 dark:text-orange-200 dark:hover:bg-orange-900/60',
 ]
 
+const MS_APRETADO = 550 // cuánto hay que mantener apretado para editar el precio (celular)
+
 export default function VentaRapida({ productos, puedeEditar, onAgregar, onEditar, compacto = false }: Props) {
+  // Celular: el dueño mantiene apretado un botón para cambiarle el precio (el lápiz solo existe con mouse).
+  // Si pasó el tiempo, se abre la edición y el "soltar" posterior NO cuenta como un toque de venta.
+  const temporizador = useRef<number | undefined>(undefined)
+  const fueApretadoLargo = useRef(false)
+  const empezarApretado = (p: Producto) => {
+    fueApretadoLargo.current = false
+    if (!puedeEditar) return
+    temporizador.current = window.setTimeout(() => {
+      fueApretadoLargo.current = true
+      navigator.vibrate?.(25)
+      onEditar(p)
+    }, MS_APRETADO)
+  }
+  const cancelarApretado = () => window.clearTimeout(temporizador.current) // también se cancela si el dedo empieza a deslizar la tira
+  const tocar = (p: Producto) => {
+    if (fueApretadoLargo.current) {
+      fueApretadoLargo.current = false
+      return
+    }
+    onAgregar(p)
+  }
+
   if (productos.length === 0) return null // si no hay productos de venta rápida, no se muestra nada
 
   if (compacto) {
     return (
       <div className="mt-3">
-        <h2 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-texto-suave">
+        <h2 className="mb-1 flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-texto-suave">
           <LuZap className="text-amber-500" /> Venta rápida
+          {puedeEditar && <span className="ml-1 font-normal">· apretá largo para editar</span>}
         </h2>
         {/* Se desliza hacia los costados; los botones mantienen el mismo alto que el resto de los toques (48 px) */}
         <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1">
           {productos.map((p) => (
             <button
               key={p.id}
-              onClick={() => onAgregar(p)}
-              className={`flex h-14 min-w-28 active:scale-95 shrink-0 snap-start flex-col items-center justify-center rounded-lg px-3 text-sm transition-colors ${COLORES[p.id % COLORES.length]}`}
+              onClick={() => tocar(p)}
+              onPointerDown={() => empezarApretado(p)}
+              onPointerUp={cancelarApretado}
+              onPointerLeave={cancelarApretado}
+              onPointerCancel={cancelarApretado}
+              onContextMenu={(e) => e.preventDefault()}
+              className={`flex h-14 min-w-28 select-none [-webkit-touch-callout:none] active:scale-95 shrink-0 snap-start flex-col items-center justify-center rounded-lg px-3 text-sm transition-colors ${COLORES[p.id % COLORES.length]}`}
             >
               <span className="line-clamp-1 text-center leading-tight">{p.nombre}</span>
               <span className="font-bold">{formatearPesos(p.precioVenta)}</span>

@@ -226,9 +226,9 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
             <VentaRapida
               compacto
               productos={productos.filter((p) => p.ventaRapida)}
-              puedeEditar={false}
+              puedeEditar={esDueno}
               onAgregar={agregar}
-              onEditar={() => {}}
+              onEditar={(producto) => setVentana({ tipo: 'editarPrecio', producto })}
             />
           </div>
           <Carrito items={carrito.items} onCambiarCantidad={cambiarCantidad} onQuitar={quitarConDeshacer} resaltado={resaltado} />
