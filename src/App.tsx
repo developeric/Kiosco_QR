@@ -14,6 +14,7 @@ import * as authApi from './api/auth.api'
 import { borrarSesion, guardarSesion, leerSesion } from './api/sesion'
 import * as turnosApi from './api/turnos.api'
 import EstadoConexion from './components/EstadoConexion'
+import BarraLateral from './components/BarraLateral'
 import NavegacionInferior from './components/NavegacionInferior'
 import { alTerminarSincronizacion } from './offline/sincronizar'
 import PantallaAdministracion from './features/administracion/PantallaAdministracion'
@@ -118,6 +119,12 @@ export default function App() {
   const irAInventario = esDueno ? () => navigate('/inventario') : undefined
   const irAlPanel = esDueno ? () => navigate('/panel') : undefined
   const miTurnoAbierto = turno?.usuarioId === usuario.id
+  const conMenu =
+    pathname.startsWith('/panel') || pathname === '/inventario' || pathname === '/fiados' || pathname === '/administracion' || (pathname === '/caja' && miTurnoAbierto)
+  const alCerrarTurno = () => {
+    cargarTurno()
+    navigate('/caja')
+  }
 
   // La caja (la pantalla de inicio "/") depende del estado del turno
   const caja = () => {
@@ -145,24 +152,18 @@ export default function App() {
   return (
     <>
     <EstadoConexion />
-    {/* Barra de abajo del celular. En la caja solo si hay turno propio (si no, se está abriendo o relevando un turno) */}
-    {(pathname === '/inventario' || pathname === '/fiados' || pathname === '/administracion' || (pathname === '/caja' && miTurnoAbierto)) && (
-      <NavegacionInferior
-        esDueno={esDueno}
-        tieneTurno={miTurnoAbierto}
-        onTurnoCerrado={() => {
-          cargarTurno()
-          navigate('/caja')
-        }}
-      />
+    {/* Menús: abajo en el celular, a la izquierda en la PC. En la caja solo si hay turno propio (si no, se está abriendo o relevando un turno) */}
+    {conMenu && (
+      <BarraLateral nombre={usuario.nombre} esDueno={esDueno} tieneTurno={miTurnoAbierto} onTurnoCerrado={alCerrarTurno} onSalir={salir} />
     )}
+    {conMenu && !pathname.startsWith('/panel') && <NavegacionInferior esDueno={esDueno} tieneTurno={miTurnoAbierto} onTurnoCerrado={alCerrarTurno} />}
     <Routes>
       {/* La pantalla de inicio: el dueño ve el panel; el empleado, la caja */}
       <Route path="/" element={<Navigate to={esDueno ? '/panel' : '/caja'} replace />} />
       <Route path="/caja" element={caja()} />
       {/* Pantallas del dueño: comparten el menú (lateral en la PC, de abajo en el celular) */}
       {esDueno && (
-        <Route element={<LayoutPanel nombre={usuario.nombre} onSalir={salir} />}>
+        <Route element={<LayoutPanel onSalir={salir} />}>
           <Route path="/panel" element={<PanelResumen />} />
           <Route path="/panel/ventas" element={<PanelVentas />} />
           <Route path="/panel/productos" element={<PanelProductos />} />

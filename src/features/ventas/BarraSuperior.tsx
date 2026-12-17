@@ -70,7 +70,8 @@ export default function BarraSuperior({ usuario, onCerrarTurno, onFiados, onInve
           <BotonTema />
           <LuUser className="text-texto-suave" /> Atendiendo: <b>{usuario.nombre}</b>
         </span>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Con el menú lateral abierto (desde lg) estos botones se esconden: ya están ahí */}
+        <div className="acciones-pc flex flex-wrap items-center gap-2">
           {acciones.map((a) => (
             <button key={a.clave} onClick={a.onClick} className={SECUNDARIO}>
               {a.icono} {a.texto}

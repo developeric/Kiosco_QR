@@ -175,13 +175,13 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
           {/* Las decisiones importantes (empleados, aumentos, backups) están aparte */}
           <button
             onClick={onAdministracion}
-            className="flex items-center gap-2 rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-white hover:bg-slate-900 max-lg:hidden dark:bg-slate-600 dark:hover:bg-slate-500"
+            className="flex items-center gap-2 rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-white hover:bg-slate-900 max-lg:hidden acciones-pc dark:bg-slate-600 dark:hover:bg-slate-500"
           >
             <LuShieldCheck /> Ajustes
           </button>
           <button
             onClick={onVolver}
-            className="flex items-center gap-2 rounded-lg bg-superficie-alt px-3 py-1.5 text-sm hover:bg-superficie-hover max-lg:hidden"
+            className="flex items-center gap-2 rounded-lg bg-superficie-alt px-3 py-1.5 text-sm hover:bg-superficie-hover max-lg:hidden acciones-pc"
           >
             <LuArrowLeft /> {textoVolver}
           </button>

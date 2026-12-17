@@ -10,7 +10,6 @@ import { useDatos } from '../../hooks/useDatos'
 import { rangoDe, type Rango } from '../../utils/fechas'
 import { ACCESOS } from './accesos'
 import BarraInferior from './BarraInferior'
-import BarraLateral from './BarraLateral'
 import EstadoKiosco from './EstadoKiosco'
 
 const TITULOS: Record<string, string> = {
@@ -25,7 +24,7 @@ const CON_PERIODO = ['/panel', '/panel/ventas', '/panel/productos']
 const SEGUNDOS_ACTUALIZAR = 60
 const BOTON_ICONO = 'rounded-lg p-1.5 text-lg text-texto-suave hover:bg-superficie-hover'
 
-export default function LayoutPanel({ nombre, onSalir }: { nombre: string; onSalir: () => void }) {
+export default function LayoutPanel({ onSalir }: { onSalir: () => void }) {
   const { pathname } = useLocation()
   const [rango, setRango] = useState<Rango>(() => rangoDe('hoy'))
   const [version, setVersion] = useState(0)
@@ -41,24 +40,29 @@ export default function LayoutPanel({ nombre, onSalir }: { nombre: string; onSal
     }
   }, [])
 
+  // El botón "Actualizar" del menú lateral avisa por acá
+  useEffect(() => {
+    const actualizar = () => setVersion((v) => v + 1)
+    window.addEventListener('kiosco:actualizar', actualizar)
+    return () => window.removeEventListener('kiosco:actualizar', actualizar)
+  }, [])
+
   const { datos: estado, error } = useDatos(api.estado, [version])
 
   // Inventario y Administración tienen su propio encabezado: solo les sumamos el menú
   // (lateral en la PC, de abajo en el celular).
   if (!pathname.startsWith('/panel')) {
     return (
-      <div className="min-h-screen lg:pl-60">
-        <BarraLateral nombre={nombre} onActualizar={() => setVersion((v) => v + 1)} onSalir={onSalir} />
+      <div className="min-h-screen">
         <Outlet context={{ rango, version }} />
-        {/* La barra de abajo de estas pantallas es NavegacionInferior (se pone en App.tsx) */}
+        {/* Los menús (lateral en la PC, de abajo en el celular) se ponen en App.tsx */}
       </div>
     )
   }
 
   return (
     // Celular: una columna angosta con menú abajo. Desde lg (PC): menú lateral y contenido ancho.
-    <div className="min-h-screen lg:pl-60">
-      <BarraLateral nombre={nombre} onActualizar={() => setVersion((v) => v + 1)} onSalir={onSalir} />
+    <div className="min-h-screen">
       <div className="mx-auto max-w-xl pb-24 lg:max-w-6xl lg:px-4 lg:pb-10">
         <header className="sticky top-0 z-20 bg-fondo/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:px-0 lg:pt-6">
           <div className="mb-2 flex items-center justify-between">

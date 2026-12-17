@@ -95,3 +95,13 @@ body {
     padding-bottom: var(--alto-nav);
   }
 }
+
+/* Menú lateral de la PC: deja lugar a la izquierda mientras está abierto, y esconde los botones que ya están en él */
+@media (min-width: 1024px) {
+  body.con-sidebar.sidebar-abierto {
+    padding-left: 15rem;
+  }
+  body.con-sidebar.sidebar-abierto .acciones-pc {
+    display: none;
+  }
+}

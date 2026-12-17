@@ -35,7 +35,7 @@ export default function PantallaAdministracion({ onVolver, onEntrarComo }: Props
         </h1>
         <div className="flex items-center gap-2">
           <BotonTema />
-          <button onClick={onVolver} className="flex items-center gap-2 rounded-lg bg-superficie-alt px-3 py-1.5 text-sm hover:bg-superficie-hover max-lg:hidden">
+          <button onClick={onVolver} className="flex items-center gap-2 rounded-lg bg-superficie-alt px-3 py-1.5 text-sm hover:bg-superficie-hover max-lg:hidden acciones-pc">
             <LuArrowLeft /> Volver al inventario
           </button>
         </div>
