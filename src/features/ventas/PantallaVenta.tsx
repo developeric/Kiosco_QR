@@ -7,7 +7,7 @@ import * as turnosApi from '../../api/turnos.api'
 import * as ventasApi from '../../api/ventas.api'
 import Mensaje, { type TipoMensaje } from '../../components/Mensaje'
 import { formatearPesos } from '../../utils/dinero'
-import type { Pago, Producto, ResumenTurno as Resumen, Usuario, Venta } from '../../types'
+import type { ItemCarrito, Pago, Producto, ResumenTurno as Resumen, Usuario, Venta } from '../../types'
 import CerrarTurnoModal from '../turnos/CerrarTurnoModal'
 import ResumenTurno from '../turnos/ResumenTurno'
 import AnularVentaModal from './AnularVentaModal'
@@ -52,10 +52,10 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
 
   // Un solo temporizador: un aviso nuevo no se borra antes de tiempo por culpa del anterior.
   // La confirmación de venta dura más (hay que alcanzar a leerla con la mano ocupada); los errores, todavía más.
-  const mostrarMensaje = (texto: string, tipo: TipoMensaje, accion?: { texto: string; onClick: () => void }) => {
+  const mostrarMensaje = (texto: string, tipo: TipoMensaje, accion?: { texto: string; onClick: () => void }, duracion?: number) => {
     window.clearTimeout(temporizador.current)
     setMensaje({ texto, tipo, accion })
-    temporizador.current = window.setTimeout(() => setMensaje(null), tipo === 'error' ? 7000 : accion ? 6000 : 5000)
+    temporizador.current = window.setTimeout(() => setMensaje(null), duracion ?? (tipo === 'error' ? 7000 : accion ? 6000 : 5000))
   }
 
   // Sacar un producto (con el tacho, o bajando la cantidad a 0) se puede deshacer
@@ -109,8 +109,9 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
     if (carrito.items.length === 0 || cobrando) return // "cobrando" evita cobrar dos veces por doble click
     setCobrando(true)
     try {
+      const itemsVendidos = carrito.items // para poder devolverlos al carrito si se deshace la venta
       const venta = await ventasApi.crear(
-        carrito.items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad })),
+        itemsVendidos.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad })),
         pago,
       )
       carrito.vaciar()
@@ -119,7 +120,8 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
         venta.medioPago === 'fiado'
           ? `Fiado anotado: ${formatearPesos(venta.fiado)}`
           : `Venta cobrada: ${formatearPesos(venta.total)} (${venta.medioPago})`
-      mostrarMensaje(texto, 'ok')
+      // "Deshacer" durante 8 s: anula la venta y devuelve los productos al carrito para cobrarla de nuevo bien
+      mostrarMensaje(texto, 'ok', { texto: 'Deshacer', onClick: () => deshacerVenta(venta.id, itemsVendidos) }, 8000)
       await cargarDatos() // actualiza stock, últimas ventas y resumen del turno
     } catch (err) {
       // Si falla (ej.: se cayó el servidor), el carrito NO se borra: se puede reintentar.
@@ -127,6 +129,22 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
     } finally {
       setCobrando(false)
       setSenalEnfocar((n) => n + 1) // listo para escanear la próxima venta
+    }
+  }
+
+  // Deshace la venta recién cobrada (error de medio de pago, producto equivocado...).
+  // Queda registrada como anulada, con el stock devuelto, igual que cualquier anulación.
+  const deshacerVenta = async (ventaId: number, itemsVendidos: ItemCarrito[]) => {
+    setMensaje(null)
+    window.clearTimeout(temporizador.current)
+    try {
+      await ventasApi.anular(ventaId, 'Deshecha al instante por quien cobró')
+      itemsVendidos.forEach((i) => carrito.restaurar(i))
+      setUltimoVuelto(null)
+      mostrarMensaje('Venta deshecha: los productos volvieron al carrito', 'ok')
+      await cargarDatos()
+    } catch (err) {
+      mostrarMensaje(`No se pudo deshacer: ${(err as Error).message}`, 'error')
     }
   }
 
