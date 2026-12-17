@@ -29,7 +29,8 @@ Se va a **ofrecer a otros kioscos** (confirmado: es un producto, no solo para un
 
 ## Capabilities and Constraints
 - App web instalable (PWA), React + TypeScript + Tailwind; API Node/Express; PostgreSQL en Supabase; todo en un solo proyecto de Vercel (`/api`).
-- Requiere internet: no hay modo sin conexión. La cámara solo funciona con HTTPS.
+- **Funciona sin internet** (desde 17/12/2026), con límites. La app abre sin conexión (service worker) y la sesión ya iniciada sigue valiendo. Sin conexión se puede **abrir el turno, cobrar ventas (efectivo, transferencia, mixto y fiado a clientes ya cargados) y deshacer una venta recién hecha**; todo queda en una cola dentro del dispositivo (IndexedDB). Al volver internet la app **pregunta** si subir lo pendiente; se sube en orden, cada operación con un uuid (no se duplica) y firmada con la sesión de quien la hizo. Lo que el servidor rechaza no se descarta: queda a la vista con su motivo. **Necesita internet**: iniciar sesión por primera vez en un aparato, cerrar el turno (antes hay que subir lo pendiente), anular ventas ya subidas, cobrar fiados, crear clientes, inventario, panel y administración. La cámara solo funciona con HTTPS.
+- Cada kiosco es **una instalación propia** (su Vercel y su Supabase, clonando este proyecto como plantilla). El nombre y el logo se cambian en Administración → Mi kiosco.
 - Un solo dueño por instalación. Roles: dueño (todo) y empleado (caja y fiados).
 - Inventario con importación y exportación por Excel y aumento masivo de precios con vista previa.
 - Sesión permanente hasta tocar "Salir"; bloqueo progresivo del PIN tras 5 fallos.

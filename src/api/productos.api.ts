@@ -1,7 +1,9 @@
 import { descargar, pedir } from './cliente'
+import { superponerProductos } from '../offline/operaciones'
 import type { DatosProducto, OpcionesAumento, Producto, ResultadoAumento, ResultadoImportacion, TipoMovimientoStock } from '../types'
 
-export const listar = () => pedir<Producto[]>('/productos')
+// Con el stock ya descontado por lo vendido sin conexión y todavía sin subir
+export const listar = async () => superponerProductos(await pedir<Producto[]>('/productos'))
 
 // ----- Solo el dueño -----
 

@@ -41,4 +41,5 @@ export interface Venta {
   anuladaPor: string | null
   vendedor: string
   items: { nombre: string; cantidad: number; precioVenta: number }[]
+  pendiente?: boolean // hecha sin conexión y todavía sin subir al servidor
 }

@@ -1,6 +1,8 @@
 // Cliente HTTP: TODAS las llamadas al servidor pasan por "pedir".
 // Si cambia la dirección del servidor o la forma de mandar el token, se cambia acá solo.
-import { borrarSesion, leerToken } from './sesion'
+import { guardarCache, leerCache } from '../offline/almacen'
+import { hayConexion, marcarConexion } from '../offline/conexion'
+import { borrarSesion, leerSesion, leerToken } from './sesion'
 
 // import.meta.env lee variables de entorno en Vite (tienen que empezar con VITE_).
 // Por defecto la API está en el mismo dominio (/api): en Vercel, y en desarrollo gracias al proxy de vite.config.ts.
@@ -10,7 +12,11 @@ interface Opciones {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
   body?: unknown
   archivo?: File // para subir un archivo (Excel) tal cual, sin convertirlo a JSON
+  timeoutMs?: number // cuánto esperar la respuesta antes de darla por perdida (si no, 15 s para leer y 30 s para guardar)
 }
+
+// Consultas que se guardan en el dispositivo: si no hay internet se usa la última copia y se puede seguir trabajando.
+const SE_GUARDAN = /^\/(productos|categorias|clientes|turnos\/actual(\/resumen)?|ventas\?limite=\d+)$/
 
 // Error de la API con su código HTTP y los datos extra que mande el servidor
 // (por ejemplo { segundos: 30 } cuando un usuario queda bloqueado).
@@ -40,14 +46,32 @@ export async function pedir<T>(ruta: string, opciones: Opciones = {}): Promise<T
   const token = leerToken()
 
   const metodo = opciones.method ?? 'GET'
-  const pedido = () =>
-    // fetch hace la petición HTTP. "await" espera la respuesta antes de seguir.
-    fetch(URL_API + ruta, {
-      method: metodo,
-      headers: headersConToken({ 'Content-Type': opciones.archivo ? TIPO_EXCEL : 'application/json' }),
-      // Un File se puede mandar directo como body: fetch envía sus bytes.
-      body: opciones.archivo ?? (opciones.body ? JSON.stringify(opciones.body) : undefined),
-    })
+  const pedido = async () => {
+    // Si la respuesta tarda demasiado (wifi sin salida a internet) se corta, en vez de dejar la pantalla esperando para siempre.
+    const corte = new AbortController()
+    const reloj = setTimeout(() => corte.abort(), opciones.timeoutMs ?? (metodo === 'GET' ? 15_000 : 30_000))
+    try {
+      // fetch hace la petición HTTP. "await" espera la respuesta antes de seguir.
+      return await fetch(URL_API + ruta, {
+        method: metodo,
+        headers: headersConToken({ 'Content-Type': opciones.archivo ? TIPO_EXCEL : 'application/json' }),
+        // Un File se puede mandar directo como body: fetch envía sus bytes.
+        body: opciones.archivo ?? (opciones.body ? JSON.stringify(opciones.body) : undefined),
+        signal: corte.signal,
+      })
+    } finally {
+      clearTimeout(reloj)
+    }
+  }
+
+  // Clave de la copia guardada en el dispositivo: depende del usuario (lo que ve el dueño no es lo mismo que lo del empleado)
+  const claveCache = metodo === 'GET' && SE_GUARDAN.test(ruta) ? `${leerSesion()?.id ?? 0}:${ruta}` : null
+  const sinInternet = async (): Promise<T> => {
+    marcarConexion(false)
+    const copia = claveCache ? await leerCache<T>(claveCache) : null
+    if (copia) return copia.valor
+    throw new ErrorApi('No hay conexión con el servidor', 0)
+  }
 
   // Las LECTURAS (GET) que fallan por un corte pasajero (error 5xx o sin conexión) se reintentan solas hasta 2 veces.
   // Las escrituras (cobrar, anular...) NUNCA se reintentan solas: podrían quedar duplicadas.
@@ -57,11 +81,14 @@ export async function pedir<T>(ruta: string, opciones: Opciones = {}): Promise<T
       respuesta = await pedido()
       if (respuesta.status < 500 || metodo !== 'GET') break
     } catch {
-      if (metodo !== 'GET' || intento === 2) throw new ErrorApi('No hay conexión con el servidor', 0)
+      // Sin conexión: si ya sabemos que no hay internet no se pierde tiempo reintentando
+      if (metodo !== 'GET' || intento === 2 || !hayConexion()) return sinInternet()
+      marcarConexion(false)
     }
     await new Promise((r) => setTimeout(r, 600 * (intento + 1)))
   }
-  if (!respuesta) throw new ErrorApi('No hay conexión con el servidor', 0)
+  if (!respuesta) return sinInternet()
+  marcarConexion(true) // el servidor contestó: hay internet
 
   // Si el servidor está caído o no devuelve JSON, usamos un objeto vacío
   const datos = await respuesta.json().catch(() => ({}))
@@ -76,6 +103,7 @@ export async function pedir<T>(ruta: string, opciones: Opciones = {}): Promise<T
     // "throw" corta la función y manda el error a quien la llamó (lo atrapa un try/catch).
     throw new ErrorApi(datos.error ?? 'Error de conexión con el servidor', respuesta.status, datos)
   }
+  if (claveCache) guardarCache(claveCache, datos)
   return datos as T
 }
 

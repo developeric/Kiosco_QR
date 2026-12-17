@@ -14,8 +14,10 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-// Service worker mínimo: Chrome lo pide para ofrecer "Instalar app". No guarda nada en caché,
-// así la caja siempre muestra datos al día (necesita internet igual).
+// Service worker: permite instalar la app y que ABRA sin internet (ver public/sw.js).
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))
 }
+
+// Pide al navegador que NO borre lo guardado en el dispositivo (ventas sin subir) aunque falte espacio.
+navigator.storage?.persist?.().catch(() => {})

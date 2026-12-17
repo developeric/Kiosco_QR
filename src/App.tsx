@@ -13,6 +13,8 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import * as authApi from './api/auth.api'
 import { borrarSesion, guardarSesion, leerSesion } from './api/sesion'
 import * as turnosApi from './api/turnos.api'
+import EstadoConexion from './components/EstadoConexion'
+import { alTerminarSincronizacion } from './offline/sincronizar'
 import PantallaAdministracion from './features/administracion/PantallaAdministracion'
 import CrearDueno from './features/auth/CrearDueno'
 import Login from './features/auth/Login'
@@ -66,6 +68,15 @@ export default function App() {
   // [usuario] al final: se vuelve a ejecutar cada vez que cambia quién está logueado.
   useEffect(() => {
     if (usuario) cargarTurno()
+  }, [usuario])
+
+  // Cuando termina de subirse lo hecho sin conexión, se actualiza el turno SIN mostrar "Cargando":
+  // así no se pierde el carrito de quien está atendiendo en ese momento.
+  useEffect(() => {
+    if (!usuario) return
+    return alTerminarSincronizacion(() => {
+      turnosApi.actual().then(setTurno).catch(() => {})
+    })
   }, [usuario])
 
   const salir = () => {
@@ -130,6 +141,8 @@ export default function App() {
   // ----- Con sesión -----
   // La API igual controla los permisos: acá solo evitamos mostrar pantallas que no corresponden.
   return (
+    <>
+    <EstadoConexion />
     <Routes>
       {/* La pantalla de inicio: el dueño ve el panel; el empleado, la caja */}
       <Route path="/" element={<Navigate to={esDueno ? '/panel' : '/caja'} replace />} />
@@ -159,5 +172,6 @@ export default function App() {
       {/* /login, /crear-dueno o una URL inexistente: de vuelta al inicio */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }

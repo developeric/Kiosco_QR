@@ -39,6 +39,11 @@ export default function UltimasVentas({ ventas, puedeAnular, onAnular }: Props) 
                 <span title={medio.texto} className="text-lg">{medio.icono}</span>
                 {new Date(v.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
                 {v.cliente && <span className="truncate text-texto-suave">· {v.cliente}</span>}
+                {v.pendiente && (
+                  <span title="Hecha sin conexión: todavía no se subió a la nube" className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 no-underline dark:bg-amber-900/60 dark:text-amber-100">
+                    Sin subir
+                  </span>
+                )}
               </span>
               <span className="flex items-center gap-1">
                 <span className="text-lg font-bold tabular-nums">{formatearPesos(v.total)}</span>

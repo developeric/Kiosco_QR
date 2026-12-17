@@ -44,7 +44,7 @@ export default function Login({ onLogin }: Props) {
     authApi
       .listarUsuarios()
       .then(setUsuarios)
-      .catch(() => setError('No se pudo conectar con el servidor. ¿Está prendida la API?'))
+      .catch((e) => setError(e.status === 0 ? 'Sin conexión. Para entrar necesitás internet (solo la primera vez en cada aparato: después la app te recuerda).' : e.message))
   }, [])
 
   const ingresar = async (e: React.FormEvent) => {

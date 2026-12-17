@@ -6,6 +6,7 @@ import * as productosApi from '../../api/productos.api'
 import * as turnosApi from '../../api/turnos.api'
 import * as ventasApi from '../../api/ventas.api'
 import Mensaje, { type TipoMensaje } from '../../components/Mensaje'
+import { alTerminarSincronizacion } from '../../offline/sincronizar'
 import { formatearPesos } from '../../utils/dinero'
 import type { ItemCarrito, Pago, Producto, ResumenTurno as Resumen, Usuario, Venta } from '../../types'
 import CerrarTurnoModal from '../turnos/CerrarTurnoModal'
@@ -103,6 +104,8 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
 
   useEffect(() => {
     cargarDatos()
+    // Al terminar de subirse lo hecho sin conexión, se refrescan stock, ventas y resumen (el carrito no se toca)
+    return alTerminarSincronizacion(() => void cargarDatos())
   }, [])
 
   const agregar = (producto: Producto) => {
@@ -117,18 +120,17 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
     setCobrando(true)
     try {
       const itemsVendidos = carrito.items // para poder devolverlos al carrito si se deshace la venta
-      const venta = await ventasApi.crear(
-        itemsVendidos.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad })),
-        pago,
-      )
+      const venta = await ventasApi.crear(itemsVendidos, pago, turnoId)
       carrito.vaciar()
       setUltimoVuelto(venta.vuelto)
       const texto =
         venta.medioPago === 'fiado'
           ? `Fiado anotado: ${formatearPesos(venta.fiado)}`
           : `Venta cobrada: ${formatearPesos(venta.total)} (${venta.medioPago})`
+      // Sin internet: se guardó en el dispositivo. Hay que decirlo claro: todavía no está en la nube.
+      const sufijo = venta.pendiente ? ' · Guardada en este dispositivo, se sube cuando vuelva internet' : ''
       // "Deshacer" durante 8 s: anula la venta y devuelve los productos al carrito para cobrarla de nuevo bien
-      mostrarMensaje(texto, 'ok', { texto: 'Deshacer', onClick: () => deshacerVenta(venta.id, itemsVendidos) }, 8000)
+      mostrarMensaje(texto + sufijo, 'ok', { texto: 'Deshacer', onClick: () => deshacerVenta(venta.id, itemsVendidos) }, venta.pendiente ? 10000 : 8000)
       await cargarDatos() // actualiza stock, últimas ventas y resumen del turno
     } catch (err) {
       // Si falla (ej.: se cayó el servidor), el carrito NO se borra: se puede reintentar.
