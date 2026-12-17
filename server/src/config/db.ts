@@ -9,11 +9,21 @@ pg.types.setTypeParser(1082, (valor) => valor) // 1082 = DATE: queda "2026-12-15
 
 // Las bases en internet (Supabase) exigen conexión cifrada (SSL); la de tu PC, no.
 // Se activa sola si la dirección no es local; DATABASE_SSL=true/false lo fuerza.
+// El pooler de Supabase tiene dos puertos: 5432 = "modo sesión" (cada conexión ocupa un lugar fijo; el tope es de solo 15 en total)
+// y 6543 = "modo transacción" (las conexiones se comparten). En Vercel hay muchas copias del servidor a la vez, y en modo sesión
+// se agota el cupo (error EMAXCONNSESSION, que llegaba a la app como 500 intermitentes). Si la dirección apunta al 5432 del pooler,
+// se usa el 6543: es la misma base y las mismas credenciales. Conviene igual corregir DATABASE_URL en Vercel.
+let urlBase = process.env.DATABASE_URL ?? ''
+if (/pooler\.supabase\.com:5432\b/.test(urlBase)) {
+  console.warn('DATABASE_URL usa el puerto 5432 (modo sesión): se usa el 6543 (modo transacción). Corregí la variable en Vercel.')
+  urlBase = urlBase.replace(/(pooler\.supabase\.com):5432\b/, '$1:6543')
+}
+
 const esLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL ?? '')
 const usarSsl = process.env.DATABASE_SSL ? process.env.DATABASE_SSL === 'true' : !esLocal
 
 export const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: urlBase,
   // rejectUnauthorized:false acepta el certificado de Supabase sin verificar la cadena; igual viaja cifrado.
   ssl: usarSsl ? { rejectUnauthorized: false } : undefined,
   // En Vercel (muchas copias del servidor a la vez) cada una usa pocas conexiones para no agotar las de Supabase.
