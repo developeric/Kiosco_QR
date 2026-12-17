@@ -152,7 +152,7 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
               </p>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-4 md:gap-2">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-1 md:gap-2 lg:grid-cols-2">
             <button type="submit" disabled={deshabilitado || (vuelto !== null && vuelto < 0)} className={boton.exito}>
               <LuBanknote className="text-xl" /> Efectivo
             </button>

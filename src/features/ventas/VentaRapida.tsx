@@ -75,7 +75,7 @@ export default function VentaRapida({ productos, puedeEditar, onAgregar, onEdita
                 onClick={() => onEditar(p)}
                 title="Editar precio" // texto que aparece al pasar el mouse
                 aria-label={`Editar precio de ${p.nombre}`} // para lectores de pantalla
-                className="absolute top-1 right-1 rounded p-1 opacity-60 hover:bg-black/10 hover:opacity-100 dark:hover:bg-white/10"
+                className="absolute top-1 right-1 rounded p-1 opacity-60 pointer-coarse:hidden hover:bg-black/10 hover:opacity-100 dark:hover:bg-white/10"
               >
                 <LuPencil size={14} />
               </button>
