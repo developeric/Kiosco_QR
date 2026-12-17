@@ -9,7 +9,7 @@ export interface ItemPedido {
   productoId: number
   cantidad: number
   precioVenta?: number // solo se usa en ventas hechas sin conexión (ver OpcionesVenta): es el precio final por unidad, envase incluido
-  traeEnvase?: boolean // bebida retornable: el cliente trae su envase (no se cobra). Por defecto NO lo trae
+  traeEnvase?: boolean // bebida retornable: el cliente trae su envase (no se cobra). Por defecto SÍ lo trae: solo se cobra el envase si llega false
   envaseCobrado?: number // sin conexión: cuánto de precioVenta era envase
 }
 
@@ -111,7 +111,7 @@ function guardarVenta(usuarioId: number, items: ItemPedido[], pago: Pago, opcion
         // Sin conexión: el precio que vio y pagó el cliente (ya trae el envase sumado si se cobró)
         precio = item.precioVenta
         envase = Math.min(item.envaseCobrado ?? 0, item.precioVenta)
-      } else if (producto.retornable && !item.traeEnvase) {
+      } else if (producto.retornable && item.traeEnvase === false) {
         // Bebida retornable y el cliente no trae su envase: se le cobra
         envase = Number(producto.precio_envase)
         precio = redondear(precio + envase)

@@ -12,7 +12,7 @@ export const listar = async (limite = 5) => superponerVentas(await pedir<Venta[]
 // si el pedido llegó pero se cortó la respuesta, al repetirlo el servidor NO la guarda dos veces.
 export async function crear(items: ItemCarrito[], pago: Pago, turnoId?: number): Promise<VentaCreada & { pendiente?: boolean }> {
   const uuid = nuevoUuid()
-  const pedidoItems = items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, traeEnvase: i.traeEnvase === true }))
+  const pedidoItems = items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, traeEnvase: i.traeEnvase !== false }))
 
   if (pendientes().length === 0) {
     try {
@@ -30,7 +30,7 @@ export async function crear(items: ItemCarrito[], pago: Pago, turnoId?: number):
     tipo: 'venta',
     datos: {
       turnoId: turnoId && turnoId > 0 ? turnoId : null,
-      items: items.map((i) => ({ productoId: i.productoId, nombre: i.nombre, cantidad: i.cantidad, precioVenta: precioFinal(i), envaseCobrado: envaseCobrado(i), traeEnvase: i.traeEnvase === true })),
+      items: items.map((i) => ({ productoId: i.productoId, nombre: i.nombre, cantidad: i.cantidad, precioVenta: precioFinal(i), envaseCobrado: envaseCobrado(i), traeEnvase: i.traeEnvase !== false })),
       pago,
       clienteNombre: await nombreDeCliente(pago.clienteId),
     },

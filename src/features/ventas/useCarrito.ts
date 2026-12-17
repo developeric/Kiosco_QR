@@ -23,7 +23,7 @@ export function useCarrito() {
           nombre: producto.nombre,
           cantidad: 1,
           precioVenta: producto.precioVenta,
-          ...(producto.retornable ? { retornable: true, precioEnvase: producto.precioEnvase, traeEnvase: false } : {}),
+          ...(producto.retornable ? { retornable: true, precioEnvase: producto.precioEnvase, traeEnvase: true } : {}),
         },
       ]
     })

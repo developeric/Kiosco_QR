@@ -37,7 +37,7 @@ export function leerPedidoVenta(body: any, conPrecios = false) {
     items: items.map((i: any) => ({
       productoId: i.productoId,
       cantidad: i.cantidad,
-      traeEnvase: i.traeEnvase === true,
+      traeEnvase: i.traeEnvase !== false,
       ...(conPrecios ? { precioVenta: leerMonto(i.precioVenta)!, envaseCobrado: leerMonto(i.envaseCobrado) ?? 0 } : {}),
     })),
     pago: {

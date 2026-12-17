@@ -14,12 +14,12 @@ interface Props {
 
 const BOTON_CANTIDAD = 'inline-flex h-8 w-8 items-center justify-center rounded bg-superficie-alt hover:bg-superficie-hover'
 
-// "Trae envase": tildado = el cliente trae el suyo (no se cobra). Destildado (lo normal) = se suma el envase al precio.
+// "Trae envase": tildado (lo normal) = el cliente trae el suyo, no se cobra. Destildado = se suma el envase al precio.
 function TraeEnvase({ item, onCambiar, id }: { item: ItemCarrito; onCambiar: Props['onCambiarEnvase']; id: string }) {
   if (!item.retornable) return null
   return (
     <label htmlFor={id} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-      <input id={id} type="checkbox" checked={item.traeEnvase === true} onChange={(e) => onCambiar(item.productoId, e.target.checked)} className="h-5 w-5 accent-blue-600" />
+      <input id={id} type="checkbox" checked={item.traeEnvase !== false} onChange={(e) => onCambiar(item.productoId, e.target.checked)} className="h-5 w-5 accent-blue-600" />
       Trae envase
     </label>
   )
@@ -110,7 +110,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, onCambiarE
                   {item.retornable ? (
                     <input
                       type="checkbox"
-                      checked={item.traeEnvase === true}
+                      checked={item.traeEnvase !== false}
                       onChange={(e) => onCambiarEnvase(item.productoId, e.target.checked)}
                       aria-label={`${item.nombre}: trae envase`}
                       className="h-5 w-5 accent-blue-600"

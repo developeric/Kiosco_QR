@@ -7,4 +7,4 @@ export const precioFinal = (i: Pick<ItemCarrito, 'precioVenta' | 'retornable' | 
 
 // La parte de ese precio que es envase (0 si no es retornable o trae el suyo)
 export const envaseCobrado = (i: Pick<ItemCarrito, 'retornable' | 'precioEnvase' | 'traeEnvase'>) =>
-  i.retornable && !i.traeEnvase ? (i.precioEnvase ?? 0) : 0
+  i.retornable && i.traeEnvase === false ? (i.precioEnvase ?? 0) : 0
