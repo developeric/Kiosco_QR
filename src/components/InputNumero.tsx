@@ -39,7 +39,7 @@ export default function InputNumero({
   prefijo,
 }: Props) {
   const opciones = { decimales, digitosEnteros }
-  const [texto, setTexto] = useState(() => numeroAEntrada(valor))
+  const [texto, setTexto] = useState(() => numeroAEntrada(valor, decimales))
   const [aviso, setAviso] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const cursorPendiente = useRef<number | null>(null)
@@ -47,7 +47,7 @@ export default function InputNumero({
   // Si el valor cambia desde afuera (por ejemplo, el padre lo vacía), actualizamos el texto.
   useEffect(() => {
     if (textoANumero(normalizarMonto(texto, opciones) ?? '') !== valor) {
-      setTexto(numeroAEntrada(valor))
+      setTexto(numeroAEntrada(valor, decimales))
     }
   }, [valor])
 

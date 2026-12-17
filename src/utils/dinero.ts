@@ -106,7 +106,7 @@ export function textoANumero(limpio: string): number | null {
 }
 
 // 1000000.5 -> "1 000 000,5" (para cargar un valor que ya existe en un input)
-export function numeroAEntrada(n: number | null): string {
+export function numeroAEntrada(n: number | null, decimales = 2): string {
   if (n === null) return ''
-  return formatearNumero(n)
+  return decimales > 2 ? formatearCantidad(n) : formatearNumero(n)
 }

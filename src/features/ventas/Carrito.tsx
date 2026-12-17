@@ -1,6 +1,7 @@
 // Tabla con los productos de la venta en curso.
 import { useEffect, useRef, useState } from 'react'
 import { LuMinus, LuPlus, LuScanBarcode, LuTrash2 } from 'react-icons/lu'
+import InputDinero from '../../components/InputDinero'
 import InputKilos from '../../components/InputKilos'
 import { formatearCantidad, formatearPesos } from '../../utils/dinero'
 import { precioFinal, subtotal } from '../../utils/envase'
@@ -34,6 +35,7 @@ const PASO_KILOS = 0.1 // los botones − y + de un producto por kilo suman o re
 function Peso({ item, onFijar, grande }: { item: ItemCarrito; onFijar: Props['onFijarPeso']; grande: boolean }) {
   const [editando, setEditando] = useState(false)
   const [valor, setValor] = useState<number | null>(item.cantidad)
+  const [monto, setMonto] = useState<number | null>(null)
   const caja = useRef<HTMLDivElement>(null)
 
   // Al empezar a editar, el cursor va al campo (lo pidió la persona al tocar: acá el teclado es lo esperado)
@@ -47,20 +49,34 @@ function Peso({ item, onFijar, grande }: { item: ItemCarrito; onFijar: Props['on
   }
 
   if (editando) {
+    // Los dos campos están atados: si escribís los kilos se calcula la plata, y si escribís la plata ("dame mil pesos de gomitas") se calculan los kilos.
+    const cambiarKilos = (kilos: number | null) => {
+      setValor(kilos)
+      setMonto(kilos ? Math.round(kilos * item.precioVenta) : null)
+    }
+    const cambiarMonto = (plata: number | null) => {
+      setMonto(plata)
+      setValor(plata ? Math.round((plata / item.precioVenta) * 1000) / 1000 : null) // al gramo, que es lo que marca la balanza
+    }
     return (
       <div
         ref={caja}
-        className="flex items-center gap-1"
+        className="flex flex-col gap-1"
         onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && terminar()}
         onKeyDown={(e) => {
           if (e.key === 'Enter') terminar()
           if (e.key === 'Escape') setEditando(false)
         }}
       >
-        <div className="w-24">
-          <InputKilos valor={valor} onChange={setValor} className="p-1.5 text-base" />
+        <div className="flex items-center gap-1">
+          <div className="w-28">
+            <InputKilos valor={valor} onChange={cambiarKilos} className="p-1.5 text-base" />
+          </div>
+          <span className="text-sm text-texto-suave">kg</span>
         </div>
-        <span className="text-sm text-texto-suave">kg</span>
+        <div className="w-28" title="O escribí cuánta plata quiere gastar y se calculan los kilos">
+          <InputDinero valor={monto} onChange={cambiarMonto} placeholder="o en $" className="p-1.5 text-base" />
+        </div>
       </div>
     )
   }
@@ -69,6 +85,7 @@ function Peso({ item, onFijar, grande }: { item: ItemCarrito; onFijar: Props['on
       type="button"
       onClick={() => {
         setValor(item.cantidad)
+        setMonto(Math.round(item.cantidad * item.precioVenta))
         setEditando(true)
       }}
       title="Tocá para cambiar el peso"
