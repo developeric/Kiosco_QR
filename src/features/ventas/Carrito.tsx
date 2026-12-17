@@ -16,7 +16,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar }: Props) {
     return (
       <div className="mt-8 flex flex-col items-center gap-2 text-texto-tenue">
         <LuScanBarcode className="text-5xl" />
-        <p>Todavía no hay productos en esta venta</p>
+        <p className="text-center">Escaneá un código o buscá por nombre para empezar la venta</p>
       </div>
     )
   }

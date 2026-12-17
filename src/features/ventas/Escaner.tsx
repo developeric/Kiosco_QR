@@ -120,7 +120,7 @@ export default function Escaner({ productos, onEncontrado, onNoEncontrado, bloqu
             if (!otroCampoActivo()) enfocar()
           }, 0)
         }}
-        placeholder="Escaneá un producto o buscalo por nombre"
+        placeholder="Escaneá o buscá"
         autoComplete="off"
         role="combobox"
         aria-expanded={sugerencias.length > 0}

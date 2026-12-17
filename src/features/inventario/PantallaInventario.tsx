@@ -207,7 +207,7 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
               onChange={(e) => setBusqueda(e.target.value)}
               onKeyDown={enterEnBusqueda}
               autoFocus={!window.matchMedia('(pointer: coarse)').matches}
-              placeholder="Buscar por nombre o escanear un código"
+              placeholder="Buscar o escanear un código"
               className="w-full rounded-lg border-2 border-blue-400 bg-superficie p-2 pr-11 pl-9 outline-none placeholder:text-texto-tenue focus:border-blue-600"
             />
             <button

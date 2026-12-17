@@ -9,7 +9,7 @@ export default function ResumenTurno({ resumen: r }: { resumen: Resumen }) {
     <div className="rounded-xl bg-superficie p-4 shadow">
       <h2 className="mb-2 flex items-center gap-2 font-semibold">
         <LuChartColumn className="text-blue-600" /> Este turno
-        <span className="font-normal text-texto-tenue">({r.cantidadVentas} ventas)</span>
+        <span className="font-normal text-texto-tenue">({r.cantidadVentas} {r.cantidadVentas === 1 ? 'venta' : 'ventas'})</span>
       </h2>
       <Fila texto="Efectivo" monto={r.ventasEfectivo} />
       <Fila texto="Transferencias" monto={r.ventasTransferencia} />

@@ -59,7 +59,7 @@ export default function SelectorCliente({ elegido, onElegir }: Props) {
           setError('')
         }}
         autoFocus
-        placeholder="Buscar o escribir el nombre del cliente"
+        placeholder="Buscar o crear cliente"
         className="w-full rounded-lg border-2 border-blue-400 bg-superficie p-2 text-sm outline-none placeholder:text-texto-tenue focus:border-blue-600"
       />
       {coincidencias.map((c) => (
