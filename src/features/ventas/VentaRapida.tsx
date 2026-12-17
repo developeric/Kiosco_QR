@@ -8,6 +8,7 @@ interface Props {
   puedeEditar: boolean // solo el dueño ve el lápiz
   onAgregar: (producto: Producto) => void
   onEditar: (producto: Producto) => void
+  compacto?: boolean // celular: tira horizontal que se desliza, para dejarla arriba sin ocupar la pantalla
 }
 
 // Un color de fondo distinto para cada botón, así se diferencian de un vistazo.
@@ -23,8 +24,31 @@ const COLORES = [
   'bg-orange-100 text-black hover:bg-orange-200 dark:bg-orange-900/40 dark:text-orange-200 dark:hover:bg-orange-900/60',
 ]
 
-export default function VentaRapida({ productos, puedeEditar, onAgregar, onEditar }: Props) {
+export default function VentaRapida({ productos, puedeEditar, onAgregar, onEditar, compacto = false }: Props) {
   if (productos.length === 0) return null // si no hay productos de venta rápida, no se muestra nada
+
+  if (compacto) {
+    return (
+      <div className="mt-3">
+        <h2 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-texto-suave">
+          <LuZap className="text-amber-500" /> Venta rápida
+        </h2>
+        {/* Se desliza hacia los costados; los botones mantienen el mismo alto que el resto de los toques (48 px) */}
+        <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1">
+          {productos.map((p, i) => (
+            <button
+              key={p.id}
+              onClick={() => onAgregar(p)}
+              className={`flex h-14 min-w-28 shrink-0 snap-start flex-col items-center justify-center rounded-lg px-3 text-sm transition-colors ${COLORES[i % COLORES.length]}`}
+            >
+              <span className="line-clamp-1 text-center leading-tight">{p.nombre}</span>
+              <span className="font-bold">{formatearPesos(p.precioVenta)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="rounded-xl bg-superficie p-4 shadow">

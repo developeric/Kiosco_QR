@@ -4,7 +4,7 @@
 //   - Mixto: una parte en efectivo y el resto por transferencia
 //   - Fiado (tilde verde): se anota a un cliente; puede dejar una parte en efectivo
 import { useEffect, useState } from 'react'
-import { LuArrowLeftRight, LuBanknote, LuCheck, LuNotebookPen, LuSmartphone, LuX } from 'react-icons/lu'
+import { LuArrowLeftRight, LuBanknote, LuCheck, LuChevronUp, LuNotebookPen, LuSmartphone, LuX } from 'react-icons/lu'
 import InputDinero from '../../components/InputDinero'
 import { boton } from '../../components/botones'
 import { formatearPesos } from '../../utils/dinero'
@@ -27,6 +27,7 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
   const [fiado, setFiado] = useState(false)
   const [cliente, setCliente] = useState<Cliente | null>(null)
   const [entrega, setEntrega] = useState<number | null>(null)
+  const [abierto, setAbierto] = useState(false) // celular: muestra "Paga con", Fiado y Mixto
 
   // Cuando se cobra y el carrito queda vacío (total 0), se limpia todo el panel
   useEffect(() => {
@@ -37,12 +38,17 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
       setFiado(false)
       setCliente(null)
       setEntrega(null)
+      setAbierto(false)
     }
   }, [total])
 
   const vuelto = pagaCon !== null ? redondear(pagaCon - total) : null
   const transferenciaMixto = efectivoMixto !== null ? redondear(total - efectivoMixto) : null
   const debe = redondear(total - (entrega ?? 0))
+  // En el celular el panel es una barra fija abajo: solo se ve si hay algo que cobrar (o un vuelto que mostrar).
+  // Fiado y Mixto necesitan más lugar, así que abren las opciones solos.
+  const hayQueMostrar = total > 0 || (ultimoVuelto ?? 0) > 0
+  const expandido = abierto || fiado || mixto
 
   // "Paga con" está en un <form>: apretar Enter cobra en efectivo
   const cobrarEfectivo = (e?: React.FormEvent) => {
@@ -62,7 +68,10 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
   }
 
   return (
-    <div className="rounded-xl bg-superficie p-4 shadow">
+    // Celular: barra fija pegada al pulgar (position: fixed). Desde md (PC): tarjeta normal en la columna de la derecha.
+    <div
+      className={`${hayQueMostrar ? '' : 'hidden md:block'} fixed inset-x-0 bottom-0 z-30 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-borde bg-superficie p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(15,23,42,0.15)] md:static md:z-auto md:max-h-none md:overflow-visible md:rounded-xl md:border-0 md:p-4 md:pb-4 md:shadow`}
+    >
       {/* Vuelto de la última venta: grande, para no equivocarse al dar el cambio */}
       {ultimoVuelto !== null && ultimoVuelto > 0 && total === 0 && (
         <div className="mb-3 rounded-lg bg-amber-100 p-3 text-center text-black dark:bg-amber-900/40 dark:text-amber-100">
@@ -71,12 +80,27 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
         </div>
       )}
 
-      <p className="text-sm text-texto-suave">Total</p>
-      {/* break-all: si el número es enorme, lo corta en vez de salirse de la tarjeta */}
-      <p className="text-4xl font-bold break-all tabular-nums">{formatearPesos(total)}</p>
+      <div className="flex items-end justify-between gap-3 md:block">
+        <div className="min-w-0">
+          <p className="text-sm text-texto-suave">Total</p>
+          {/* break-all: si el número es enorme, lo corta en vez de salirse de la tarjeta */}
+          <p className="text-3xl font-bold break-all tabular-nums md:text-4xl">{formatearPesos(total)}</p>
+        </div>
+        {/* Solo en el celular: lo menos usado (Paga con, Fiado, Mixto) queda plegado */}
+        {!fiado && !mixto && (
+          <button
+            type="button"
+            onClick={() => setAbierto((a) => !a)}
+            aria-expanded={abierto}
+            className="flex h-11 shrink-0 items-center gap-1 rounded-lg bg-superficie-alt px-3 text-sm hover:bg-superficie-hover md:hidden"
+          >
+            <LuChevronUp className={`transition-transform ${abierto ? 'rotate-180' : ''}`} /> {abierto ? 'Menos' : 'Más opciones'}
+          </button>
+        )}
+      </div>
 
       {/* ----- Tilde verde de fiado ----- */}
-      <label className={`mt-3 flex cursor-pointer items-center gap-2 rounded-lg p-2 ${fiado ? 'bg-green-100 dark:bg-green-900/40' : 'hover:bg-superficie-alt'}`}>
+      <label className={`mt-3 cursor-pointer items-center gap-2 rounded-lg p-2 ${expandido ? 'flex' : 'hidden md:flex'} ${fiado ? 'bg-green-100 dark:bg-green-900/40' : 'hover:bg-superficie-alt'}`}>
         <input type="checkbox" checked={fiado} onChange={(e) => setFiado(e.target.checked)} disabled={deshabilitado} className="peer sr-only" />
         {/* El checkbox real queda oculto (sr-only) y dibujamos uno propio con el tilde verde */}
         <span
@@ -127,13 +151,15 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
       ) : (
         // ----- Normal: paga con + botones -----
         <form onSubmit={cobrarEfectivo} className="mt-2 grid gap-2">
-          <label className="text-sm text-texto-suave">Paga con (para calcular el vuelto)</label>
-          <InputDinero valor={pagaCon} onChange={setPagaCon} placeholder="Opcional" />
-          {vuelto !== null && total > 0 && (
-            <p className={`text-right font-bold tabular-nums ${vuelto < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}>
-              {vuelto < 0 ? `Faltan ${formatearPesos(-vuelto)}` : `Vuelto: ${formatearPesos(vuelto)}`}
-            </p>
-          )}
+          <div className={expandido ? 'grid gap-2' : 'hidden md:grid md:gap-2'}>
+            <label className="text-sm text-texto-suave">Paga con (para calcular el vuelto)</label>
+            <InputDinero valor={pagaCon} onChange={setPagaCon} placeholder="Opcional" />
+            {vuelto !== null && total > 0 && (
+              <p className={`text-right font-bold tabular-nums ${vuelto < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}>
+                {vuelto < 0 ? `Faltan ${formatearPesos(-vuelto)}` : `Vuelto: ${formatearPesos(vuelto)}`}
+              </p>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <button type="submit" disabled={deshabilitado || (vuelto !== null && vuelto < 0)} className={boton.exito}>
               <LuBanknote className="text-xl" /> Efectivo
@@ -142,9 +168,11 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
               <LuSmartphone className="text-xl" /> Transferencia
             </button>
           </div>
-          <button type="button" onClick={() => setMixto(true)} disabled={deshabilitado} className={`${boton.secundario} py-2 text-sm`}>
-            <LuArrowLeftRight /> Mixto (efectivo + transferencia)
-          </button>
+          <div className={expandido ? '' : 'hidden md:block'}>
+            <button type="button" onClick={() => setMixto(true)} disabled={deshabilitado} className={`${boton.secundario} w-full py-2 text-sm`}>
+              <LuArrowLeftRight /> Mixto (efectivo + transferencia)
+            </button>
+          </div>
         </form>
       )}
     </div>

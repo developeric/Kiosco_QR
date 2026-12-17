@@ -123,7 +123,8 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
   const puedeAnular = (venta: Venta) => esDueno || venta.turnoId === turnoId
 
   return (
-    <div className="min-h-screen p-4">
+    // pb-44: en el celular la barra de cobro es fija y no tiene que tapar el final de la pantalla
+    <div className={`min-h-screen p-4 md:pb-4 ${carrito.items.length > 0 || (ultimoVuelto ?? 0) > 0 ? 'pb-44' : ''}`}>
       <BarraSuperior
         usuario={usuario}
         onCerrarTurno={abrirCierre}
@@ -146,6 +147,16 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
             senalEnfocar={senalEnfocar}
           />
           {mensaje && <Mensaje tipo={mensaje.tipo} texto={mensaje.texto} className="mt-2" />}
+          {/* Celular: lo que más se vende, a un toque, justo debajo del escáner */}
+          <div className="md:hidden">
+            <VentaRapida
+              compacto
+              productos={productos.filter((p) => p.ventaRapida)}
+              puedeEditar={false}
+              onAgregar={agregar}
+              onEditar={() => {}}
+            />
+          </div>
           <Carrito items={carrito.items} onCambiarCantidad={carrito.cambiarCantidad} onQuitar={carrito.quitar} />
         </section>
 
@@ -157,12 +168,15 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
             ultimoVuelto={ultimoVuelto}
             onCobrar={cobrar}
           />
-          <VentaRapida
-            productos={productos.filter((p) => p.ventaRapida)}
-            puedeEditar={esDueno}
-            onAgregar={agregar}
-            onEditar={(producto) => setVentana({ tipo: 'editarPrecio', producto })}
-          />
+          {/* PC: la misma venta rápida en la columna de la derecha (en el celular va arriba, ver más arriba) */}
+          <div className="hidden md:block">
+            <VentaRapida
+              productos={productos.filter((p) => p.ventaRapida)}
+              puedeEditar={esDueno}
+              onAgregar={agregar}
+              onEditar={(producto) => setVentana({ tipo: 'editarPrecio', producto })}
+            />
+          </div>
           {resumen && <ResumenTurno resumen={resumen} />}
           <UltimasVentas ventas={ventas} puedeAnular={puedeAnular} onAnular={(venta) => setVentana({ tipo: 'anular', venta })} />
         </aside>
