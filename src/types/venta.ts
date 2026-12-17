@@ -6,6 +6,7 @@ export interface ItemCarrito {
   productoId: number
   nombre: string
   cantidad: number
+  porKilo?: boolean // la cantidad son kilos (puede tener decimales) y precioVenta es el precio de 1 kg
   precioVenta: number // precio de la bebida SIN el envase
   retornable?: boolean
   precioEnvase?: number

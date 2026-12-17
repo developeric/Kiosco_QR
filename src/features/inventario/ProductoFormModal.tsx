@@ -5,6 +5,7 @@ import { LuPackagePlus, LuPencil, LuPlus, LuSave, LuX } from 'react-icons/lu'
 import * as categoriasApi from '../../api/categorias.api'
 import * as productosApi from '../../api/productos.api'
 import InputCantidad from '../../components/InputCantidad'
+import InputKilos from '../../components/InputKilos'
 import InputDinero from '../../components/InputDinero'
 import ExitoAnimado from '../../components/ExitoAnimado'
 import Mensaje from '../../components/Mensaje'
@@ -40,6 +41,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
   const [stockMinimo, setStockMinimo] = useState<number | null>(producto?.stockMinimo ?? null)
   const [ventaRapida, setVentaRapida] = useState(producto?.ventaRapida ?? false)
   const [retornable, setRetornable] = useState(producto?.retornable ?? false)
+  const [porKilo, setPorKilo] = useState(producto?.porKilo ?? false)
   const [precioEnvase, setPrecioEnvase] = useState<number | null>(producto?.retornable ? producto.precioEnvase : null)
   const [error, setErrorSolo] = useState('')
   const [sacudir, setSacudir] = useState(0) // sube cada vez que algo sale mal: la ventana se sacude
@@ -81,7 +83,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
       return
     }
 
-    const conEnvase = esBebida && retornable
+    const conEnvase = esBebida && retornable && !porKilo
     if (conEnvase && !precioEnvase) return setError('Poné cuánto se cobra el envase')
 
     setGuardando(true)
@@ -103,6 +105,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
         stockMinimo: stockMinimo ?? 0,
         ventaRapida,
         retornable: conEnvase,
+        porKilo,
         precioEnvase: conEnvase ? (precioEnvase ?? 0) : 0,
       }
       const guardado = esNuevo
@@ -187,36 +190,61 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
           )}
         </div>
 
-        {esBebida && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-superficie-alt p-3">
+        {/* Retornable (solo bebidas) y Precio por kilo: cada casilla muestra su precio al tildarse */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-superficie-alt p-3">
+          {esBebida && !porKilo && (
             <label className="flex min-h-11 cursor-pointer items-center gap-2">
               <input type="checkbox" checked={retornable} onChange={(e) => setRetornable(e.target.checked)} className="h-5 w-5 accent-blue-600" />
               <span className="font-medium">Retornable</span>
             </label>
-            {retornable && (
-              <div className="flex items-center gap-2">
-                <label htmlFor="envase" className="text-sm text-texto-suave">
-                  Precio del envase
-                </label>
-                <div className="w-36">
-                  <InputDinero id="envase" valor={precioEnvase} onChange={setPrecioEnvase} />
-                </div>
+          )}
+          {esBebida && !porKilo && retornable && (
+            <div className="flex items-center gap-2">
+              <label htmlFor="envase" className="text-sm text-texto-suave">
+                Precio del envase
+              </label>
+              <div className="w-36">
+                <InputDinero id="envase" valor={precioEnvase} onChange={setPrecioEnvase} />
               </div>
-            )}
-            {retornable && <p className="w-full text-xs text-texto-suave">Se cobra aparte cuando el cliente no trae su envase para reponer.</p>}
-          </div>
-        )}
+            </div>
+          )}
+          <label className="flex min-h-11 cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={porKilo}
+              onChange={(e) => {
+                setPorKilo(e.target.checked)
+                if (e.target.checked) setRetornable(false)
+              }}
+              className="h-5 w-5 accent-blue-600"
+            />
+            <span className="font-medium">Precio por kilo</span>
+          </label>
+          {porKilo && (
+            <div className="flex items-center gap-2">
+              <label htmlFor="precio-kilo" className="text-sm text-texto-suave">
+                Precio de 1 kg
+              </label>
+              <div className="w-36">
+                {/* Es el mismo número que "Precio de venta": cambiar uno cambia el otro */}
+                <InputDinero id="precio-kilo" valor={precioVenta} onChange={setPrecioVenta} />
+              </div>
+            </div>
+          )}
+          {esBebida && !porKilo && retornable && <p className="w-full text-xs text-texto-suave">El envase se cobra aparte cuando el cliente no trae el suyo.</p>}
+          {porKilo && <p className="w-full text-xs text-texto-suave">Se vende por peso: al vender se escribe cuántos kilos (1,2 · 0,6…) y el precio se calcula solo.</p>}
+        </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="compra" className={ETIQUETA}>
-              Precio de compra
+              {porKilo ? 'Precio de compra (por kg)' : 'Precio de compra'}
             </label>
             <InputDinero id="compra" valor={precioCompra} onChange={setPrecioCompra} />
           </div>
           <div>
             <label htmlFor="venta" className={ETIQUETA}>
-              Precio de venta
+              {porKilo ? 'Precio de venta (por kg)' : 'Precio de venta'}
             </label>
             <InputDinero id="venta" valor={precioVenta} onChange={setPrecioVenta} />
           </div>
@@ -231,10 +259,10 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="stock" className={ETIQUETA}>
-              {esNuevo ? 'Stock inicial' : 'Stock actual'}
+              {esNuevo ? (porKilo ? 'Stock inicial (kg)' : 'Stock inicial') : porKilo ? 'Stock actual (kg)' : 'Stock actual'}
             </label>
             {esNuevo ? (
-              <InputCantidad id="stock" valor={stock} onChange={setStock} />
+              porKilo ? <InputKilos id="stock" valor={stock} onChange={setStock} /> : <InputCantidad id="stock" valor={stock} onChange={setStock} />
             ) : (
               // En edición el stock no se toca acá: se usa "Cargar stock" para que quede el historial.
               <p className="rounded-lg bg-superficie-alt p-3 text-right tabular-nums" title="Usá el botón 'Cargar stock' de la lista">

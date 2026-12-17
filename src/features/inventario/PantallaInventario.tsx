@@ -19,7 +19,7 @@ import * as productosApi from '../../api/productos.api'
 import CamaraEscaner from '../../components/CamaraEscaner'
 import Mensaje, { type TipoMensaje } from '../../components/Mensaje'
 import { boton } from '../../components/botones'
-import { formatearNumero, formatearPesos } from '../../utils/dinero'
+import { formatearNumero, formatearPesos, formatearCantidad } from '../../utils/dinero'
 import type { Categoria, Producto, ResultadoImportacion } from '../../types'
 import ImportarModal from './ImportarModal'
 import ProductoFormModal from './ProductoFormModal'
@@ -274,7 +274,7 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
                       stockBajo ? 'bg-red-100 font-bold text-red-800 dark:bg-red-900/40 dark:text-red-300' : 'bg-superficie-alt'
                     }`}
                   >
-                    {formatearNumero(p.stock)} u.
+                    {formatearCantidad(p.stock)} {p.porKilo ? 'kg' : 'u.'}
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between">
@@ -356,7 +356,8 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
                           stockBajo ? 'bg-red-100 font-bold text-red-800 dark:bg-red-900/40 dark:text-red-300' : ''
                         }`}
                       >
-                        {formatearNumero(p.stock)}
+                        {formatearCantidad(p.stock)}
+                        {p.porKilo && ' kg'}
                       </span>
                     </td>
                     <td className="text-right whitespace-nowrap">
@@ -438,7 +439,7 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
           onCancelar={cerrarVentana}
           onGuardado={(producto) => {
             actualizarEnLista(producto)
-            mostrarMensaje(`Stock de "${producto.nombre}": ${formatearNumero(producto.stock)}`, 'ok')
+            mostrarMensaje(`Stock de "${producto.nombre}": ${formatearCantidad(producto.stock)}${producto.porKilo ? ' kg' : ''}`, 'ok')
             cerrarVentana()
           }}
         />

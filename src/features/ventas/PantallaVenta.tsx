@@ -77,7 +77,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
   }
   const cambiarCantidad = (productoId: number, diferencia: number) => {
     const item = carrito.items.find((i) => i.productoId === productoId)
-    if (item && item.cantidad + diferencia <= 0) quitarConDeshacer(productoId)
+    if (item && item.cantidad + diferencia <= 0.0005) quitarConDeshacer(productoId)
     else carrito.cambiarCantidad(productoId, diferencia)
   }
 
@@ -232,7 +232,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
               onEditar={(producto) => setVentana({ tipo: 'editarPrecio', producto })}
             />
           </div>
-          <Carrito items={carrito.items} onCambiarCantidad={cambiarCantidad} onQuitar={quitarConDeshacer} onCambiarEnvase={carrito.cambiarEnvase} resaltado={resaltado} />
+          <Carrito items={carrito.items} onCambiarCantidad={cambiarCantidad} onQuitar={quitarConDeshacer} onCambiarEnvase={carrito.cambiarEnvase} onFijarPeso={carrito.fijarPeso} resaltado={resaltado} />
         </section>
 
         {/* ----- Columna derecha ----- */}

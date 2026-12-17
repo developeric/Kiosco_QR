@@ -6,7 +6,7 @@ import { registrarAuditoria } from './auditoria.service.js'
 const CAMPOS = `id, codigo, nombre, categoria_id AS "categoriaId",
   precio_compra AS "precioCompra", precio_venta AS "precioVenta",
   stock, stock_minimo AS "stockMinimo", venta_rapida AS "ventaRapida",
-  retornable, precio_envase AS "precioEnvase"`
+  retornable, precio_envase AS "precioEnvase", por_kilo AS "porKilo"`
 
 // Datos que se pueden editar de un producto (el stock NO: se cambia con movimientos, para dejar historial)
 export interface DatosProducto {
@@ -19,10 +19,12 @@ export interface DatosProducto {
   ventaRapida: boolean
   retornable: boolean // solo bebidas
   precioEnvase: number // lo que se cobra el envase si el cliente no trae el suyo
+  porKilo: boolean // se vende por peso: precioVenta es el precio de 1 kg
 }
 
 // Solo la categoría Bebidas puede tener envase retornable
 async function revisarRetornable(datos: DatosProducto, db: Consultable) {
+  if (datos.porKilo) datos.retornable = false // por kilo y con envase a la vez no tiene sentido
   if (!datos.retornable) {
     datos.precioEnvase = 0
     return
@@ -64,8 +66,8 @@ export function crearProducto(datos: DatosProducto & { stock: number }, usuarioI
     // RETURNING devuelve la fila recién creada, así no hace falta otra consulta.
     const { rows } = await db
       .query(
-        `INSERT INTO productos (codigo, nombre, categoria_id, precio_compra, precio_venta, stock, stock_minimo, venta_rapida, retornable, precio_envase)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING ${CAMPOS}`,
+        `INSERT INTO productos (codigo, nombre, categoria_id, precio_compra, precio_venta, stock, stock_minimo, venta_rapida, retornable, precio_envase, por_kilo)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING ${CAMPOS}`,
         [
           datos.codigo,
           datos.nombre,
@@ -77,6 +79,7 @@ export function crearProducto(datos: DatosProducto & { stock: number }, usuarioI
           datos.ventaRapida,
           datos.retornable,
           datos.precioEnvase,
+          datos.porKilo,
         ],
       )
       .catch(traducirErrorBase)
@@ -106,8 +109,8 @@ export function editarProducto(id: number, datos: DatosProducto, usuarioId: numb
       .query(
         `UPDATE productos
          SET codigo = $1, nombre = $2, categoria_id = $3, precio_compra = $4, precio_venta = $5,
-             stock_minimo = $6, venta_rapida = $7, retornable = $8, precio_envase = $9, actualizado_en = now()
-         WHERE id = $10 RETURNING ${CAMPOS}`,
+             stock_minimo = $6, venta_rapida = $7, retornable = $8, precio_envase = $9, por_kilo = $10, actualizado_en = now()
+         WHERE id = $11 RETURNING ${CAMPOS}`,
         [
           datos.codigo,
           datos.nombre,
@@ -118,6 +121,7 @@ export function editarProducto(id: number, datos: DatosProducto, usuarioId: numb
           datos.ventaRapida,
           datos.retornable,
           datos.precioEnvase,
+          datos.porKilo,
           id,
         ],
       )
@@ -176,7 +180,8 @@ export type TipoMovimiento = 'ingreso' | 'baja'
 
 export function moverStock(id: number, tipo: TipoMovimiento, cantidad: number, motivo: string | null, usuarioId: number) {
   return conTransaccion(async (db) => {
-    await buscarPorId(id, db) // 404 si no existe o está dado de baja
+    const producto = await buscarPorId(id, db) // 404 si no existe o está dado de baja
+    if (!producto.porKilo && !Number.isInteger(cantidad)) throw new ErrorHttp(400, 'Este producto no se cuenta por kilo: la cantidad tiene que ser entera')
     const diferencia = tipo === 'ingreso' ? cantidad : -cantidad
 
     const { rows } = await db.query(`UPDATE productos SET stock = stock + $1 WHERE id = $2 RETURNING ${CAMPOS}`, [

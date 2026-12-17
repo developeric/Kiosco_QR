@@ -6,7 +6,7 @@ import { operaciones, type OperacionPendiente } from './cola'
 import { leerSesion, leerToken } from '../api/sesion'
 import { formatearPesos } from '../utils/dinero'
 import type { Cliente, ItemCarrito, MedioPago, Pago, Producto, ResumenTurno, Turno, Venta, VentaCreada } from '../types'
-import { precioFinal } from '../utils/envase'
+import { precioFinal, subtotal } from '../utils/envase'
 
 const redondear = (n: number) => Math.round(n * 100) / 100
 
@@ -29,7 +29,7 @@ export function datosBase() {
 
 // ----- Lo que se le muestra a quien cobra (lo mismo que contestaría el servidor) -----
 export function calcularVenta(items: ItemCarrito[], pago: Pago): VentaCreada & { medioPago: MedioPago } {
-  const total = redondear(items.reduce((s, i) => s + precioFinal(i) * i.cantidad, 0))
+  const total = redondear(items.reduce((s, i) => s + subtotal(i), 0))
   const efectivo = pago.efectivo ?? 0
   const transferencia = pago.transferencia ?? 0
   const fiado = pago.clienteId ? redondear(total - efectivo - transferencia) : 0
@@ -78,7 +78,7 @@ export function superponerProductos(productos: Producto[]): Producto[] {
     for (const i of op.datos.items as ItemCarrito[]) vendidos.set(i.productoId, (vendidos.get(i.productoId) ?? 0) + i.cantidad)
   }
   if (vendidos.size === 0) return productos
-  return productos.map((p) => (vendidos.has(p.id) ? { ...p, stock: p.stock - vendidos.get(p.id)! } : p))
+  return productos.map((p) => (vendidos.has(p.id) ? { ...p, stock: Math.round((p.stock - vendidos.get(p.id)!) * 1000) / 1000 } : p))
 }
 
 export async function superponerResumen(base: ResumenTurno | null): Promise<ResumenTurno | null> {

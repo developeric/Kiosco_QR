@@ -3,10 +3,11 @@ import { useState } from 'react'
 import { LuArrowRight, LuPackageMinus, LuPackagePlus, LuSave, LuX } from 'react-icons/lu'
 import * as productosApi from '../../api/productos.api'
 import InputCantidad from '../../components/InputCantidad'
+import InputKilos from '../../components/InputKilos'
 import Mensaje from '../../components/Mensaje'
 import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
-import { formatearNumero } from '../../utils/dinero'
+import { formatearCantidad, formatearNumero } from '../../utils/dinero'
 import type { Producto, TipoMovimientoStock } from '../../types'
 
 interface Props {
@@ -31,7 +32,7 @@ export default function StockModal({ producto, onCancelar, onGuardado }: Props) 
 
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!cantidad) return setError('Escribí cuántas unidades')
+    if (!cantidad) return setError(producto.porKilo ? 'Escribí cuántos kilos' : 'Escribí cuántas unidades')
     try {
       onGuardado(await productosApi.moverStock(producto.id, tipo, cantidad, motivo))
     } catch (err) {
@@ -65,16 +66,29 @@ export default function StockModal({ producto, onCancelar, onGuardado }: Props) 
 
         <div>
           <label htmlFor="cantidad" className="mb-1 block text-sm text-texto-suave">
-            {tipo === 'ingreso' ? '¿Cuántas unidades entraron?' : '¿Cuántas unidades se dan de baja?'}
+            {producto.porKilo
+              ? tipo === 'ingreso'
+                ? '¿Cuántos kilos entraron?'
+                : '¿Cuántos kilos se dan de baja?'
+              : tipo === 'ingreso'
+                ? '¿Cuántas unidades entraron?'
+                : '¿Cuántas unidades se dan de baja?'}
           </label>
-          <InputCantidad id="cantidad" valor={cantidad} onChange={setCantidad} className="text-2xl" />
+          {producto.porKilo ? (
+            <InputKilos id="cantidad" valor={cantidad} onChange={setCantidad} className="text-2xl" />
+          ) : (
+            <InputCantidad id="cantidad" valor={cantidad} onChange={setCantidad} className="text-2xl" />
+          )}
         </div>
 
         {/* Vista previa: stock actual -> stock nuevo */}
         <p className="flex items-center justify-center gap-3 rounded-lg bg-superficie-alt p-2 tabular-nums">
           <span className="text-texto-suave">Stock: {formatearNumero(producto.stock)}</span>
           <LuArrowRight className="text-texto-tenue" />
-          <b className={stockNuevo < 0 ? 'text-red-600 dark:text-red-400' : ''}>{formatearNumero(stockNuevo)}</b>
+          <b className={stockNuevo < 0 ? 'text-red-600 dark:text-red-400' : ''}>
+            {formatearCantidad(Math.round(stockNuevo * 1000) / 1000)}
+            {producto.porKilo && ' kg'}
+          </b>
         </p>
         {stockNuevo < 0 && <Mensaje tipo="error" texto="El stock quedaría negativo. Revisá la cantidad." />}
 

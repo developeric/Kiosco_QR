@@ -6,7 +6,7 @@ import * as categoriasApi from '../../api/categorias.api'
 import Cargable from '../../components/Cargable'
 import Tarjeta from '../../components/Tarjeta'
 import { useDatos } from '../../hooks/useDatos'
-import { formatearNumero, formatearPesos } from '../../utils/dinero'
+import { formatearCantidad, formatearNumero, formatearPesos } from '../../utils/dinero'
 import { useContextoPagina } from './contexto'
 import type { Categoria } from '../../types'
 
@@ -77,7 +77,7 @@ export default function PanelProductos() {
                           <span className="mr-2 text-texto-tenue tabular-nums">{i + 1}.</span>
                           {p.nombre}
                         </span>
-                        <span className="shrink-0 font-bold tabular-nums">{formatearNumero(p.unidades)} u.</span>
+                        <span className="shrink-0 font-bold tabular-nums">{formatearCantidad(p.unidades)} u.</span>
                       </div>
                       <div className="mt-1 h-1.5 rounded-full bg-superficie-alt">
                         <div className="h-1.5 rounded-full bg-amber-500" style={{ width: `${(p.unidades / lista[0].unidades) * 100}%` }} />
@@ -121,7 +121,7 @@ export default function PanelProductos() {
                       <span className="min-w-0 truncate">{p.nombre}</span>
                       <span className="shrink-0 text-sm">
                         <b className={`rounded px-2 py-0.5 tabular-nums ${p.stock <= 0 ? 'bg-red-600 text-white' : 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'}`}>
-                          {formatearNumero(p.stock)}
+                          {formatearCantidad(p.stock)}
                         </b>
                         <span className="ml-2 text-texto-suave">mín. {formatearNumero(p.stock_minimo)}</span>
                       </span>

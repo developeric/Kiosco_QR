@@ -7,7 +7,7 @@ import Cargable from '../../components/Cargable'
 import Paginacion from '../../components/Paginacion'
 import Tarjeta from '../../components/Tarjeta'
 import { useDatos } from '../../hooks/useDatos'
-import { formatearNumero, formatearPesos } from '../../utils/dinero'
+import { formatearCantidad, formatearPesos } from '../../utils/dinero'
 import { diaCorto, hora } from '../../utils/fechas'
 import { useContextoPagina } from './contexto'
 import type { MedioPago } from '../../types/panel'
@@ -106,9 +106,9 @@ export default function PanelVentas() {
                     {v.items.map((item, i) => (
                       <li key={i} className="flex justify-between gap-2">
                         <span className="min-w-0 truncate">
-                          {formatearNumero(item.cantidad)} × {item.nombre}
+                          {formatearCantidad(item.cantidad)} × {item.nombre}
                         </span>
-                        <span className="tabular-nums">{formatearPesos(item.cantidad * item.precio_venta)}</span>
+                        <span className="tabular-nums">{formatearPesos(Math.round(item.cantidad * item.precio_venta * 100) / 100)}</span>
                       </li>
                     ))}
                   </ul>

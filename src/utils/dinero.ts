@@ -26,6 +26,13 @@ export function formatearNumero(n: number): string {
   return signo + agruparMiles(enteros) + (decimales === '00' ? '' : SEPARADOR_DECIMAL + decimales)
 }
 
+// Cantidades: hasta 3 decimales y sin ceros de más. 12 -> "12" | 1.2 -> "1,2" | 0.125 -> "0,125"
+export function formatearCantidad(n: number): string {
+  const [enteros, decimales] = Math.abs(n).toFixed(3).split('.')
+  const resto = decimales.replace(/0+$/, '')
+  return (n < 0 ? '-' : '') + agruparMiles(enteros) + (resto ? SEPARADOR_DECIMAL + resto : '')
+}
+
 // Igual que formatearNumero pero con el "$" adelante.
 export function formatearPesos(n: number): string {
   const signo = n < 0 ? '-' : ''

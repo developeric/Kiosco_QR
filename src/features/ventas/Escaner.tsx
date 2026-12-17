@@ -4,7 +4,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { LuCamera, LuScanBarcode } from 'react-icons/lu'
 import CamaraEscaner from '../../components/CamaraEscaner'
-import { formatearPesos } from '../../utils/dinero'
+import { formatearCantidad, formatearPesos } from '../../utils/dinero'
 import { normalizar } from '../../utils/texto'
 import type { Producto } from '../../types'
 
@@ -128,7 +128,7 @@ export default function Escaner({ productos, onEncontrado, onNoEncontrado }: Pro
               <span className="min-w-0">
                 <span className="block truncate font-medium">{p.nombre}</span>
                 <span className={`text-xs ${p.stock <= 0 ? 'text-red-600 dark:text-red-400' : 'text-texto-suave'}`}>
-                  {p.stock <= 0 ? 'Sin stock' : `Stock: ${p.stock}`}
+                  {p.stock <= 0 ? 'Sin stock' : `Stock: ${formatearCantidad(p.stock)}${p.porKilo ? ' kg' : ''}`}
                 </span>
               </span>
               <span className="font-bold tabular-nums">{formatearPesos(p.precioVenta)}</span>

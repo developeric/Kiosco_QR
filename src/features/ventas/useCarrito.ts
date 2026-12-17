@@ -3,7 +3,7 @@
 //   carrito.agregar(producto) / carrito.total / carrito.vaciar() ...
 import { useState } from 'react'
 import type { ItemCarrito, Producto } from '../../types'
-import { precioFinal } from '../../utils/envase'
+import { subtotal } from '../../utils/envase'
 
 export function useCarrito() {
   const [items, setItems] = useState<ItemCarrito[]>([])
@@ -21,8 +21,9 @@ export function useCarrito() {
         {
           productoId: producto.id,
           nombre: producto.nombre,
-          cantidad: 1,
+          cantidad: 1, // 1 unidad (o 1 kg si es por kilo: después se toca el peso para cambiarlo)
           precioVenta: producto.precioVenta,
+          ...(producto.porKilo ? { porKilo: true } : {}),
           ...(producto.retornable ? { retornable: true, precioEnvase: producto.precioEnvase, traeEnvase: true } : {}),
         },
       ]
@@ -33,7 +34,8 @@ export function useCarrito() {
   const cambiarCantidad = (productoId: number, diferencia: number) => {
     setItems((anterior) =>
       anterior
-        .map((i) => (i.productoId === productoId ? { ...i, cantidad: i.cantidad + diferencia } : i))
+        // redondeo a 3 decimales: 0,1 + 0,2 no da 0,3 exacto en la computadora
+        .map((i) => (i.productoId === productoId ? { ...i, cantidad: Math.round((i.cantidad + diferencia) * 1000) / 1000 } : i))
         .filter((i) => i.cantidad > 0),
     )
   }
@@ -50,6 +52,10 @@ export function useCarrito() {
 
   const vaciar = () => setItems([])
 
+  // Fija el peso (kilos) de un producto por kilo, por ejemplo 1,2 o 0,6
+  const fijarPeso = (productoId: number, kilos: number) =>
+    setItems((anterior) => anterior.map((i) => (i.productoId === productoId ? { ...i, cantidad: Math.round(kilos * 1000) / 1000 } : i)))
+
   // Bebida retornable: tildar si el cliente trae su envase (no se cobra)
   const cambiarEnvase = (productoId: number, traeEnvase: boolean) =>
     setItems((anterior) => anterior.map((i) => (i.productoId === productoId ? { ...i, traeEnvase } : i)))
@@ -59,7 +65,7 @@ export function useCarrito() {
     setItems((anterior) => anterior.map((i) => (i.productoId === productoId ? { ...i, precioVenta } : i)))
 
   // Valor calculado: se recalcula en cada render a partir de "items".
-  const total = items.reduce((suma, i) => suma + precioFinal(i) * i.cantidad, 0)
+  const total = items.reduce((suma, i) => suma + subtotal(i), 0)
 
-  return { items, total, agregar, cambiarCantidad, quitar, restaurar, vaciar, actualizarPrecio, cambiarEnvase }
+  return { items, total, agregar, cambiarCantidad, quitar, restaurar, vaciar, actualizarPrecio, cambiarEnvase, fijarPeso }
 }

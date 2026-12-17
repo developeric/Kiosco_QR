@@ -7,6 +7,7 @@ import Fila from '../../components/Fila'
 import Mensaje from '../../components/Mensaje'
 import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
+import { formatearCantidad } from '../../utils/dinero'
 import type { Venta } from '../../types'
 
 const MOTIVOS = ['Reembolsado', 'Error de cobro', 'Producto equivocado', 'Se arrepintió']
@@ -46,7 +47,7 @@ export default function AnularVentaModal({ venta, onCancelar, onAnulada }: Props
             {venta.cliente && ` (${venta.cliente})`}
           </p>
           {venta.items.map((i, n) => (
-            <Fila key={n} texto={`${i.cantidad} x ${i.nombre}`} monto={i.precioVenta * i.cantidad} />
+            <Fila key={n} texto={`${formatearCantidad(i.cantidad)} x ${i.nombre}`} monto={Math.round(i.precioVenta * i.cantidad * 100) / 100} />
           ))}
           <div className="my-1 border-t border-borde" />
           <Fila texto="Total" monto={venta.total} fuerte />

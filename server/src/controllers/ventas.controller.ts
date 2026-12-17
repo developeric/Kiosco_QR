@@ -2,7 +2,7 @@ import type { Request, Response } from 'express'
 import * as ventasService from '../services/ventas.service.js'
 import { ErrorHttp } from '../utils/ErrorHttp.js'
 import { leerMonto } from '../utils/dinero.js'
-import { leerId } from '../utils/numeros.js'
+import { leerCantidadConDecimales, leerId } from '../utils/numeros.js'
 
 // Lee un monto opcional del pago: vacío = 0 (o null si se pide), inválido = error
 function montoOpcional(valor: unknown, nombre: string, vacio: number | null = 0) {
@@ -21,8 +21,8 @@ export function leerPedidoVenta(body: any, conPrecios = false) {
   if (!Array.isArray(items) || items.length === 0) throw new ErrorHttp(400, 'La venta no tiene productos')
   for (const item of items) {
     if (!leerId(item?.productoId)) throw new ErrorHttp(400, 'Producto inválido')
-    // Number.isInteger: la cantidad tiene que ser un número entero (no 1.5 ni "dos")
-    if (!Number.isInteger(item.cantidad) || item.cantidad <= 0 || item.cantidad > 100_000) {
+    // Cantidad: número mayor que 0 (con hasta 3 decimales). Que sea entera si el producto no es por kilo lo revisa el servicio.
+    if (leerCantidadConDecimales(item.cantidad) === null || leerCantidadConDecimales(item.cantidad) !== item.cantidad) {
       throw new ErrorHttp(400, `Cantidad inválida (producto ${item.productoId})`)
     }
     if (conPrecios) {

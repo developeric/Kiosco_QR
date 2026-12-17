@@ -96,7 +96,7 @@ function guardarVenta(usuarioId: number, items: ItemPedido[], pago: Pago, opcion
 
     // Sin conexión no se descarta un producto dado de baja después: la venta ya ocurrió.
     const productos = await db.query(
-      `SELECT id, nombre, precio_compra, precio_venta, retornable, precio_envase FROM productos WHERE id = ANY($1) ${opciones.offline ? '' : 'AND activo'}`,
+      `SELECT id, nombre, precio_compra, precio_venta, retornable, precio_envase, por_kilo FROM productos WHERE id = ANY($1) ${opciones.offline ? '' : 'AND activo'}`,
       [items.map((i) => i.productoId)],
     )
     const porId = new Map(productos.rows.map((p) => [p.id, p]))
@@ -105,6 +105,9 @@ function guardarVenta(usuarioId: number, items: ItemPedido[], pago: Pago, opcion
     const lineas = items.map((item) => {
       const producto = porId.get(item.productoId)
       if (!producto) throw new ErrorHttp(400, `Producto inválido (id ${item.productoId})`)
+      if (!producto.por_kilo && !Number.isInteger(item.cantidad)) {
+        throw new ErrorHttp(400, `"${producto.nombre}" no se vende por kilo: la cantidad tiene que ser entera`)
+      }
       let precio = Number(producto.precio_venta)
       let envase = 0
       if (opciones.offline && item.precioVenta !== undefined) {
@@ -118,7 +121,8 @@ function guardarVenta(usuarioId: number, items: ItemPedido[], pago: Pago, opcion
       }
       return { item, producto, precio, envase }
     })
-    let total = lineas.reduce((suma, l) => suma + l.precio * l.item.cantidad, 0)
+    // Cada renglón se redondea a centavos (1,234 kg × $8 333 no da un número redondo)
+    let total = lineas.reduce((suma, l) => suma + redondear(l.precio * l.item.cantidad), 0)
     total = redondear(total)
     if (total > MONTO_MAXIMO) throw new ErrorHttp(400, 'El total de la venta es demasiado alto')
 

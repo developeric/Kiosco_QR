@@ -1,7 +1,7 @@
 // Lista de las últimas ventas, con ícono según el medio de pago y botón para anular.
 import type { ReactNode } from 'react'
 import { LuArrowLeftRight, LuBan, LuBanknote, LuHistory, LuNotebookPen, LuSmartphone } from 'react-icons/lu'
-import { formatearNumero, formatearPesos } from '../../utils/dinero'
+import { formatearCantidad, formatearPesos } from '../../utils/dinero'
 import type { MedioPago, Venta } from '../../types'
 
 interface Props {
@@ -65,9 +65,9 @@ export default function UltimasVentas({ ventas, puedeAnular, onAnular }: Props) 
               {visibles.map((item, i) => (
                 <li key={i} className="flex justify-between gap-2">
                   <span className="min-w-0 truncate">
-                    {formatearNumero(item.cantidad)} × {item.nombre}
+                    {formatearCantidad(item.cantidad)} × {item.nombre}
                   </span>
-                  <span className="tabular-nums">{formatearPesos(item.cantidad * item.precioVenta)}</span>
+                  <span className="tabular-nums">{formatearPesos(Math.round(item.cantidad * item.precioVenta * 100) / 100)}</span>
                 </li>
               ))}
               {ocultos > 0 && <li>y {ocultos} más…</li>}

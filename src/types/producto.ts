@@ -11,6 +11,7 @@ export interface Producto {
   ventaRapida: boolean
   retornable: boolean // bebida con envase: se cobra el envase si el cliente no trae el suyo
   precioEnvase: number
+  porKilo: boolean // se vende por peso: precioVenta es el precio de 1 kg y la cantidad vendida son kilos
 }
 
 export interface Categoria {

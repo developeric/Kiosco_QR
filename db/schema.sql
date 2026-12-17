@@ -91,11 +91,12 @@ CREATE TABLE productos (
   -- NUMERIC(12,2): número exacto con 2 decimales. Para plata NUNCA se usa FLOAT.
   precio_compra  NUMERIC(12,2) NOT NULL CHECK (precio_compra >= 0),
   precio_venta   NUMERIC(12,2) NOT NULL CHECK (precio_venta >= 0),
-  stock          INTEGER NOT NULL DEFAULT 0,        -- puede quedar negativo (se vendió algo no cargado)
+  stock          NUMERIC(12,3) NOT NULL DEFAULT 0,  -- puede quedar negativo (se vendió algo no cargado). Con decimales: kilos
   stock_minimo   INTEGER NOT NULL DEFAULT 0,
   venta_rapida   BOOLEAN NOT NULL DEFAULT FALSE,
   retornable     BOOLEAN NOT NULL DEFAULT FALSE,    -- bebida con envase: se cobra el envase si el cliente no trae el suyo
   precio_envase  NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (precio_envase >= 0),
+  por_kilo       BOOLEAN NOT NULL DEFAULT FALSE,    -- se vende por peso: precio_venta es el precio de 1 kg y la cantidad vendida son los kilos
   activo         BOOLEAN NOT NULL DEFAULT TRUE,
   creado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
   actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -167,7 +168,7 @@ CREATE TABLE venta_items (
   venta_id        INTEGER NOT NULL REFERENCES ventas(id) ON DELETE CASCADE,
   producto_id     INTEGER NOT NULL REFERENCES productos(id),
   nombre          VARCHAR(120)  NOT NULL,
-  cantidad        INTEGER       NOT NULL CHECK (cantidad > 0),
+  cantidad        NUMERIC(12,3) NOT NULL CHECK (cantidad > 0),   -- unidades (o kilos si el producto es por kilo)
   precio_compra   NUMERIC(12,2) NOT NULL,
   precio_venta    NUMERIC(12,2) NOT NULL,                -- lo que se cobró por unidad (incluye el envase si se cobró)
   envase_cobrado  NUMERIC(12,2) NOT NULL DEFAULT 0,      -- la parte de precio_venta que es envase (0 = no corresponde o lo trajo)
@@ -199,7 +200,7 @@ CREATE TABLE movimientos_stock (
   producto_id     INTEGER NOT NULL REFERENCES productos(id),
   usuario_id      INTEGER NOT NULL REFERENCES usuarios(id),
   tipo            VARCHAR(15) NOT NULL CHECK (tipo IN ('venta', 'compra', 'ajuste', 'anulacion')),
-  cantidad        INTEGER NOT NULL,                  -- positivo = entra, negativo = sale
+  cantidad        NUMERIC(12,3) NOT NULL,            -- positivo = entra, negativo = sale
   venta_id        INTEGER REFERENCES ventas(id),
   motivo          TEXT,
   fecha           TIMESTAMPTZ NOT NULL DEFAULT now(),

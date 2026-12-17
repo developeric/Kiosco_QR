@@ -17,3 +17,13 @@ export function leerId(valor: unknown): number | null {
   const n = Number(valor)
   return Number.isInteger(n) && n > 0 ? n : null
 }
+
+// Cantidad que puede llevar decimales (kilos): mayor que 0, hasta 3 decimales y un tope razonable. null si no es válida.
+export const KILOS_MAXIMOS = 99_999
+export function leerCantidadConDecimales(valor: unknown): number | null {
+  if (valor === null || valor === undefined || valor === '') return null
+  const n = typeof valor === 'number' ? valor : Number(valor)
+  if (!Number.isFinite(n) || n <= 0 || n > KILOS_MAXIMOS) return null
+  const redondeado = Math.round(n * 1000) / 1000
+  return redondeado > 0 ? redondeado : null // 0,0004 se redondea a 0: no vale
+}

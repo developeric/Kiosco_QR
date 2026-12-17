@@ -1,7 +1,9 @@
 // Tabla con los productos de la venta en curso.
+import { useEffect, useRef, useState } from 'react'
 import { LuMinus, LuPlus, LuScanBarcode, LuTrash2 } from 'react-icons/lu'
-import { formatearPesos } from '../../utils/dinero'
-import { precioFinal } from '../../utils/envase'
+import InputKilos from '../../components/InputKilos'
+import { formatearCantidad, formatearPesos } from '../../utils/dinero'
+import { precioFinal, subtotal } from '../../utils/envase'
 import type { ItemCarrito } from '../../types'
 
 interface Props {
@@ -9,6 +11,7 @@ interface Props {
   onCambiarCantidad: (productoId: number, diferencia: number) => void
   onQuitar: (productoId: number) => void
   onCambiarEnvase: (productoId: number, traeEnvase: boolean) => void
+  onFijarPeso: (productoId: number, kilos: number) => void
   resaltado?: { id: number; n: number } | null // el último producto agregado (n cambia en cada toque, para repetir el destello)
 }
 
@@ -25,7 +28,59 @@ function TraeEnvase({ item, onCambiar, id }: { item: ItemCarrito; onCambiar: Pro
   )
 }
 
-export default function Carrito({ items, onCambiarCantidad, onQuitar, onCambiarEnvase, resaltado }: Props) {
+const PASO_KILOS = 0.1 // los botones − y + de un producto por kilo suman o restan 100 g
+
+// El peso de un producto por kilo: se toca el número ("1 kg") y se escribe el nuevo peso (1,2 o 0,6); el precio se recalcula solo.
+function Peso({ item, onFijar, grande }: { item: ItemCarrito; onFijar: Props['onFijarPeso']; grande: boolean }) {
+  const [editando, setEditando] = useState(false)
+  const [valor, setValor] = useState<number | null>(item.cantidad)
+  const caja = useRef<HTMLDivElement>(null)
+
+  // Al empezar a editar, el cursor va al campo (lo pidió la persona al tocar: acá el teclado es lo esperado)
+  useEffect(() => {
+    if (editando) caja.current?.querySelector('input')?.select()
+  }, [editando])
+
+  const terminar = () => {
+    if (valor && valor > 0) onFijar(item.productoId, valor)
+    setEditando(false)
+  }
+
+  if (editando) {
+    return (
+      <div
+        ref={caja}
+        className="flex items-center gap-1"
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && terminar()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') terminar()
+          if (e.key === 'Escape') setEditando(false)
+        }}
+      >
+        <div className="w-24">
+          <InputKilos valor={valor} onChange={setValor} className="p-1.5 text-base" />
+        </div>
+        <span className="text-sm text-texto-suave">kg</span>
+      </div>
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setValor(item.cantidad)
+        setEditando(true)
+      }}
+      title="Tocá para cambiar el peso"
+      aria-label={`Peso: ${formatearCantidad(item.cantidad)} kilos. Tocá para cambiarlo`}
+      className={`rounded-lg border-2 border-dashed border-blue-400 px-2 text-center tabular-nums hover:bg-superficie-hover ${grande ? 'min-h-11 min-w-20 text-lg' : 'min-h-8 min-w-16'}`}
+    >
+      {formatearCantidad(item.cantidad)} kg
+    </button>
+  )
+}
+
+export default function Carrito({ items, onCambiarCantidad, onQuitar, onCambiarEnvase, onFijarPeso, resaltado }: Props) {
   const claseFila = (id: number) => (resaltado?.id === id ? 'destello' : '')
   if (items.length === 0) {
     return (
@@ -47,26 +102,32 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, onCambiarE
             {/* Línea 1: producto y subtotal. Línea 2: cantidad, precio unitario y quitar. Compacta, para que entren más productos sobre la barra de cobro */}
             <div className="flex items-baseline justify-between gap-3">
               <p className="min-w-0 font-medium">{item.nombre}</p>
-              <p className="shrink-0 text-lg font-bold tabular-nums">{formatearPesos(precioFinal(item) * item.cantidad)}</p>
+              <p className="shrink-0 text-lg font-bold tabular-nums">{formatearPesos(subtotal(item))}</p>
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1">
                 <button
-                  onClick={() => onCambiarCantidad(item.productoId, -1)}
-                  aria-label="Quitar uno"
+                  onClick={() => onCambiarCantidad(item.productoId, item.porKilo ? -PASO_KILOS : -1)}
+                  aria-label={item.porKilo ? 'Quitar 100 gramos' : 'Quitar uno'}
                   className={`${BOTON_CANTIDAD} h-11 w-11`}
                 >
                   <LuMinus />
                 </button>
-                <span className="inline-block w-9 text-center text-lg">{item.cantidad}</span>
+                {item.porKilo ? (
+                  <span className="mx-1">
+                    <Peso item={item} onFijar={onFijarPeso} grande />
+                  </span>
+                ) : (
+                  <span className="inline-block w-9 text-center text-lg">{item.cantidad}</span>
+                )}
                 <button
-                  onClick={() => onCambiarCantidad(item.productoId, 1)}
-                  aria-label="Agregar uno"
+                  onClick={() => onCambiarCantidad(item.productoId, item.porKilo ? PASO_KILOS : 1)}
+                  aria-label={item.porKilo ? 'Agregar 100 gramos' : 'Agregar uno'}
                   className={`${BOTON_CANTIDAD} h-11 w-11`}
                 >
                   <LuPlus />
                 </button>
-                <span className="ml-2 text-sm text-texto-suave tabular-nums">× {formatearPesos(precioFinal(item))}</span>
+                <span className="ml-2 text-sm text-texto-suave tabular-nums">× {formatearPesos(precioFinal(item))}{item.porKilo ? ' /kg' : ''}</span>
               </div>
               <button
                 onClick={() => onQuitar(item.productoId)}
@@ -97,11 +158,17 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, onCambiarE
             <tr key={`${item.productoId}-${resaltado?.id === item.productoId ? resaltado.n : 0}`} className={`border-b border-borde ${claseFila(item.productoId)}`}>
               <td className="py-2">{item.nombre}</td>
               <td className="text-center">
-                <button onClick={() => onCambiarCantidad(item.productoId, -1)} title="Quitar uno" className={BOTON_CANTIDAD}>
+                <button onClick={() => onCambiarCantidad(item.productoId, item.porKilo ? -PASO_KILOS : -1)} title={item.porKilo ? 'Quitar 100 gramos' : 'Quitar uno'} className={BOTON_CANTIDAD}>
                   <LuMinus />
                 </button>
-                <span className="inline-block w-10 text-center">{item.cantidad}</span>
-                <button onClick={() => onCambiarCantidad(item.productoId, 1)} title="Agregar uno" className={BOTON_CANTIDAD}>
+                {item.porKilo ? (
+                  <span className="mx-1 inline-block align-middle">
+                    <Peso item={item} onFijar={onFijarPeso} grande={false} />
+                  </span>
+                ) : (
+                  <span className="inline-block w-10 text-center">{item.cantidad}</span>
+                )}
+                <button onClick={() => onCambiarCantidad(item.productoId, item.porKilo ? PASO_KILOS : 1)} title={item.porKilo ? 'Agregar 100 gramos' : 'Agregar uno'} className={BOTON_CANTIDAD}>
                   <LuPlus />
                 </button>
               </td>
@@ -120,8 +187,11 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, onCambiarE
                   )}
                 </td>
               )}
-              <td className="text-right tabular-nums">{formatearPesos(precioFinal(item))}</td>
-              <td className="text-right font-medium tabular-nums">{formatearPesos(precioFinal(item) * item.cantidad)}</td>
+              <td className="text-right tabular-nums">
+                {formatearPesos(precioFinal(item))}
+                {item.porKilo && <span className="text-xs text-texto-suave"> /kg</span>}
+              </td>
+              <td className="text-right font-medium tabular-nums">{formatearPesos(subtotal(item))}</td>
               <td className="text-right">
                 <button
                   onClick={() => onQuitar(item.productoId)}

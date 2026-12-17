@@ -3,9 +3,10 @@
 // así una base vieja se actualiza sin que nadie tenga que correr un script.
 //   - uuid_cliente: el identificador único que le pone el dispositivo a cada venta/turno antes de enviarla.
 //     Si el mismo pedido llega dos veces (corte de internet justo al responder, reintentos), se detecta y NO se duplica.
+//   - por_kilo + cantidades con decimales (stock y cantidad vendida pasan de INTEGER a NUMERIC(12,3), para vender por peso).
 //   - retornable / precio_envase / envase_cobrado: bebidas con envase retornable.
 //   - cargada_offline: la operación se hizo sin conexión y se subió después (queda a la vista del dueño).
-import { conTransaccion } from './db.js'
+import { conTransaccion, type Consultable } from './db.js'
 
 let lista: Promise<void> | null = null
 
@@ -18,15 +19,67 @@ export function asegurarEsquema() {
       ALTER TABLE ventas ADD COLUMN IF NOT EXISTS cargada_offline BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE productos ADD COLUMN IF NOT EXISTS retornable BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE productos ADD COLUMN IF NOT EXISTS precio_envase NUMERIC(12,2) NOT NULL DEFAULT 0;
+      ALTER TABLE productos ADD COLUMN IF NOT EXISTS por_kilo BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE venta_items ADD COLUMN IF NOT EXISTS envase_cobrado NUMERIC(12,2) NOT NULL DEFAULT 0;
       ALTER TABLE turnos ADD COLUMN IF NOT EXISTS uuid_cliente UUID;
       ALTER TABLE turnos ADD COLUMN IF NOT EXISTS cargada_offline BOOLEAN NOT NULL DEFAULT FALSE;
       CREATE UNIQUE INDEX IF NOT EXISTS uq_ventas_uuid_cliente ON ventas (uuid_cliente) WHERE uuid_cliente IS NOT NULL;
       CREATE UNIQUE INDEX IF NOT EXISTS uq_turnos_uuid_cliente ON turnos (uuid_cliente) WHERE uuid_cliente IS NOT NULL;
     `)
+    await pasarCantidadesADecimales(db)
   }).catch((error) => {
     lista = null // si falló, se reintenta en el próximo pedido
     throw error
   })
   return lista
+}
+
+// Una sola vez: stock y cantidades de INTEGER a NUMERIC(12,3). Las vistas de reportes dependen de esas columnas,
+// así que se sacan y se vuelven a crear idénticas. Todo dentro de la misma transacción: o queda completo o no cambia nada.
+async function pasarCantidadesADecimales(db: Consultable) {
+  const { rows } = await db.query(
+    `SELECT data_type FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'productos' AND column_name = 'stock'`,
+  )
+  if (rows[0]?.data_type !== 'integer') return // ya está hecho (o la base es nueva)
+  await db.query(`
+    DROP VIEW IF EXISTS v_ventas_por_dia;
+    DROP VIEW IF EXISTS v_mas_vendidos;
+    DROP VIEW IF EXISTS v_stock_bajo;
+
+    ALTER TABLE productos        ALTER COLUMN stock    TYPE NUMERIC(12,3);
+    ALTER TABLE venta_items      ALTER COLUMN cantidad TYPE NUMERIC(12,3);
+    ALTER TABLE movimientos_stock ALTER COLUMN cantidad TYPE NUMERIC(12,3);
+
+    CREATE VIEW v_ventas_por_dia AS
+    SELECT
+      (v.fecha AT TIME ZONE 'America/Argentina/Buenos_Aires')::date AS dia,
+      COUNT(DISTINCT v.id)                                    AS cantidad_ventas,
+      SUM(vi.precio_venta * vi.cantidad)                      AS total_vendido,
+      SUM((vi.precio_venta - vi.precio_compra) * vi.cantidad) AS ganancia
+    FROM ventas v
+    JOIN venta_items vi ON vi.venta_id = v.id
+    WHERE NOT v.anulada
+    GROUP BY dia
+    ORDER BY dia DESC;
+
+    CREATE VIEW v_mas_vendidos AS
+    SELECT
+      p.id,
+      p.nombre,
+      SUM(vi.cantidad)                                        AS unidades_vendidas,
+      SUM(vi.precio_venta * vi.cantidad)                      AS total_vendido,
+      SUM((vi.precio_venta - vi.precio_compra) * vi.cantidad) AS ganancia
+    FROM venta_items vi
+    JOIN ventas v    ON v.id = vi.venta_id
+    JOIN productos p ON p.id = vi.producto_id
+    WHERE NOT v.anulada
+    GROUP BY p.id, p.nombre
+    ORDER BY unidades_vendidas DESC;
+
+    CREATE VIEW v_stock_bajo AS
+    SELECT id, codigo, nombre, stock, stock_minimo
+    FROM productos
+    WHERE activo AND stock <= stock_minimo
+    ORDER BY stock ASC;
+  `)
 }

@@ -4,7 +4,7 @@ import * as excelService from '../services/excel.service.js'
 import * as importacionService from '../services/importacion.service.js'
 import { ErrorHttp } from '../utils/ErrorHttp.js'
 import { leerMonto, MENSAJE_MONTO_INVALIDO } from '../utils/dinero.js'
-import { CANTIDAD_MAXIMA, leerCantidad, leerId } from '../utils/numeros.js'
+import { CANTIDAD_MAXIMA, leerCantidad, leerCantidadConDecimales, leerId } from '../utils/numeros.js'
 
 // toLocaleString('fr-FR') separa los miles con espacios: 999 999 999
 const MAXIMO = CANTIDAD_MAXIMA.toLocaleString('fr-FR')
@@ -47,6 +47,7 @@ function leerDatosProducto(body: any): productosService.DatosProducto {
     ventaRapida: Boolean(body.ventaRapida),
     retornable,
     precioEnvase,
+    porKilo: Boolean(body.porKilo),
   }
 }
 
@@ -61,7 +62,13 @@ export async function buscarPorCodigo(req: Request, res: Response) {
 
 export async function crear(req: Request, res: Response) {
   const datos = leerDatosProducto(req.body)
-  const stock = req.body.stock === undefined ? 0 : leerCantidad(req.body.stock)
+  // Por kilo el stock inicial puede tener decimales (12,5 kg); si no, tiene que ser entero
+  const stock =
+    req.body.stock === undefined || Number(req.body.stock) === 0
+      ? 0
+      : datos.porKilo
+        ? leerCantidadConDecimales(req.body.stock)
+        : leerCantidad(req.body.stock)
   if (stock === null) throw new ErrorHttp(400, `Stock inicial: ${MENSAJE_CANTIDAD}`)
 
   // el "!" le dice a TS: "sé que no es undefined" (lo garantiza requiereLogin)
@@ -84,11 +91,12 @@ export async function cambiarPrecios(req: Request, res: Response) {
 // body: { tipo: 'ingreso' | 'baja', cantidad: 24, motivo?: 'Llegó el proveedor' }
 export async function moverStock(req: Request, res: Response) {
   const { tipo } = req.body
-  const cantidad = leerCantidad(req.body.cantidad)
+  // Con decimales (kilos) o entera: el servicio avisa si el producto no es por kilo y llegó una cantidad con coma
+  const cantidad = leerCantidadConDecimales(req.body.cantidad)
   const motivo = String(req.body.motivo ?? '').trim().slice(0, 200) || null
 
   if (tipo !== 'ingreso' && tipo !== 'baja') throw new ErrorHttp(400, 'Tipo de movimiento inválido')
-  if (cantidad === null || cantidad === 0) throw new ErrorHttp(400, `La cantidad tiene que ser un número entero entre 1 y ${MAXIMO}`)
+  if (cantidad === null) throw new ErrorHttp(400, 'La cantidad tiene que ser un número mayor que 0 (hasta 3 decimales si es por kilo)')
 
   res.json(await productosService.moverStock(idDeLaUrl(req), tipo, cantidad, motivo, req.usuario!.id))
 }
