@@ -9,6 +9,7 @@ import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
 import { formatearPesos } from '../../utils/dinero'
 import type { CierreTurno, ResumenTurno } from '../../types'
+import { esTactil } from '../../utils/tactil'
 
 interface Props {
   resumen: ResumenTurno | null
@@ -98,7 +99,7 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
             setContado(v)
             setError('')
           }}
-          autoFocus
+          autoFocus={!esTactil()}
           className="text-2xl"
         />
         {error && <Mensaje tipo="error" texto={error} className="mt-2" />}

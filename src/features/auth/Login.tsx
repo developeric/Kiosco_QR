@@ -9,9 +9,9 @@ import * as authApi from '../../api/auth.api'
 import { ErrorApi } from '../../api/cliente'
 import { guardarSesion } from '../../api/sesion'
 import BotonInstalar from '../../components/BotonInstalar'
-import BotonTema from '../../components/BotonTema'
 import Mensaje from '../../components/Mensaje'
 import type { Usuario } from '../../types'
+import { esTactil } from '../../utils/tactil'
 
 // Las "props" son los datos que un componente recibe de su padre (App.tsx).
 interface Props {
@@ -82,7 +82,6 @@ export default function Login({ onLogin }: Props) {
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="relative w-full max-w-sm rounded-xl bg-superficie p-6 shadow">
-        <BotonTema className="absolute top-3 right-3" />
 
         <h1 className="mb-4 flex items-center justify-center gap-3 text-2xl font-bold">
           <LogoKiosco className="size-11" /> {nombreKiosco}
@@ -121,7 +120,7 @@ export default function Login({ onLogin }: Props) {
             <input
               type="password" // muestra puntitos en vez de los números
               inputMode="numeric" // en celulares abre el teclado numérico
-              autoFocus
+              autoFocus={!esTactil()}
               disabled={bloqueo > 0}
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} // borra todo lo que no sea número

@@ -11,6 +11,7 @@ import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
 import { formatearPesos } from '../../utils/dinero'
 import type { Categoria, Producto } from '../../types'
+import { esTactil } from '../../utils/tactil'
 
 interface Props {
   producto: Producto | null
@@ -115,7 +116,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
             value={codigo}
             onChange={(e) => setCodigo(e.target.value)}
             onKeyDown={enterEnCodigo}
-            autoFocus={esNuevo && !codigoInicial}
+            autoFocus={esNuevo && !codigoInicial && !esTactil()}
             maxLength={30}
             placeholder="Ej: 7790001000011"
             className={CAMPO}
@@ -131,7 +132,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
             ref={nombreRef}
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
-            autoFocus={!esNuevo || Boolean(codigoInicial)}
+            autoFocus={(!esNuevo || Boolean(codigoInicial)) && !esTactil()}
             maxLength={120}
             placeholder="Ej: Gaseosa cola 500ml"
             className={CAMPO}
@@ -157,7 +158,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
               <input
                 value={nuevaCategoria}
                 onChange={(e) => setNuevaCategoria(e.target.value)}
-                autoFocus
+                autoFocus={!esTactil()}
                 maxLength={50}
                 placeholder="Nombre de la categoría (ej: Lácteos)"
                 className={CAMPO}

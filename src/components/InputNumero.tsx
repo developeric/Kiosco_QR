@@ -5,6 +5,7 @@
 // Así la lógica (que es la parte difícil) está escrita una sola vez.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { formatearEntrada, normalizarMonto, numeroAEntrada, textoANumero } from '../utils/dinero'
+import { esTactil } from '../utils/tactil'
 
 export interface PropsInputNumero {
   valor: number | null // null = vacío
@@ -122,7 +123,7 @@ export default function InputNumero({
           type="text" // "number" no permite mostrar separadores, por eso usamos "text"
           inputMode={decimales > 0 ? 'decimal' : 'numeric'} // en celulares abre el teclado numérico
           autoComplete="off"
-          autoFocus={autoFocus}
+          autoFocus={autoFocus && !esTactil()}
           value={texto}
           onChange={manejarCambio}
           placeholder={placeholder}

@@ -16,7 +16,6 @@ import {
 } from 'react-icons/lu'
 import * as categoriasApi from '../../api/categorias.api'
 import * as productosApi from '../../api/productos.api'
-import BotonTema from '../../components/BotonTema'
 import CamaraEscaner from '../../components/CamaraEscaner'
 import Mensaje, { type TipoMensaje } from '../../components/Mensaje'
 import { boton } from '../../components/botones'
@@ -25,6 +24,7 @@ import type { Categoria, Producto, ResultadoImportacion } from '../../types'
 import ImportarModal from './ImportarModal'
 import ProductoFormModal from './ProductoFormModal'
 import StockModal from './StockModal'
+import { esTactil } from '../../utils/tactil'
 
 interface Props {
   onVolver: () => void
@@ -149,7 +149,7 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
 
   const cerrarVentana = () => {
     setVentana(null)
-    busquedaRef.current?.focus() // listo para escanear el siguiente
+    if (!esTactil()) busquedaRef.current?.focus() // listo para escanear el siguiente (en el celular no: abriría el teclado)
   }
 
   const darDeBaja = async (producto: Producto) => {
@@ -171,7 +171,6 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
           <LuBoxes className="text-blue-600" /> Inventario
         </h1>
         <div className="flex flex-wrap items-center gap-2">
-          <BotonTema />
           {/* Las decisiones importantes (empleados, aumentos, backups) están aparte */}
           <button
             onClick={onAdministracion}
@@ -206,7 +205,7 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               onKeyDown={enterEnBusqueda}
-              autoFocus={!window.matchMedia('(pointer: coarse)').matches}
+              autoFocus={!esTactil()}
               placeholder="Buscar o escanear un código"
               className="w-full rounded-lg border-2 border-blue-400 bg-superficie p-2 pr-11 pl-9 outline-none placeholder:text-texto-tenue focus:border-blue-600"
             />

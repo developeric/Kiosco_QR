@@ -7,6 +7,7 @@ import CamaraEscaner from '../../components/CamaraEscaner'
 import { formatearPesos } from '../../utils/dinero'
 import { normalizar } from '../../utils/texto'
 import type { Producto } from '../../types'
+import { esTactil } from '../../utils/tactil'
 
 interface Props {
   productos: Producto[]
@@ -18,7 +19,6 @@ interface Props {
 
 const MAX_SUGERENCIAS = 8
 // En celulares (pantalla táctil) NO se vuelve a enfocar el campo solo: abriría el teclado a cada toque.
-const esTactil = () => window.matchMedia('(pointer: coarse)').matches
 
 export default function Escaner({ productos, onEncontrado, onNoEncontrado, bloqueado, senalEnfocar }: Props) {
   const [codigo, setCodigo] = useState('')

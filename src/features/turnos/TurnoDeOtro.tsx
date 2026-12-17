@@ -2,7 +2,6 @@
 // Una caja = un turno: para vender, primero se cuenta la caja y se cierra ese turno.
 import { useState } from 'react'
 import { LuBoxes, LuChartColumn, LuLockKeyhole, LuLogOut, LuUserRound } from 'react-icons/lu'
-import BotonTema from '../../components/BotonTema'
 import { boton } from '../../components/botones'
 import type { ResumenTurno, Turno } from '../../types'
 import * as turnosApi from '../../api/turnos.api'
@@ -30,7 +29,6 @@ export default function TurnoDeOtro({ turno, onTurnoCerrado, onSalir, onInventar
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="relative grid w-full max-w-sm gap-3 rounded-xl bg-superficie p-6 shadow">
-        <BotonTema className="absolute top-3 right-3" />
         <h1 className="flex items-center gap-2 text-2xl font-bold">
           <LuUserRound className="text-amber-500" /> Caja en uso
         </h1>

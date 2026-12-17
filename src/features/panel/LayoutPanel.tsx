@@ -1,14 +1,12 @@
 // Estructura del panel del dueño: encabezado, estado de la caja, período elegido y menú
 // (abajo en el celular, a la izquierda en la PC).
 import { useEffect, useState } from 'react'
-import { LuLogOut, LuRefreshCw } from 'react-icons/lu'
+import { LuShoppingCart } from 'react-icons/lu'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import * as api from '../../api/panel.api'
-import BotonTema from '../../components/BotonTema'
 import SelectorPeriodo from '../../components/SelectorPeriodo'
 import { useDatos } from '../../hooks/useDatos'
 import { rangoDe, type Rango } from '../../utils/fechas'
-import { ACCESOS } from './accesos'
 import BarraInferior from './BarraInferior'
 import EstadoKiosco from './EstadoKiosco'
 
@@ -22,9 +20,8 @@ const TITULOS: Record<string, string> = {
 // Pantallas donde tiene sentido elegir un período (turnos y fiados muestran todo)
 const CON_PERIODO = ['/panel', '/panel/ventas', '/panel/productos']
 const SEGUNDOS_ACTUALIZAR = 60
-const BOTON_ICONO = 'rounded-lg p-1.5 text-lg text-texto-suave hover:bg-superficie-hover'
 
-export default function LayoutPanel({ onSalir }: { onSalir: () => void }) {
+export default function LayoutPanel() {
   const { pathname } = useLocation()
   const [rango, setRango] = useState<Rango>(() => rangoDe('hoy'))
   const [version, setVersion] = useState(0)
@@ -67,26 +64,10 @@ export default function LayoutPanel({ onSalir }: { onSalir: () => void }) {
         <header className="sticky top-0 z-20 bg-fondo/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:px-0 lg:pt-6">
           <div className="mb-2 flex items-center justify-between">
             <h1 className="text-2xl font-bold">{TITULOS[pathname] ?? 'Kiosco'}</h1>
-            <div className="flex items-center lg:hidden">
-              {/* En el celular, los accesos a vender / inventario / administración van acá */}
-              {ACCESOS.map((a) => (
-                <Link key={a.a} to={a.a} title={a.texto} aria-label={a.texto} className={BOTON_ICONO}>
-                  {a.icono}
-                </Link>
-              ))}
-              <button onClick={() => setVersion((v) => v + 1)} title="Actualizar" aria-label="Actualizar" className={BOTON_ICONO}>
-                <LuRefreshCw />
-              </button>
-              <BotonTema />
-              <button
-                onClick={() => window.confirm('¿Cerrar sesión en este celular?') && onSalir()}
-                title="Cerrar sesión"
-                aria-label="Cerrar sesión"
-                className={BOTON_ICONO}
-              >
-                <LuLogOut />
-              </button>
-            </div>
+            {/* Celular: un solo acceso para volver a vender. En la PC está en el menú lateral */}
+            <Link to="/caja" className="flex h-10 items-center gap-2 rounded-lg bg-superficie-alt px-4 text-sm font-medium hover:bg-superficie-hover lg:hidden">
+              <LuShoppingCart /> Venta
+            </Link>
           </div>
           {estado && <EstadoKiosco estado={estado} />}
           {!estado && error && <p className="text-xs text-red-600 dark:text-red-400">{error.message}</p>}

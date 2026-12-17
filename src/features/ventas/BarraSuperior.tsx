@@ -2,9 +2,7 @@
 //   - PC: quién atiende y todas las acciones a la vista (fiados, panel, inventario, cerrar turno).
 //   - Celular: una sola fila con quién atiende, el Panel (dueño) y el modo oscuro; lo demás va en la barra de abajo.
 import type { ReactNode } from 'react'
-import { LuBoxes, LuChartColumn, LuLockKeyhole, LuMoon, LuNotebookPen, LuSun, LuUser } from 'react-icons/lu'
-import BotonTema from '../../components/BotonTema'
-import { useTema } from '../../hooks/useTema'
+import { LuBoxes, LuChartColumn, LuLockKeyhole, LuNotebookPen, LuUser } from 'react-icons/lu'
 import type { Usuario } from '../../types'
 
 interface Props {
@@ -26,9 +24,6 @@ interface Accion {
 }
 
 export default function BarraSuperior({ usuario, onCerrarTurno, onFiados, onInventario, onPanel }: Props) {
-  const { tema, alternar } = useTema()
-  const oscuro = tema === 'oscuro'
-
   // Las acciones se definen una vez y se usan en las dos versiones (PC y celular)
   const acciones: Accion[] = [
     { clave: 'fiados', texto: 'Fiados', icono: <LuNotebookPen className="text-green-600" />, onClick: onFiados },
@@ -54,20 +49,12 @@ export default function BarraSuperior({ usuario, onCerrarTurno, onFiados, onInve
               <LuChartColumn /> Panel
             </button>
           )}
-          <button
-            onClick={alternar}
-            aria-label={oscuro ? 'Pasar a modo claro' : 'Pasar a modo oscuro'}
-            className="grid size-11 place-items-center rounded-lg bg-superficie-alt text-xl hover:bg-superficie-hover"
-          >
-            {oscuro ? <LuSun /> : <LuMoon />}
-          </button>
         </span>
       </div>
 
       {/* ----- PC: todo a la vista ----- */}
       <div className="hidden flex-wrap items-center justify-between gap-2 md:flex">
         <span className="flex items-center gap-2">
-          <BotonTema />
           <LuUser className="text-texto-suave" /> Atendiendo: <b>{usuario.nombre}</b>
         </span>
         {/* Con el menú lateral abierto (desde lg) estos botones se esconden: ya están ahí */}

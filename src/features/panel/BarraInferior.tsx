@@ -10,12 +10,15 @@ export const PESTANAS = [
   { a: '/panel/fiados', texto: 'Fiados', icono: <LuNotebookPen /> },
 ]
 
+// Fiados no va acá: en el celular el dueño lo tiene en la barra de trabajo.
+const EN_BARRA = PESTANAS.filter((p) => p.a !== '/panel/fiados')
+
 export default function BarraInferior() {
   return (
     // pb-[env(safe-area-inset-bottom)]: deja lugar para la barra de gestos de iPhone/Android
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-borde bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <ul className="mx-auto grid max-w-xl grid-cols-5">
-        {PESTANAS.map((p) => (
+      <ul className="mx-auto grid max-w-xl grid-cols-4">
+        {EN_BARRA.map((p) => (
           <li key={p.a}>
             <NavLink
               to={p.a}

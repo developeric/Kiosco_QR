@@ -6,10 +6,10 @@ import LogoKiosco from '../../components/LogoKiosco'
 import { useConfigKiosco } from '../../hooks/useConfigKiosco'
 import * as authApi from '../../api/auth.api'
 import { guardarSesion } from '../../api/sesion'
-import BotonTema from '../../components/BotonTema'
 import Mensaje from '../../components/Mensaje'
 import { boton } from '../../components/botones'
 import type { Usuario } from '../../types'
+import { esTactil } from '../../utils/tactil'
 
 const CAMPO = 'w-full rounded-lg border-2 border-blue-400 bg-superficie p-3 outline-none placeholder:text-texto-tenue focus:border-blue-600'
 
@@ -45,7 +45,6 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <form onSubmit={crear} className="relative grid w-full max-w-sm gap-3 rounded-xl bg-superficie p-6 shadow">
-        <BotonTema className="absolute top-3 right-3" />
         <h1 className="flex items-center justify-center gap-3 text-2xl font-bold">
           <LogoKiosco className="size-11" /> {nombreKiosco}
         </h1>
@@ -60,7 +59,7 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
           <label htmlFor="nombre" className="mb-1 block text-sm text-texto-suave">
             Tu nombre (usuario)
           </label>
-          <input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} autoFocus className={CAMPO} />
+          <input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} autoFocus={!esTactil()} className={CAMPO} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>

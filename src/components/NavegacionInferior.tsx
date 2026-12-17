@@ -1,5 +1,5 @@
 // Barra de abajo del celular, la misma en todas las pantallas de trabajo:
-//   Vender · Inventario · Fiados · Ajustes · Cerrar turno
+//   Fiados · Inventario · Vender · Ajustes · Cerrar turno
 // El empleado solo ve lo suyo (Vender, Fiados y Cerrar turno). Cerrar turno solo aparece si tiene un turno propio abierto.
 // En la PC (desde lg) se usa el menú lateral y esta barra se oculta.
 import { useEffect, type ReactNode } from 'react'
@@ -37,9 +37,9 @@ export default function NavegacionInferior({ esDueno, tieneTurno, onTurnoCerrado
     <>
       <nav aria-label="Menú principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-borde bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden">
         <div className="mx-auto flex max-w-xl">
-          {enlace('/caja', 'Vender', <LuShoppingCart />)}
-          {esDueno && enlace('/inventario', 'Inventario', <LuBoxes />)}
           {enlace('/fiados', 'Fiados', <LuNotebookPen />)}
+          {esDueno && enlace('/inventario', 'Inventario', <LuBoxes />)}
+          {enlace('/caja', 'Vender', <LuShoppingCart />)}
           {esDueno && enlace('/administracion', 'Ajustes', <LuSettings />)}
           {tieneTurno && (
             <button onClick={cierre.abrir} className={`${ITEM} ${NORMAL}`}>

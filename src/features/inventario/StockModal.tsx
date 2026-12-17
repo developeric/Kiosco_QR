@@ -8,6 +8,7 @@ import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
 import { formatearNumero } from '../../utils/dinero'
 import type { Producto, TipoMovimientoStock } from '../../types'
+import { esTactil } from '../../utils/tactil'
 
 interface Props {
   producto: Producto
@@ -47,7 +48,7 @@ export default function StockModal({ producto, onCancelar, onGuardado }: Props) 
         setTipo(valor)
         setMotivo('')
         // Después de elegir, el cursor vuelve al campo de cantidad para escribir directo.
-        document.getElementById('cantidad')?.focus()
+        if (!esTactil()) document.getElementById('cantidad')?.focus()
       }}
       className={`flex items-center justify-center gap-2 rounded-lg p-2 text-sm font-medium transition-colors ${
         tipo === valor ? color : 'bg-superficie-alt text-texto-suave hover:bg-superficie-hover'
@@ -69,7 +70,7 @@ export default function StockModal({ producto, onCancelar, onGuardado }: Props) 
           <label htmlFor="cantidad" className="mb-1 block text-sm text-texto-suave">
             {tipo === 'ingreso' ? '¿Cuántas unidades entraron?' : '¿Cuántas unidades se dan de baja?'}
           </label>
-          <InputCantidad id="cantidad" valor={cantidad} onChange={setCantidad} autoFocus className="text-2xl" />
+          <InputCantidad id="cantidad" valor={cantidad} onChange={setCantidad} autoFocus={!esTactil()} className="text-2xl" />
         </div>
 
         {/* Vista previa: stock actual -> stock nuevo */}

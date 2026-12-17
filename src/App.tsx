@@ -163,7 +163,7 @@ export default function App() {
       <Route path="/caja" element={caja()} />
       {/* Pantallas del dueño: comparten el menú (lateral en la PC, de abajo en el celular) */}
       {esDueno && (
-        <Route element={<LayoutPanel onSalir={salir} />}>
+        <Route element={<LayoutPanel />}>
           <Route path="/panel" element={<PanelResumen />} />
           <Route path="/panel/ventas" element={<PanelVentas />} />
           <Route path="/panel/productos" element={<PanelProductos />} />

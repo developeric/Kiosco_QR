@@ -8,6 +8,7 @@ import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
 import { formatearPesos } from '../../utils/dinero'
 import type { Producto } from '../../types'
+import { esTactil } from '../../utils/tactil'
 
 interface Props {
   producto: Producto
@@ -42,7 +43,7 @@ export default function EditarPrecioModal({ producto, onCancelar, onGuardado }: 
     <Modal titulo={producto.nombre} icono={<LuPencil className="text-blue-600" />}>
       <form onSubmit={guardar}>
         <label className="mb-1 block text-sm text-texto-suave">Precio de venta</label>
-        <InputDinero valor={precioVenta} onChange={setPrecioVenta} autoFocus className="text-xl" />
+        <InputDinero valor={precioVenta} onChange={setPrecioVenta} autoFocus={!esTactil()} className="text-xl" />
 
         <label className="mt-3 mb-1 block text-sm text-texto-suave">Precio de compra (lo que te cuesta)</label>
         <InputDinero valor={precioCompra} onChange={setPrecioCompra} />

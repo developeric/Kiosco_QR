@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { LuBoxes, LuChartColumn, LuLogOut, LuPlay, LuWallet } from 'react-icons/lu'
 import { ErrorApi } from '../../api/cliente'
 import * as turnosApi from '../../api/turnos.api'
-import BotonTema from '../../components/BotonTema'
 import InputDinero from '../../components/InputDinero'
 import Mensaje from '../../components/Mensaje'
 import { boton } from '../../components/botones'
 import type { Turno, Usuario } from '../../types'
+import { esTactil } from '../../utils/tactil'
 
 interface Props {
   usuario: Usuario
@@ -40,7 +40,6 @@ export default function AbrirTurno({ usuario, onTurnoAbierto, onSalir, onInventa
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <form onSubmit={abrir} className="relative w-full max-w-sm rounded-xl bg-superficie p-6 shadow">
-        <BotonTema className="absolute top-3 right-3" />
 
         <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold">
           <LuWallet className="text-green-600" /> Abrir turno
@@ -56,7 +55,7 @@ export default function AbrirTurno({ usuario, onTurnoAbierto, onSalir, onInventa
             setEfectivo(v)
             setError('')
           }}
-          autoFocus
+          autoFocus={!esTactil()}
           className="text-2xl"
         />
         <button type="submit" className={`${boton.exito} mt-4 w-full`}>

@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LuArrowLeft, LuNotebookPen, LuSearch, LuUserPlus } from 'react-icons/lu'
 import * as clientesApi from '../../api/clientes.api'
-import BotonTema from '../../components/BotonTema'
 import Mensaje from '../../components/Mensaje'
 import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
 import { formatearPesos } from '../../utils/dinero'
 import type { Cliente } from '../../types'
 import ClienteModal from './ClienteModal'
+import { esTactil } from '../../utils/tactil'
 
 const CAMPO = 'w-full rounded-lg border-2 border-blue-400 bg-superficie p-2 outline-none placeholder:text-texto-tenue focus:border-blue-600'
 
@@ -56,7 +56,6 @@ export default function PantallaFiados({ onVolver }: { onVolver: () => void }) {
           <LuNotebookPen className="text-green-600" /> Fiados
         </h1>
         <div className="flex items-center gap-2">
-          <BotonTema />
           <button onClick={onVolver} className="flex items-center gap-2 rounded-lg bg-superficie-alt px-3 py-1.5 text-sm hover:bg-superficie-hover max-lg:hidden acciones-pc">
             <LuArrowLeft /> Volver
           </button>
@@ -72,7 +71,7 @@ export default function PantallaFiados({ onVolver }: { onVolver: () => void }) {
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="relative min-w-52 flex-1">
             <LuSearch className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-texto-tenue" />
-            <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} autoFocus placeholder="Buscar cliente" className={`${CAMPO} pl-9`} />
+            <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} autoFocus={!esTactil()} placeholder="Buscar cliente" className={`${CAMPO} pl-9`} />
           </div>
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
             <input type="checkbox" checked={soloDeudores} onChange={(e) => setSoloDeudores(e.target.checked)} className="h-5 w-5 accent-blue-600" />
@@ -118,7 +117,7 @@ export default function PantallaFiados({ onVolver }: { onVolver: () => void }) {
       {creando && (
         <Modal titulo="Nuevo cliente" icono={<LuUserPlus className="text-blue-600" />}>
           <form onSubmit={crear} className="grid gap-3">
-            <input value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} autoFocus maxLength={80} placeholder="Nombre" className={CAMPO} />
+            <input value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} autoFocus={!esTactil()} maxLength={80} placeholder="Nombre" className={CAMPO} />
             <input value={nuevoTelefono} onChange={(e) => setNuevoTelefono(e.target.value)} maxLength={30} placeholder="Teléfono (opcional)" className={CAMPO} />
             {error && <Mensaje tipo="error" texto={error} />}
             <div className="grid grid-cols-2 gap-2">

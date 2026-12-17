@@ -9,7 +9,6 @@ import { useCierreTurno } from '../features/turnos/useCierreTurno'
 import { PESTANAS } from '../features/panel/BarraInferior'
 import { useConfigKiosco } from '../hooks/useConfigKiosco'
 import { useSidebar } from '../hooks/useSidebar'
-import BotonTema from './BotonTema'
 import LogoKiosco from './LogoKiosco'
 
 interface Props {
@@ -109,7 +108,6 @@ export default function BarraLateral({ nombre, esDueno, tieneTurno, onTurnoCerra
               ) : (
                 <span className="size-10" />
               )}
-              <BotonTema />
               <button
                 onClick={() => window.confirm('¿Cerrar sesión?') && onSalir()}
                 title="Cerrar sesión"

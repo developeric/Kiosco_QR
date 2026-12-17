@@ -8,6 +8,7 @@ import Mensaje from '../../components/Mensaje'
 import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
 import type { Venta } from '../../types'
+import { esTactil } from '../../utils/tactil'
 
 const MOTIVOS = ['Reembolsado', 'Error de cobro', 'Producto equivocado', 'Se arrepintió']
 
@@ -61,7 +62,7 @@ export default function AnularVentaModal({ venta, onCancelar, onAnulada }: Props
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
             maxLength={200}
-            autoFocus
+            autoFocus={!esTactil()}
             className="w-full rounded-lg border-2 border-blue-400 bg-superficie p-2 outline-none focus:border-blue-600"
           />
           <div className="mt-2 flex flex-wrap gap-1">

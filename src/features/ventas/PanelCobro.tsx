@@ -10,6 +10,7 @@ import { boton } from '../../components/botones'
 import { formatearPesos } from '../../utils/dinero'
 import type { Cliente, Pago } from '../../types'
 import SelectorCliente from './SelectorCliente'
+import { esTactil } from '../../utils/tactil'
 
 interface Props {
   total: number
@@ -121,7 +122,7 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
         // ----- Mixto: efectivo + transferencia -----
         <div className="mt-2 grid gap-2">
           <label className="text-sm text-texto-suave">¿Cuánto paga en efectivo?</label>
-          <InputDinero valor={efectivoMixto} onChange={setEfectivoMixto} autoFocus />
+          <InputDinero valor={efectivoMixto} onChange={setEfectivoMixto} autoFocus={!esTactil()} />
           {transferenciaMixto !== null && (
             <p className={`text-sm ${transferenciaMixto <= 0 ? 'text-red-600 dark:text-red-400' : 'text-texto-suave'}`}>
               {transferenciaMixto <= 0 ? 'El efectivo tiene que ser menor que el total' : <>Por transferencia: <b className="text-texto">{formatearPesos(transferenciaMixto)}</b></>}
