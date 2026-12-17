@@ -1,6 +1,6 @@
 // Pantalla principal de venta. Solo "orquesta": maneja los datos y conecta las piezas
 // (BarraSuperior, Escaner, Carrito, PanelCobro, VentaRapida...), que viven cada una en su archivo.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LuShoppingCart } from 'react-icons/lu'
 import * as productosApi from '../../api/productos.api'
 import * as turnosApi from '../../api/turnos.api'
@@ -42,15 +42,38 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
   const [productos, setProductos] = useState<Producto[]>([])
   const [ventas, setVentas] = useState<Venta[]>([])
   const [resumen, setResumen] = useState<Resumen | null>(null)
-  const [mensaje, setMensaje] = useState<{ texto: string; tipo: TipoMensaje } | null>(null)
+  const [mensaje, setMensaje] = useState<{ texto: string; tipo: TipoMensaje; accion?: { texto: string; onClick: () => void } } | null>(null)
+  const temporizador = useRef<number | undefined>(undefined)
   const [cobrando, setCobrando] = useState(false)
   const [ultimoVuelto, setUltimoVuelto] = useState<number | null>(null)
   const [ventana, setVentana] = useState<Ventana>(null)
   const [senalEnfocar, setSenalEnfocar] = useState(0) // al sumarle 1, el cursor vuelve al escáner
 
-  const mostrarMensaje = (texto: string, tipo: TipoMensaje) => {
-    setMensaje({ texto, tipo })
-    setTimeout(() => setMensaje(null), 3000)
+  // Un solo temporizador: un aviso nuevo no se borra antes de tiempo por culpa del anterior.
+  // La confirmación de venta dura más (hay que alcanzar a leerla con la mano ocupada); los errores, todavía más.
+  const mostrarMensaje = (texto: string, tipo: TipoMensaje, accion?: { texto: string; onClick: () => void }) => {
+    window.clearTimeout(temporizador.current)
+    setMensaje({ texto, tipo, accion })
+    temporizador.current = window.setTimeout(() => setMensaje(null), tipo === 'error' ? 7000 : accion ? 6000 : 5000)
+  }
+
+  // Sacar un producto (con el tacho, o bajando la cantidad a 0) se puede deshacer
+  const quitarConDeshacer = (productoId: number) => {
+    const item = carrito.items.find((i) => i.productoId === productoId)
+    if (!item) return
+    carrito.quitar(productoId)
+    mostrarMensaje(`Sacaste "${item.nombre}"`, 'ok', {
+      texto: 'Deshacer',
+      onClick: () => {
+        carrito.restaurar(item)
+        setMensaje(null)
+      },
+    })
+  }
+  const cambiarCantidad = (productoId: number, diferencia: number) => {
+    const item = carrito.items.find((i) => i.productoId === productoId)
+    if (item && item.cantidad + diferencia <= 0) quitarConDeshacer(productoId)
+    else carrito.cambiarCantidad(productoId, diferencia)
   }
 
   // Trae productos, últimas ventas y el resumen del turno.
@@ -120,11 +143,14 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
 
   // El dueño puede anular cualquier venta; los empleados, solo las del turno actual
   // (el servidor controla lo mismo: esto es solo para no mostrar el botón de más).
+  // La barra de cobro del celular se ve cuando hay productos o un vuelto para mostrar
+  const hayBarra = carrito.items.length > 0 || (ultimoVuelto ?? 0) > 0
+
   const puedeAnular = (venta: Venta) => esDueno || venta.turnoId === turnoId
 
   return (
     // pb-44: en el celular la barra de cobro es fija y no tiene que tapar el final de la pantalla
-    <div className={`min-h-screen p-4 md:pb-4 ${carrito.items.length > 0 || (ultimoVuelto ?? 0) > 0 ? 'pb-44' : ''}`}>
+    <div className={`min-h-screen p-4 md:pb-4 ${hayBarra ? 'pb-44' : ''}`}>
       <BarraSuperior
         usuario={usuario}
         onCerrarTurno={abrirCierre}
@@ -146,7 +172,17 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
             bloqueado={ventana !== null}
             senalEnfocar={senalEnfocar}
           />
-          {mensaje && <Mensaje tipo={mensaje.tipo} texto={mensaje.texto} className="mt-2" />}
+          {/* Celular: el aviso flota pegado abajo, donde está el pulgar y la vista después de cobrar.
+              PC: queda en línea, debajo del escáner. */}
+          {mensaje && (
+            <div
+              className={`fixed inset-x-3 z-40 shadow-lg md:static md:z-auto md:mt-2 md:shadow-none ${
+                hayBarra ? 'bottom-40' : 'bottom-4'
+              }`}
+            >
+              <Mensaje tipo={mensaje.tipo} texto={mensaje.texto} accion={mensaje.accion} className="md:p-2 p-3 text-base md:text-sm" />
+            </div>
+          )}
           {/* Celular: lo que más se vende, a un toque, justo debajo del escáner */}
           <div className="md:hidden">
             <VentaRapida
@@ -157,7 +193,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
               onEditar={() => {}}
             />
           </div>
-          <Carrito items={carrito.items} onCambiarCantidad={carrito.cambiarCantidad} onQuitar={carrito.quitar} />
+          <Carrito items={carrito.items} onCambiarCantidad={cambiarCantidad} onQuitar={quitarConDeshacer} />
         </section>
 
         {/* ----- Columna derecha ----- */}

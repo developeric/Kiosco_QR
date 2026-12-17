@@ -30,6 +30,14 @@ export function useCarrito() {
 
   const quitar = (productoId: number) => setItems((anterior) => anterior.filter((i) => i.productoId !== productoId))
 
+  // Vuelve a poner un producto que se sacó (para "Deshacer"); si ya estaba de nuevo, suma la cantidad.
+  const restaurar = (item: ItemCarrito) =>
+    setItems((anterior) =>
+      anterior.some((i) => i.productoId === item.productoId)
+        ? anterior.map((i) => (i.productoId === item.productoId ? { ...i, cantidad: i.cantidad + item.cantidad } : i))
+        : [...anterior, item],
+    )
+
   const vaciar = () => setItems([])
 
   // Si cambia el precio de un producto que ya está en el carrito, lo actualizamos.
@@ -39,5 +47,5 @@ export function useCarrito() {
   // Valor calculado: se recalcula en cada render a partir de "items".
   const total = items.reduce((suma, i) => suma + i.precioVenta * i.cantidad, 0)
 
-  return { items, total, agregar, cambiarCantidad, quitar, vaciar, actualizarPrecio }
+  return { items, total, agregar, cambiarCantidad, quitar, restaurar, vaciar, actualizarPrecio }
 }

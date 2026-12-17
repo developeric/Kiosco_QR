@@ -9,12 +9,24 @@ const ESTILOS: Record<TipoMensaje, string> = {
   error: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
 }
 
-export default function Mensaje({ tipo, texto, className = '' }: { tipo: TipoMensaje; texto: string; className?: string }) {
+interface Props {
+  tipo: TipoMensaje
+  texto: string
+  className?: string
+  accion?: { texto: string; onClick: () => void } // ej.: "Deshacer"
+}
+
+export default function Mensaje({ tipo, texto, className = '', accion }: Props) {
   return (
-    <p className={`flex items-center gap-2 rounded p-2 text-sm font-medium ${ESTILOS[tipo]} ${className}`}>
+    <p role={tipo === 'error' ? 'alert' : 'status'} className={`flex items-center gap-2 rounded p-2 text-sm font-medium ${ESTILOS[tipo]} ${className}`}>
       {/* "shrink-0" evita que el ícono se achique si el texto es largo */}
       {tipo === 'ok' ? <LuCircleCheck className="shrink-0" /> : <LuCircleAlert className="shrink-0" />}
-      {texto}
+      <span className="min-w-0 flex-1">{texto}</span>
+      {accion && (
+        <button type="button" onClick={accion.onClick} className="-my-1 -mr-1 h-11 shrink-0 rounded px-3 font-bold underline">
+          {accion.texto}
+        </button>
+      )}
     </p>
   )
 }

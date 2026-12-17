@@ -12,7 +12,7 @@ interface Props {
 export default function Modal({ titulo, icono, children, ancho = 'normal' }: Props) {
   return (
     // "fixed inset-0" la pone encima de todo, ocupando toda la pantalla, con fondo semitransparente.
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4">
+    <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       {/* max-h + overflow-y-auto: si el contenido es más alto que la pantalla, se puede scrollear */}
       <div
         className={`max-h-[90dvh] w-full overflow-y-auto rounded-xl bg-superficie p-6 shadow-lg ${ancho === 'grande' ? 'max-w-lg' : 'max-w-sm'}`}
