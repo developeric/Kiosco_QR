@@ -105,3 +105,95 @@ body {
     display: none;
   }
 }
+
+/* ---------- Animación de cobro (AnimacionCobro.tsx): 1 segundo, no bloquea nada ---------- */
+.animacion-cobro {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+  animation: cobro-desvanecer 1.1s ease-out forwards;
+}
+@keyframes cobro-desvanecer {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.billete-cobro {
+  position: absolute;
+  top: -3rem;
+  width: 2.6rem;
+  height: 1.3rem;
+  border-radius: 0.2rem;
+  background: linear-gradient(135deg, oklch(0.78 0.16 150), oklch(0.62 0.17 150));
+  box-shadow: 0 2px 6px oklch(0.3 0.08 150 / 0.35);
+  display: grid;
+  place-items: center;
+  animation: billete-cae 0.85s cubic-bezier(0.4, 0.1, 0.9, 0.6) both;
+}
+.billete-cobro > span {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: oklch(0.92 0.08 150 / 0.7);
+}
+@keyframes billete-cae {
+  0% { transform: translateY(0) rotate(var(--giro)); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translateY(calc(100dvh + 4rem)) rotate(calc(var(--giro) * -1.6)); opacity: 1; }
+}
+.celular-cobro {
+  position: absolute;
+  top: 42%;
+  width: 0;
+  height: 0;
+}
+.icono-cobro {
+  position: absolute;
+  left: -2rem;
+  top: -2rem;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 1.2rem;
+  background: oklch(0.55 0.22 262);
+  color: white;
+  font-size: 2.2rem;
+  box-shadow: 0 6px 20px oklch(0.4 0.15 262 / 0.45);
+  animation: cobro-aparece 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.onda-cobro {
+  position: absolute;
+  left: -2rem;
+  top: -2rem;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  border: 3px solid oklch(0.62 0.2 262);
+  animation: onda-sale 0.62s ease-out both;
+}
+@keyframes onda-sale {
+  0% { transform: scale(0.6); opacity: 0.85; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+.tilde-cobro {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: -2.25rem 0 0 -2.25rem;
+  border-radius: 50%;
+  background: oklch(0.6 0.17 150);
+  color: white;
+  font-size: 2.6rem;
+  box-shadow: 0 6px 20px oklch(0.4 0.1 150 / 0.45);
+  animation: cobro-aparece 0.35s 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+@keyframes cobro-aparece {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}

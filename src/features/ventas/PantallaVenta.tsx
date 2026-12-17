@@ -20,6 +20,7 @@ import PanelCobro from './PanelCobro'
 import UltimasVentas from './UltimasVentas'
 import VentaRapida from './VentaRapida'
 import { useCarrito } from './useCarrito'
+import AnimacionCobro, { type TipoCobro } from './AnimacionCobro'
 
 interface Props {
   usuario: Usuario
@@ -39,6 +40,7 @@ type Ventana =
 
 export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiados, onInventario, onPanel }: Props) {
   const carrito = useCarrito()
+  const [animacion, setAnimacion] = useState<{ tipo: TipoCobro; n: number } | null>(null)
   const esDueno = usuario.rol === 'dueno'
   const [productos, setProductos] = useState<Producto[]>([])
   const [ventas, setVentas] = useState<Venta[] | null>(null) // null = todavía no cargó (distinto de "sin ventas")
@@ -122,6 +124,8 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
       const venta = await ventasApi.crear(itemsVendidos, pago, turnoId)
       carrito.vaciar()
       setUltimoVuelto(venta.vuelto)
+      // Fiado no lleva animación: todavía no entró plata
+      if (venta.medioPago === 'efectivo' || venta.medioPago === 'transferencia' || venta.medioPago === 'mixto') setAnimacion({ tipo: venta.medioPago, n: Date.now() })
       const texto =
         venta.medioPago === 'fiado'
           ? `Fiado anotado: ${formatearPesos(venta.fiado)}`
@@ -272,6 +276,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
       {ventana?.tipo === 'cerrarTurno' && (
         <CerrarTurnoModal resumen={resumen} onCancelar={() => setVentana(null)} onTerminar={onTurnoCerrado} />
       )}
+      {animacion && <AnimacionCobro key={animacion.n} tipo={animacion.tipo} onFin={() => setAnimacion(null)} />}
     </div>
   )
 }
