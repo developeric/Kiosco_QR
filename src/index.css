@@ -16,8 +16,8 @@
   --superficie-hover: #e2e8f0; /* al pasar el mouse sobre lo anterior */
   --borde: #e2e8f0;
   --texto: #1e293b;
-  --texto-suave: #64748b; /* textos secundarios */
-  --texto-tenue: #94a3b8; /* placeholders, ayudas */
+  --texto-suave: #475569; /* textos secundarios (7,6:1 sobre blanco) */
+  --texto-tenue: #5b6a80; /* placeholders, ayudas (5:1 como mínimo sobre blanco y sobre gris claro) */
 }
 
 .dark {
@@ -28,7 +28,7 @@
   --borde: #334155;
   --texto: #f1f5f9;
   --texto-suave: #94a3b8;
-  --texto-tenue: #64748b;
+  --texto-tenue: #8492a6; /* 5,6:1 sobre la superficie oscura */
   color-scheme: dark; /* barras de scroll y controles nativos en oscuro */
 }
 
