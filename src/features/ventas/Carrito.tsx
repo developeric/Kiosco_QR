@@ -7,11 +7,13 @@ interface Props {
   items: ItemCarrito[]
   onCambiarCantidad: (productoId: number, diferencia: number) => void
   onQuitar: (productoId: number) => void
+  resaltado?: { id: number; n: number } | null // el último producto agregado (n cambia en cada toque, para repetir el destello)
 }
 
 const BOTON_CANTIDAD = 'inline-flex h-8 w-8 items-center justify-center rounded bg-superficie-alt hover:bg-superficie-hover'
 
-export default function Carrito({ items, onCambiarCantidad, onQuitar }: Props) {
+export default function Carrito({ items, onCambiarCantidad, onQuitar, resaltado }: Props) {
+  const claseFila = (id: number) => (resaltado?.id === id ? 'destello' : '')
   if (items.length === 0) {
     return (
       <div className="mt-8 flex flex-col items-center gap-2 text-texto-tenue">
@@ -26,7 +28,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar }: Props) {
       {/* Celular: una tarjeta por producto (la tabla no entra en una pantalla angosta) */}
       <ul className="mt-4 divide-y divide-borde sm:hidden">
         {items.map((item) => (
-          <li key={item.productoId} className="py-3">
+          <li key={`${item.productoId}-${resaltado?.id === item.productoId ? resaltado.n : 0}`} className={`py-3 ${claseFila(item.productoId)}`}>
             <div className="flex items-start justify-between gap-2">
               <p className="min-w-0 font-medium">{item.nombre}</p>
               <button
@@ -74,7 +76,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar }: Props) {
         </thead>
         <tbody>
           {items.map((item) => (
-            <tr key={item.productoId} className="border-b border-borde">
+            <tr key={`${item.productoId}-${resaltado?.id === item.productoId ? resaltado.n : 0}`} className={`border-b border-borde ${claseFila(item.productoId)}`}>
               <td className="py-2">{item.nombre}</td>
               <td className="text-center">
                 <button onClick={() => onCambiarCantidad(item.productoId, -1)} title="Quitar uno" className={BOTON_CANTIDAD}>

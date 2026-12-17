@@ -14,7 +14,8 @@ interface Props {
 // Un color de fondo distinto para cada botón, así se diferencian de un vistazo.
 // El texto es negro en modo claro; en modo oscuro va claro, porque negro sobre fondo oscuro no se lee.
 // Tailwind necesita ver las clases escritas completas, por eso van en una lista y no armadas con variables.
-// Si hay más productos que colores, se vuelve a empezar (por eso el "%").
+// El color sale del id del producto (no de su posición): un producto siempre tiene el mismo color,
+// aunque cambie el orden o se agreguen otros. Así el ojo y la mano lo aprenden. Si hay más ids que colores, se repiten (por eso el "%").
 const COLORES = [
   'bg-amber-100 text-black hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-900/60',
   'bg-pink-100 text-black hover:bg-pink-200 dark:bg-pink-900/40 dark:text-pink-200 dark:hover:bg-pink-900/60',
@@ -35,11 +36,11 @@ export default function VentaRapida({ productos, puedeEditar, onAgregar, onEdita
         </h2>
         {/* Se desliza hacia los costados; los botones mantienen el mismo alto que el resto de los toques (48 px) */}
         <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1">
-          {productos.map((p, i) => (
+          {productos.map((p) => (
             <button
               key={p.id}
               onClick={() => onAgregar(p)}
-              className={`flex h-14 min-w-28 shrink-0 snap-start flex-col items-center justify-center rounded-lg px-3 text-sm transition-colors ${COLORES[i % COLORES.length]}`}
+              className={`flex h-14 min-w-28 active:scale-95 shrink-0 snap-start flex-col items-center justify-center rounded-lg px-3 text-sm transition-colors ${COLORES[p.id % COLORES.length]}`}
             >
               <span className="line-clamp-1 text-center leading-tight">{p.nombre}</span>
               <span className="font-bold">{formatearPesos(p.precioVenta)}</span>
@@ -57,13 +58,13 @@ export default function VentaRapida({ productos, puedeEditar, onAgregar, onEdita
       </h2>
       {/* grid-cols-2 + h-20 fijo: todos los botones miden exactamente lo mismo */}
       <div className="grid grid-cols-2 gap-2">
-        {productos.map((p, i) => (
+        {productos.map((p) => (
           // "relative" permite ubicar el lápiz con "absolute" respecto a esta caja.
           // No se puede meter un <button> dentro de otro, por eso los dos van dentro de un <div>.
           <div key={p.id} className="relative">
             <button
               onClick={() => onAgregar(p)}
-              className={`flex h-20 w-full flex-col items-center justify-center rounded-lg px-7 text-sm transition-colors ${COLORES[i % COLORES.length]}`}
+              className={`flex h-20 w-full flex-col items-center justify-center rounded-lg px-7 text-sm transition-colors ${COLORES[p.id % COLORES.length]}`}
             >
               {/* line-clamp-2: si el nombre es largo, lo corta en 2 renglones con "..." */}
               <span className="line-clamp-2 text-center leading-tight">{p.nombre}</span>

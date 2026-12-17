@@ -43,6 +43,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
   const [ventas, setVentas] = useState<Venta[]>([])
   const [resumen, setResumen] = useState<Resumen | null>(null)
   const [mensaje, setMensaje] = useState<{ texto: string; tipo: TipoMensaje; accion?: { texto: string; onClick: () => void } } | null>(null)
+  const [resaltado, setResaltado] = useState<{ id: number; n: number } | null>(null)
   const temporizador = useRef<number | undefined>(undefined)
   const [cobrando, setCobrando] = useState(false)
   const [ultimoVuelto, setUltimoVuelto] = useState<number | null>(null)
@@ -99,6 +100,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
 
   const agregar = (producto: Producto) => {
     carrito.agregar(producto)
+    setResaltado((r) => ({ id: producto.id, n: (r?.n ?? 0) + 1 }))
     setUltimoVuelto(null) // empezó otra venta: el vuelto anterior ya no importa
     if (producto.stock <= 0) mostrarMensaje(`Ojo: "${producto.nombre}" figura sin stock`, 'error')
   }
@@ -193,7 +195,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
               onEditar={() => {}}
             />
           </div>
-          <Carrito items={carrito.items} onCambiarCantidad={cambiarCantidad} onQuitar={quitarConDeshacer} />
+          <Carrito items={carrito.items} onCambiarCantidad={cambiarCantidad} onQuitar={quitarConDeshacer} resaltado={resaltado} />
         </section>
 
         {/* ----- Columna derecha ----- */}

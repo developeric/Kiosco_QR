@@ -60,6 +60,25 @@
   }
 }
 
+/* Destello breve de la fila que se acaba de agregar al carrito: confirma "entró" sin sacar la vista del lugar.
+   Con "reducir movimiento" activado en el sistema, no se anima. */
+@keyframes destello {
+  from {
+    background-color: rgb(250 204 21 / 0.45);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.destello {
+  animation: destello 0.7s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .destello {
+    animation: none;
+  }
+}
+
 body {
   @apply bg-fondo text-texto;
   /* transición suave al cambiar de tema */
