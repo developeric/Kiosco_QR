@@ -12,10 +12,11 @@ function montoOpcional(valor: unknown, nombre: string, vacio: number | null = 0)
   return monto
 }
 
-// body: { items: [{ productoId, cantidad }], pago: { efectivo?, transferencia?, clienteId?, pagaCon? } }
-export async function crear(req: Request, res: Response) {
-  const { items } = req.body
-  const pago = req.body.pago ?? {}
+// Revisa y ordena lo que manda el navegador: { items: [{ productoId, cantidad, precioVenta? }], pago: {...} }.
+// Lo usan la venta normal y la sincronización de ventas hechas sin conexión.
+export function leerPedidoVenta(body: any, conPrecios = false) {
+  const { items } = body
+  const pago = body.pago ?? {}
 
   if (!Array.isArray(items) || items.length === 0) throw new ErrorHttp(400, 'La venta no tiene productos')
   for (const item of items) {
@@ -24,17 +25,32 @@ export async function crear(req: Request, res: Response) {
     if (!Number.isInteger(item.cantidad) || item.cantidad <= 0 || item.cantidad > 100_000) {
       throw new ErrorHttp(400, `Cantidad inválida (producto ${item.productoId})`)
     }
+    if (conPrecios) {
+      const precio = leerMonto(item.precioVenta)
+      if (precio === null) throw new ErrorHttp(400, `Precio inválido (producto ${item.productoId})`)
+    }
   }
   const clienteId = pago.clienteId == null ? null : leerId(pago.clienteId)
   if (pago.clienteId != null && clienteId === null) throw new ErrorHttp(400, 'Cliente inválido')
 
-  const resultado = await ventasService.crearVenta(req.usuario!.id, items, {
-    efectivo: montoOpcional(pago.efectivo, 'efectivo')!,
-    transferencia: montoOpcional(pago.transferencia, 'transferencia')!,
-    clienteId,
-    pagaCon: montoOpcional(pago.pagaCon, 'paga con', null),
-  })
-  res.status(201).json(resultado)
+  return {
+    items: items.map((i: any) => ({ productoId: i.productoId, cantidad: i.cantidad, ...(conPrecios ? { precioVenta: leerMonto(i.precioVenta)! } : {}) })),
+    pago: {
+      efectivo: montoOpcional(pago.efectivo, 'efectivo')!,
+      transferencia: montoOpcional(pago.transferencia, 'transferencia')!,
+      clienteId,
+      pagaCon: montoOpcional(pago.pagaCon, 'paga con', null),
+    },
+  }
+}
+
+// El identificador que pone el dispositivo (opcional): evita guardar dos veces la misma venta
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export async function crear(req: Request, res: Response) {
+  const { items, pago } = leerPedidoVenta(req.body)
+  const uuid = typeof req.body.uuid === 'string' && UUID.test(req.body.uuid) ? req.body.uuid : undefined
+  res.status(201).json(await ventasService.crearVenta(req.usuario!.id, items, pago, { uuid }))
 }
 
 // GET /api/ventas?limite=20 (req.query lee lo que va después del "?")

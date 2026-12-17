@@ -1,4 +1,5 @@
 import { conTransaccion, pool } from '../config/db.js'
+import { asegurarEsquema } from '../config/esquema.js'
 import { ErrorHttp } from '../utils/ErrorHttp.js'
 import { MONTO_MAXIMO, redondear } from '../utils/dinero.js'
 import { registrarAuditoria } from './auditoria.service.js'
@@ -7,7 +8,23 @@ import { turnoDelUsuario } from './turnos.service.js'
 export interface ItemPedido {
   productoId: number
   cantidad: number
+  precioVenta?: number // solo se usa en ventas hechas sin conexión (ver OpcionesVenta)
 }
+
+// Datos extra de una venta:
+//   - uuid: identificador único que pone el dispositivo. Si llega dos veces, la segunda devuelve la venta ya guardada.
+//   - offline: la venta se hizo SIN conexión y se sube después. Entonces se respeta lo que se vivió en el mostrador:
+//     el precio que vio el cliente, la hora real, y se acepta aunque el producto ya no esté activo o el turno se haya cerrado.
+//   - fecha / turnoIdSugerido: cuándo ocurrió y en qué turno estaba (solo con offline).
+export interface OpcionesVenta {
+  uuid?: string
+  offline?: boolean
+  fecha?: Date | null
+  turnoIdSugerido?: number | null
+}
+
+const CINCO_MINUTOS = 5 * 60_000
+const TREINTA_DIAS = 30 * 24 * 3600_000
 
 // Cómo se paga. Se mandan los montos y el servidor revisa que cierren con el total:
 //   - Efectivo:       { efectivo: total }
@@ -24,12 +41,60 @@ export interface Pago {
 
 // Crea una venta. Los PRECIOS los busca el servidor en la base (nunca se confía en el navegador).
 // Todo en una transacción: venta, ítems, stock y movimientos se guardan juntos o nada.
-export function crearVenta(usuarioId: number, items: ItemPedido[], pago: Pago) {
-  return conTransaccion(async (db) => {
-    const turnoId = await turnoDelUsuario(db, usuarioId)
+export async function crearVenta(usuarioId: number, items: ItemPedido[], pago: Pago, opciones: OpcionesVenta = {}) {
+  await asegurarEsquema()
+  try {
+    return await guardarVenta(usuarioId, items, pago, opciones)
+  } catch (error: any) {
+    // Dos pedidos iguales a la vez: ganó uno, el otro devuelve la venta que ya quedó guardada (no se duplica)
+    if (error.code === '23505' && opciones.uuid) {
+      const existente = await ventaPorUuid(opciones.uuid)
+      if (existente) return existente
+    }
+    throw error
+  }
+}
 
+async function ventaPorUuid(uuid: string) {
+  const { rows } = await pool.query(
+    `SELECT id, fecha, total, medio_pago AS "medioPago", monto_fiado AS fiado, monto_efectivo, paga_con
+     FROM ventas WHERE uuid_cliente = $1`,
+    [uuid],
+  )
+  const v = rows[0]
+  if (!v) return null
+  return {
+    id: v.id,
+    fecha: v.fecha,
+    total: v.total,
+    medioPago: v.medioPago,
+    fiado: v.fiado,
+    vuelto: v.paga_con !== null ? redondear(v.paga_con - v.monto_efectivo) : null,
+    yaExistia: true,
+  }
+}
+
+function guardarVenta(usuarioId: number, items: ItemPedido[], pago: Pago, opciones: OpcionesVenta) {
+  return conTransaccion(async (db) => {
+    if (opciones.uuid) {
+      const existente = await ventaPorUuid(opciones.uuid)
+      if (existente) return existente
+    }
+
+    // Una venta hecha sin conexión puede subirse cuando el turno ya se cerró: en ese caso va al turno en que se hizo.
+    let turnoId: number
+    try {
+      turnoId = await turnoDelUsuario(db, usuarioId)
+    } catch (error) {
+      if (!opciones.offline || !opciones.turnoIdSugerido) throw error
+      const sugerido = await db.query('SELECT id FROM turnos WHERE id = $1 AND usuario_id = $2', [opciones.turnoIdSugerido, usuarioId])
+      if (!sugerido.rows[0]) throw error
+      turnoId = sugerido.rows[0].id
+    }
+
+    // Sin conexión no se descarta un producto dado de baja después: la venta ya ocurrió.
     const productos = await db.query(
-      'SELECT id, nombre, precio_compra, precio_venta FROM productos WHERE id = ANY($1) AND activo',
+      `SELECT id, nombre, precio_compra, precio_venta FROM productos WHERE id = ANY($1) ${opciones.offline ? '' : 'AND activo'}`,
       [items.map((i) => i.productoId)],
     )
     const porId = new Map(productos.rows.map((p) => [p.id, p]))
@@ -38,6 +103,8 @@ export function crearVenta(usuarioId: number, items: ItemPedido[], pago: Pago) {
     for (const item of items) {
       const producto = porId.get(item.productoId)
       if (!producto) throw new ErrorHttp(400, `Producto inválido (id ${item.productoId})`)
+      // Con conexión manda el precio de la base. Sin conexión, el que vio y pagó el cliente.
+      if (opciones.offline && item.precioVenta !== undefined) producto.precio_venta = item.precioVenta
       total += producto.precio_venta * item.cantidad
     }
     total = redondear(total)
@@ -47,7 +114,7 @@ export function crearVenta(usuarioId: number, items: ItemPedido[], pago: Pago) {
     const pagado = redondear(pago.efectivo + pago.transferencia)
     let fiado = 0
     if (pago.clienteId) {
-      const cliente = await db.query('SELECT id FROM clientes WHERE id = $1 AND activo', [pago.clienteId])
+      const cliente = await db.query(`SELECT id FROM clientes WHERE id = $1 ${opciones.offline ? '' : 'AND activo'}`, [pago.clienteId])
       if (!cliente.rows[0]) throw new ErrorHttp(400, 'El cliente no existe')
       fiado = redondear(total - pagado)
       if (fiado <= 0) throw new ErrorHttp(400, 'Para anotar como fiado tiene que quedar algo a deber')
@@ -62,12 +129,24 @@ export function crearVenta(usuarioId: number, items: ItemPedido[], pago: Pago) {
     const medioPago =
       fiado > 0 ? 'fiado' : pago.efectivo > 0 && pago.transferencia > 0 ? 'mixto' : pago.transferencia > 0 ? 'transferencia' : 'efectivo'
 
+    // La hora real de la venta (sin conexión), siempre que sea creíble: no del futuro ni de hace más de 30 días.
+    const ahora = Date.now()
+    const fechaReal =
+      opciones.offline && opciones.fecha && opciones.fecha.getTime() <= ahora + CINCO_MINUTOS && opciones.fecha.getTime() >= ahora - TREINTA_DIAS
+        ? opciones.fecha
+        : null
+
     const venta = await db.query(
-      `INSERT INTO ventas (turno_id, usuario_id, total, medio_pago, monto_efectivo, monto_transferencia, monto_fiado, cliente_id, paga_con)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, fecha`,
-      [turnoId, usuarioId, total, medioPago, pago.efectivo, pago.transferencia, fiado, pago.clienteId, pago.pagaCon],
+      `INSERT INTO ventas (turno_id, usuario_id, total, medio_pago, monto_efectivo, monto_transferencia, monto_fiado, cliente_id, paga_con,
+                           uuid_cliente, cargada_offline, fecha)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, COALESCE($12::timestamptz, now())) RETURNING id, fecha`,
+      [turnoId, usuarioId, total, medioPago, pago.efectivo, pago.transferencia, fiado, pago.clienteId, pago.pagaCon,
+       opciones.uuid ?? null, opciones.offline === true, fechaReal],
     )
     const ventaId = venta.rows[0].id
+    if (opciones.offline) {
+      await registrarAuditoria({ usuarioId, accion: 'venta_cargada_offline', entidad: 'ventas', entidadId: ventaId, detalle: { total, fecha: venta.rows[0].fecha } }, db)
+    }
 
     for (const item of items) {
       const p = porId.get(item.productoId)

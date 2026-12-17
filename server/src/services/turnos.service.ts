@@ -2,6 +2,7 @@
 // El que llega cuenta la caja, cierra el turno anterior y abre el suyo.
 import type { PoolClient } from 'pg'
 import { pool, type Consultable } from '../config/db.js'
+import { asegurarEsquema } from '../config/esquema.js'
 import { ErrorHttp } from '../utils/ErrorHttp.js'
 import { redondear } from '../utils/dinero.js'
 import { registrarAuditoria } from './auditoria.service.js'
@@ -15,6 +16,15 @@ export async function turnoAbierto(db: Consultable = pool) {
      WHERE t.fin IS NULL`,
   )
   return rows[0] ?? null
+}
+
+async function turnoPorId(id: number) {
+  const { rows } = await pool.query(
+    `SELECT t.id, t.inicio, t.efectivo_inicial AS "efectivoInicial", t.usuario_id AS "usuarioId", u.nombre AS "usuarioNombre"
+     FROM turnos t JOIN usuarios u ON u.id = t.usuario_id WHERE t.id = $1`,
+    [id],
+  )
+  return rows[0]
 }
 
 // Para vender o cobrar un fiado: tiene que haber turno abierto Y tiene que ser del usuario.
@@ -109,13 +119,36 @@ export async function resumenTurno(esDueno: boolean) {
   }
 }
 
-export async function abrirTurno(usuarioId: number, efectivoInicial: number) {
+// uuid / inicio / offline: lo manda un dispositivo que abrió el turno sin conexión (ver ventas.service.ts: OpcionesVenta).
+export async function abrirTurno(
+  usuarioId: number,
+  efectivoInicial: number,
+  opciones: { uuid?: string; inicio?: Date | null; offline?: boolean } = {},
+) {
+  await asegurarEsquema()
   try {
+    if (opciones.uuid) {
+      // Si este mismo pedido ya se guardó (reintento), no se abre otro turno
+      const previo = await pool.query('SELECT id FROM turnos WHERE uuid_cliente = $1', [opciones.uuid])
+      if (previo.rows[0]) return turnoPorId(previo.rows[0].id)
+    }
+    const ahora = Date.now()
+    const inicio =
+      opciones.offline && opciones.inicio && opciones.inicio.getTime() <= ahora + 5 * 60_000 && opciones.inicio.getTime() >= ahora - 30 * 24 * 3600_000
+        ? opciones.inicio
+        : null
     const { rows } = await pool.query(
-      `INSERT INTO turnos (usuario_id, efectivo_inicial) VALUES ($1, $2) RETURNING id`,
-      [usuarioId, efectivoInicial],
+      `INSERT INTO turnos (usuario_id, efectivo_inicial, uuid_cliente, cargada_offline, inicio)
+       VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now())) RETURNING id`,
+      [usuarioId, efectivoInicial, opciones.uuid ?? null, opciones.offline === true, inicio],
     )
-    await registrarAuditoria({ usuarioId, accion: 'turno_abierto', entidad: 'turnos', entidadId: rows[0].id, detalle: { efectivoInicial } })
+    await registrarAuditoria({
+      usuarioId,
+      accion: opciones.offline ? 'turno_abierto_offline' : 'turno_abierto',
+      entidad: 'turnos',
+      entidadId: rows[0].id,
+      detalle: { efectivoInicial },
+    })
     return turnoAbierto()
   } catch (error: any) {
     // 23505 = el índice uq_un_turno_abierto no deja abrir un segundo turno

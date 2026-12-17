@@ -10,6 +10,7 @@ import { turnosRoutes } from './turnos.routes.js'
 import { ventasRoutes } from './ventas.routes.js'
 import { reportesRoutes } from './reportes.routes.js'
 import { configRoutes } from './config.routes.js'
+import { sincronizacionRoutes } from './sincronizacion.routes.js'
 
 export const rutas = Router()
 
@@ -23,3 +24,4 @@ rutas.use('/turnos', turnosRoutes)
 rutas.use('/ventas', ventasRoutes)
 rutas.use('/reportes', reportesRoutes)
 rutas.use('/config', configRoutes)
+rutas.use('/sincronizar', sincronizacionRoutes)

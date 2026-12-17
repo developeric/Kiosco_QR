@@ -113,6 +113,8 @@ CREATE TABLE turnos (
   efectivo_contado   NUMERIC(12,2),                     -- lo que se contó al cerrar (arqueo)
   cerrado_por        INTEGER REFERENCES usuarios(id),   -- puede cerrarlo otro (el que lo releva)
   observaciones      TEXT,
+  uuid_cliente       UUID,                              -- ver ventas.uuid_cliente
+  cargada_offline    BOOLEAN NOT NULL DEFAULT FALSE,
   actualizado_en     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 -- Truco: un índice único sobre una expresión que siempre vale lo mismo ("fin IS NULL" = true)
@@ -144,6 +146,9 @@ CREATE TABLE ventas (
   -- Turno que estaba abierto cuando se anuló. Si es OTRO turno (ej.: hoy se devuelve una venta
   -- de ayer), la plata devuelta sale de la caja de ese turno y se descuenta en su arqueo.
   anulada_turno_id     INTEGER REFERENCES turnos(id),
+  -- Identificador que pone el dispositivo antes de enviar la venta: evita guardarla dos veces si el pedido se repite.
+  uuid_cliente         UUID,
+  cargada_offline      BOOLEAN NOT NULL DEFAULT FALSE,        -- se hizo sin conexión y se subió después
   actualizado_en       TIMESTAMPTZ NOT NULL DEFAULT now(),
   -- Las tres partes tienen que sumar exactamente el total
   CONSTRAINT ck_partes_suman_total CHECK (monto_efectivo + monto_transferencia + monto_fiado = total),
@@ -336,3 +341,7 @@ CREATE TABLE IF NOT EXISTS configuracion (
   actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 INSERT INTO configuracion (id) VALUES (1) ON CONFLICT DO NOTHING;
+
+-- Un mismo identificador no puede repetirse (así un pedido repetido no duplica ventas ni turnos)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ventas_uuid_cliente ON ventas (uuid_cliente) WHERE uuid_cliente IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_turnos_uuid_cliente ON turnos (uuid_cliente) WHERE uuid_cliente IS NOT NULL;
