@@ -39,7 +39,7 @@ Se va a **ofrecer a otros kioscos** (confirmado: es un producto, no solo para un
 ## Brand Commitments
 - Nombre de producto **sin definir**: hoy la app se muestra como "Kiosco" y "Mi kiosco" (provisorio).
 - Voz: cercana y directa, voseo rioplatense, frases cortas. Se infiere del texto actual de la app, sin guía de marca escrita.
-- No hay logo ni identidad visual definida más allá del ícono de tienda de la interfaz.
+- Marca visual (17/12/2026): un local con toldo a rayas blanco y ámbar sobre azul `#1d4ed8` (`src/components/Logo.tsx`, `public/favicon.svg`, íconos de la app instalada). El **nombre** sigue provisorio ("Kiosco"): al elegir uno definitivo hay que cambiar textos, `manifest.webmanifest` y `index.html`.
 
 ## Evidence on Hand
 - Datos de ejemplo en `db/seed.sql` y datos de prueba reales en la base de Supabase (productos, un dueño, turnos).

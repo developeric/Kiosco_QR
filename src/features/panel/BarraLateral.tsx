@@ -1,7 +1,8 @@
 // Menú lateral para pantallas grandes (PC y tablet horizontal). En el celular se usa BarraInferior.
-import { LuLogOut, LuRefreshCw, LuStore } from 'react-icons/lu'
+import { LuLogOut, LuRefreshCw } from 'react-icons/lu'
 import { NavLink } from 'react-router-dom'
 import BotonTema from '../../components/BotonTema'
+import Logo from '../../components/Logo'
 import { ACCESOS } from './accesos'
 import { PESTANAS } from './BarraInferior'
 
@@ -21,7 +22,7 @@ export default function BarraLateral({ nombre, onActualizar, onSalir }: Props) {
     // hidden lg:flex: solo aparece desde 1024px de ancho
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-borde bg-superficie lg:flex">
       <div className="flex items-center gap-2 px-5 py-5 text-xl font-bold">
-        <LuStore className="text-blue-600" /> Mi kiosco
+        <Logo className="size-8" /> Mi kiosco
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3">

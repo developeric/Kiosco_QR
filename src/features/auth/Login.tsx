@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 // react-icons trae miles de íconos como componentes de React.
 // "lu" es el set Lucide: se importa solo lo que se usa, así la app no pesa de más.
-import { LuArrowLeft, LuCrown, LuDelete, LuLogIn, LuStore, LuUserRound } from 'react-icons/lu'
+import { LuArrowLeft, LuCrown, LuDelete, LuLogIn, LuUserRound } from 'react-icons/lu'
+import Logo from '../../components/Logo'
 // "* as authApi" junta todas las funciones del archivo en un objeto: authApi.login(), authApi.listarUsuarios()
 import * as authApi from '../../api/auth.api'
 import { ErrorApi } from '../../api/cliente'
@@ -81,8 +82,8 @@ export default function Login({ onLogin }: Props) {
       <div className="relative w-full max-w-sm rounded-xl bg-superficie p-6 shadow">
         <BotonTema className="absolute top-3 right-3" />
 
-        <h1 className="mb-4 flex items-center justify-center gap-2 text-2xl font-bold">
-          <LuStore className="text-blue-600" /> Kiosco
+        <h1 className="mb-4 flex items-center justify-center gap-3 text-2xl font-bold">
+          <Logo className="size-11" /> Kiosco
         </h1>
 
         {bloqueo > 0 ? (

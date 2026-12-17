@@ -1,7 +1,8 @@
 // Primera vez que se abre la app: se crea la cuenta del dueño. Esto aparece UNA sola vez:
 // después el servidor no deja crear otro dueño.
 import { useState } from 'react'
-import { LuCrown, LuStore } from 'react-icons/lu'
+import { LuCrown } from 'react-icons/lu'
+import Logo from '../../components/Logo'
 import * as authApi from '../../api/auth.api'
 import { guardarSesion } from '../../api/sesion'
 import BotonTema from '../../components/BotonTema'
@@ -43,8 +44,8 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
     <div className="flex min-h-screen items-center justify-center p-4">
       <form onSubmit={crear} className="relative grid w-full max-w-sm gap-3 rounded-xl bg-superficie p-6 shadow">
         <BotonTema className="absolute top-3 right-3" />
-        <h1 className="flex items-center justify-center gap-2 text-2xl font-bold">
-          <LuStore className="text-blue-600" /> Kiosco
+        <h1 className="flex items-center justify-center gap-3 text-2xl font-bold">
+          <Logo className="size-11" /> Kiosco
         </h1>
         <div className="rounded-lg bg-amber-100 p-3 text-sm text-black dark:bg-amber-900/40 dark:text-amber-100">
           <p className="flex items-center gap-2 font-bold">
