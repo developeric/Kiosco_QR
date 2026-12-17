@@ -53,7 +53,7 @@ export default function ClienteModal({ cliente, onCerrar, onPagoRegistrado }: Pr
   }
 
   return (
-    <Modal titulo={cliente.nombre} icono={<LuNotebookPen className="text-green-600" />} ancho="grande">
+    <Modal titulo={cliente.nombre} icono={<LuNotebookPen className="text-green-600" />} ancho="grande" onCerrar={onCerrar}>
       {cliente.telefono && <p className="-mt-2 mb-2 text-sm text-texto-suave">Tel: {cliente.telefono}</p>}
 
       <div

@@ -56,7 +56,7 @@ export default function StockModal({ producto, onCancelar, onGuardado }: Props) 
   )
 
   return (
-    <Modal titulo={producto.nombre} icono={<LuPackagePlus className="text-blue-600" />}>
+    <Modal titulo={producto.nombre} icono={<LuPackagePlus className="text-blue-600" />} onCerrar={onCancelar}>
       <form onSubmit={guardar} className="grid gap-3">
         <div className="grid grid-cols-2 gap-2">
           {pestana('ingreso', 'Ingreso', <LuPackagePlus />, 'bg-green-600 text-white')}

@@ -294,3 +294,17 @@ body {
   .modal-fondo, .modal-panel, .modal-sacude, .mensaje-entra, .exito-fondo, .exito-texto { animation: none; }
   .exito-circulo, .exito-tilde { animation: none; stroke-dashoffset: 0; }
 }
+
+/* ---------- Menú lateral de la PC: se desliza al ocultarse y al mostrarse (mismo estilo que las ventanas) ---------- */
+@media (min-width: 1024px) {
+  .menu-lateral { transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.2s ease, visibility 0.22s; }
+  .menu-cerrado { transform: translateX(-100%); opacity: 0; visibility: hidden; }
+  .menu-abierto { transform: none; opacity: 1; }
+  .pestana-menu { transition: transform 0.22s 0.08s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.18s 0.08s ease; }
+  .pestana-oculta { transform: translateX(-100%); opacity: 0; pointer-events: none; }
+  /* El contenido de la pantalla acompaña: se corre o se estira mientras el menú se mueve */
+  body.con-sidebar { transition: padding-left 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-lateral, .pestana-menu, body.con-sidebar { transition: none; }
+}

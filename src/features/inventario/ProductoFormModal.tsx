@@ -125,6 +125,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
       icono={esNuevo ? <LuPackagePlus className="text-blue-600" /> : <LuPencil className="text-blue-600" />}
       ancho="grande"
       sacudir={sacudir}
+      onCerrar={guardando || exito ? undefined : onCancelar} // no se cierra a medio guardar
     >
       {exito && <ExitoAnimado texto={exito} />}
       <form onSubmit={guardar} className="grid gap-3">

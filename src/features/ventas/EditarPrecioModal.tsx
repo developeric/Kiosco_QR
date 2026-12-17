@@ -39,7 +39,7 @@ export default function EditarPrecioModal({ producto, onCancelar, onGuardado }: 
   }
 
   return (
-    <Modal titulo={producto.nombre} icono={<LuPencil className="text-blue-600" />}>
+    <Modal titulo={producto.nombre} icono={<LuPencil className="text-blue-600" />} onCerrar={onCancelar}>
       <form onSubmit={guardar}>
         <label className="mb-1 block text-sm text-texto-suave">Precio de venta</label>
         <InputDinero valor={precioVenta} onChange={setPrecioVenta} className="text-xl" />

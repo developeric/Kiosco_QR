@@ -108,7 +108,7 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
 
   // ----- Paso 1: contar la caja -----
   return (
-    <Modal titulo={resumen ? `Cerrar turno de ${resumen.usuarioNombre}` : 'Cerrar turno'} icono={<LuLockKeyhole />}>
+    <Modal titulo={resumen ? `Cerrar turno de ${resumen.usuarioNombre}` : 'Cerrar turno'} icono={<LuLockKeyhole />} onCerrar={onCancelar}>
       <form onSubmit={continuar}>
         {resumen && (
           <div className="mb-4 rounded-lg bg-superficie-alt p-3">

@@ -78,7 +78,7 @@ export function FormCambiarPin({ onListo, onCancelar }: { onListo: () => void; o
 
 export default function CambiarPinModal({ onCerrar }: { onCerrar: () => void }) {
   return (
-    <Modal titulo="Cambiar mi PIN" icono={<LuKeyRound className="text-blue-600" />}>
+    <Modal titulo="Cambiar mi PIN" icono={<LuKeyRound className="text-blue-600" />} onCerrar={onCerrar}>
       <FormCambiarPin onListo={() => {}} onCancelar={onCerrar} />
     </Modal>
   )

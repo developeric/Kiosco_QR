@@ -163,6 +163,7 @@ export default function SeccionEmpleados({ onEntrarComo }: Props) {
         <Modal
           titulo={ventana.tipo === 'crear' ? 'Nuevo empleado' : `Nuevo PIN para ${ventana.empleado.nombre}`}
           icono={ventana.tipo === 'crear' ? <LuUserPlus className="text-blue-600" /> : <LuKeyRound className="text-blue-600" />}
+          onCerrar={cerrar}
         >
           <form onSubmit={ventana.tipo === 'crear' ? crear : resetear} className="grid gap-3">
             {ventana.tipo === 'crear' && (

@@ -2,6 +2,8 @@
 // "children" es lo que se escribe ENTRE <Modal> y </Modal>: React lo pasa como prop.
 //   - Al abrirse: el fondo se aclara y la ventana sube un poco y crece.
 //   - Al cerrarse: como el padre la saca de la pantalla de golpe, se deja una copia que se desvanece (0,16 s).
+//   - onCerrar (opcional): se llama al tocar afuera de la ventana o con Escape. Sin esto, la ventana solo se cierra con sus botones
+//     (se usa en las que tienen un paso importante que no se puede saltear, como el resultado del cierre de turno).
 //   - sacudir: cada vez que sube este número, la ventana se sacude (para avisar de un error).
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 
@@ -11,6 +13,7 @@ interface Props {
   children: ReactNode
   ancho?: 'normal' | 'grande' // "grande" para formularios con muchos campos
   sacudir?: number
+  onCerrar?: () => void
 }
 
 // Mientras hay alguna ventana abierta, la pantalla de atrás no se puede mover. Se cuenta cuántas hay
@@ -55,7 +58,7 @@ function despedir(raiz: HTMLElement) {
   window.setTimeout(() => copia.remove(), 200)
 }
 
-export default function Modal({ titulo, icono, children, ancho = 'normal', sacudir = 0 }: Props) {
+export default function Modal({ titulo, icono, children, ancho = 'normal', sacudir = 0, onCerrar }: Props) {
   const raizRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -70,6 +73,20 @@ export default function Modal({ titulo, icono, children, ancho = 'normal', sacud
     }
   }, [])
 
+  // Escape cierra (solo la ventana de más arriba tiene el foco, pero si hay dos apiladas cierra la última que se abrió)
+  const cerrarRef = useRef(onCerrar)
+  cerrarRef.current = onCerrar
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && cerrarRef.current) cerrarRef.current()
+    }
+    document.addEventListener('keydown', tecla)
+    return () => document.removeEventListener('keydown', tecla)
+  }, [])
+
+  // Solo cuenta si el toque EMPEZÓ y TERMINÓ afuera: seleccionar texto y soltar el mouse afuera no cierra nada
+  const empezoAfuera = useRef(false)
+
   useEffect(() => {
     const panel = panelRef.current
     if (!sacudir || !panel) return
@@ -80,7 +97,11 @@ export default function Modal({ titulo, icono, children, ancho = 'normal', sacud
 
   return (
     // "fixed inset-0" la pone encima de todo, ocupando toda la pantalla, con fondo semitransparente y borroso.
-    <div ref={raizRef} role="dialog" aria-modal="true" aria-label={titulo} className="modal-fondo fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+    <div ref={raizRef} role="dialog" aria-modal="true" aria-label={titulo} onMouseDown={(e) => (empezoAfuera.current = e.target === e.currentTarget)}
+      onClick={(e) => {
+        if (onCerrar && empezoAfuera.current && e.target === e.currentTarget) onCerrar()
+      }}
+      className="modal-fondo fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
       {/* max-h + overflow-y-auto: si el contenido es más alto que la pantalla, se puede scrollear */}
       <div
         ref={panelRef}

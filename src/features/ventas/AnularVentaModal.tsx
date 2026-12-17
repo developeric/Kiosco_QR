@@ -38,7 +38,7 @@ export default function AnularVentaModal({ venta, onCancelar, onAnulada }: Props
   const hora = new Date(venta.fecha).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
   return (
-    <Modal titulo="Anular venta" icono={<LuBan className="text-red-600" />}>
+    <Modal titulo="Anular venta" icono={<LuBan className="text-red-600" />} onCerrar={onCancelar}>
       <form onSubmit={anular} className="grid gap-3">
         <div className="rounded-lg bg-superficie-alt p-3 text-sm">
           <p className="mb-1 text-texto-suave">

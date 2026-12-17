@@ -115,7 +115,7 @@ export default function PantallaFiados({ onVolver }: { onVolver: () => void }) {
       {abierto && <ClienteModal cliente={abierto} onCerrar={() => setAbierto(null)} onPagoRegistrado={cargar} />}
 
       {creando && (
-        <Modal titulo="Nuevo cliente" icono={<LuUserPlus className="text-blue-600" />}>
+        <Modal titulo="Nuevo cliente" icono={<LuUserPlus className="text-blue-600" />} onCerrar={() => setCreando(false)}>
           <form onSubmit={crear} className="grid gap-3">
             <input value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} maxLength={80} placeholder="Nombre" name="kiosco-cliente-nombre" autoComplete="off" className={CAMPO} />
             <input value={nuevoTelefono} onChange={(e) => setNuevoTelefono(e.target.value)} maxLength={30} placeholder="Teléfono (opcional)" name="kiosco-cliente-telefono" autoComplete="off" className={CAMPO} />
