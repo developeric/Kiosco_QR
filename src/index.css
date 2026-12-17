@@ -197,3 +197,45 @@ body {
   0% { transform: scale(0); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
+
+/* Libreta del fiado: los renglones se escriben de a uno y el lápiz los recorre (0,8 s) */
+.libreta-cobro {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 11rem;
+  height: 9rem;
+  margin: -4.5rem 0 0 -5.5rem;
+  animation: cobro-aparece 0.2s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.renglon-libreta {
+  position: absolute;
+  left: 8%;
+  height: 3px;
+  border-radius: 2px;
+  transform-origin: left center;
+  animation: renglon-escribe 0.176s linear both;
+  transform: scaleX(0);
+}
+@keyframes renglon-escribe {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.lapiz-cobro {
+  position: absolute;
+  font-size: 2.1rem;
+  line-height: 1;
+  margin-top: -2rem;
+  filter: drop-shadow(0 2px 3px oklch(0.3 0 0 / 0.35));
+  animation: lapiz-escribe 0.8s linear both;
+}
+@keyframes lapiz-escribe {
+  0% { left: 4%; top: 28%; }
+  22% { left: 80%; top: 28%; }
+  26% { left: 4%; top: 46%; }
+  48% { left: 76%; top: 46%; }
+  52% { left: 4%; top: 64%; }
+  74% { left: 58%; top: 64%; }
+  78% { left: 4%; top: 82%; }
+  100% { left: 50%; top: 82%; }
+}

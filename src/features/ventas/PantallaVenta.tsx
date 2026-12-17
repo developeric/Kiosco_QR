@@ -124,8 +124,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
       const venta = await ventasApi.crear(itemsVendidos, pago, turnoId)
       carrito.vaciar()
       setUltimoVuelto(venta.vuelto)
-      // Fiado no lleva animación: todavía no entró plata
-      if (venta.medioPago === 'efectivo' || venta.medioPago === 'transferencia' || venta.medioPago === 'mixto') setAnimacion({ tipo: venta.medioPago, n: Date.now() })
+      setAnimacion({ tipo: venta.medioPago, n: Date.now() }) // efectivo, transferencia, mixto o fiado (cada uno con la suya)
       const texto =
         venta.medioPago === 'fiado'
           ? `Fiado anotado: ${formatearPesos(venta.fiado)}`
