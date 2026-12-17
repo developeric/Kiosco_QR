@@ -10,6 +10,8 @@
    en vez de colores fijos, y acá se define cómo se ven en modo claro y oscuro.
    --------------------------------------------------------------------- */
 :root {
+  /* Alto de la barra de abajo del celular (ver NavegacionInferior): las barras de cobro y los avisos se apilan encima */
+  --alto-nav: calc(3.5rem + env(safe-area-inset-bottom));
   --fondo: #f1f5f9; /* fondo de la página */
   --superficie: #ffffff; /* tarjetas y ventanas */
   --superficie-alt: #f1f5f9; /* botones secundarios, cajitas internas */
@@ -85,4 +87,11 @@ body {
   transition:
     background-color 0.2s,
     color 0.2s;
+}
+
+/* Con la barra de abajo presente (celular y tablet), el final de la pantalla no queda tapado */
+@media (max-width: 1023px) {
+  body.con-nav-inferior {
+    padding-bottom: var(--alto-nav);
+  }
 }

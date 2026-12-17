@@ -57,7 +57,7 @@ export default function PantallaFiados({ onVolver }: { onVolver: () => void }) {
         </h1>
         <div className="flex items-center gap-2">
           <BotonTema />
-          <button onClick={onVolver} className="flex items-center gap-2 rounded-lg bg-superficie-alt px-3 py-1.5 text-sm hover:bg-superficie-hover">
+          <button onClick={onVolver} className="flex items-center gap-2 rounded-lg bg-superficie-alt px-3 py-1.5 text-sm hover:bg-superficie-hover max-lg:hidden">
             <LuArrowLeft /> Volver
           </button>
         </div>

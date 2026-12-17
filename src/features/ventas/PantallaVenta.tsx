@@ -217,7 +217,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
           {mensaje && (
             <div
               className={`fixed inset-x-3 z-40 shadow-lg md:static md:z-auto md:mt-2 md:shadow-none ${
-                hayBarra ? 'bottom-40' : 'bottom-4'
+                hayBarra ? 'bottom-[calc(var(--alto-nav)+10rem)]' : 'bottom-[calc(var(--alto-nav)+1rem)]'
               }`}
             >
               <Mensaje tipo={mensaje.tipo} texto={mensaje.texto} accion={mensaje.accion} className="md:p-2 p-3 text-base md:text-sm" />

@@ -47,10 +47,10 @@ export default function LayoutPanel({ nombre, onSalir }: { nombre: string; onSal
   // (lateral en la PC, de abajo en el celular).
   if (!pathname.startsWith('/panel')) {
     return (
-      <div className="min-h-screen pb-20 lg:pb-0 lg:pl-60">
+      <div className="min-h-screen lg:pl-60">
         <BarraLateral nombre={nombre} onActualizar={() => setVersion((v) => v + 1)} onSalir={onSalir} />
         <Outlet context={{ rango, version }} />
-        <BarraInferior />
+        {/* La barra de abajo de estas pantallas es NavegacionInferior (se pone en App.tsx) */}
       </div>
     )
   }

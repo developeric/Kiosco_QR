@@ -70,7 +70,7 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
   return (
     // Celular: barra fija pegada al pulgar (position: fixed). Desde md (PC): tarjeta normal en la columna de la derecha.
     <div
-      className={`${hayQueMostrar ? '' : 'hidden md:block'} fixed inset-x-0 bottom-0 z-30 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-borde bg-superficie p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(15,23,42,0.15)] md:static md:z-auto md:max-h-none md:overflow-visible md:rounded-xl md:border-0 md:p-4 md:pb-4 md:shadow`}
+      className={`${hayQueMostrar ? '' : 'hidden md:block'} fixed inset-x-0 bottom-(--alto-nav) z-30 max-h-[75dvh] overflow-y-auto rounded-t-2xl border-t border-borde bg-superficie p-3 shadow-[0_-6px_20px_rgba(15,23,42,0.15)] md:static md:z-auto md:max-h-none md:overflow-visible md:rounded-xl md:border-0 md:p-4 md:pb-4 md:shadow`}
     >
       {/* Vuelto de la última venta: grande, para no equivocarse al dar el cambio */}
       {ultimoVuelto !== null && ultimoVuelto > 0 && total === 0 && (

@@ -4,5 +4,5 @@ import { LuBoxes, LuSettings, LuShoppingCart } from 'react-icons/lu'
 export const ACCESOS = [
   { a: '/caja', texto: 'Vender', icono: <LuShoppingCart /> },
   { a: '/inventario', texto: 'Inventario', icono: <LuBoxes /> },
-  { a: '/administracion', texto: 'Administración', icono: <LuSettings /> },
+  { a: '/administracion', texto: 'Ajustes', icono: <LuSettings /> },
 ]

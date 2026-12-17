@@ -9,11 +9,12 @@
 //                  /inventario, /administracion (solo dueño), /fiados
 import { useEffect, useState } from 'react'
 import { LuLoader } from 'react-icons/lu'
-import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import * as authApi from './api/auth.api'
 import { borrarSesion, guardarSesion, leerSesion } from './api/sesion'
 import * as turnosApi from './api/turnos.api'
 import EstadoConexion from './components/EstadoConexion'
+import NavegacionInferior from './components/NavegacionInferior'
 import { alTerminarSincronizacion } from './offline/sincronizar'
 import PantallaAdministracion from './features/administracion/PantallaAdministracion'
 import CrearDueno from './features/auth/CrearDueno'
@@ -42,6 +43,7 @@ function Cargando() {
 
 export default function App() {
   const navigate = useNavigate() // sirve para cambiar de URL desde el código
+  const { pathname } = useLocation()
   // La sesión queda guardada en el navegador: no se cierra sola (solo con "Salir").
   const [usuario, setUsuario] = useState<Usuario | null>(() => leerSesion())
   const [necesitaDueno, setNecesitaDueno] = useState<boolean | undefined>(undefined)
@@ -143,6 +145,17 @@ export default function App() {
   return (
     <>
     <EstadoConexion />
+    {/* Barra de abajo del celular. En la caja solo si hay turno propio (si no, se está abriendo o relevando un turno) */}
+    {(pathname === '/inventario' || pathname === '/fiados' || pathname === '/administracion' || (pathname === '/caja' && miTurnoAbierto)) && (
+      <NavegacionInferior
+        esDueno={esDueno}
+        tieneTurno={miTurnoAbierto}
+        onTurnoCerrado={() => {
+          cargarTurno()
+          navigate('/caja')
+        }}
+      />
+    )}
     <Routes>
       {/* La pantalla de inicio: el dueño ve el panel; el empleado, la caja */}
       <Route path="/" element={<Navigate to={esDueno ? '/panel' : '/caja'} replace />} />

@@ -31,11 +31,11 @@ export default function PantallaAdministracion({ onVolver, onEntrarComo }: Props
     <div className="min-h-screen p-4">
       <header className="mx-auto mb-4 flex max-w-5xl items-center justify-between rounded-xl bg-superficie px-4 py-2 shadow">
         <h1 className="flex items-center gap-2 text-xl font-bold">
-          <LuShieldCheck className="text-blue-600" /> Administración
+          <LuShieldCheck className="text-blue-600" /> Ajustes
         </h1>
         <div className="flex items-center gap-2">
           <BotonTema />
-          <button onClick={onVolver} className="flex items-center gap-2 rounded-lg bg-superficie-alt px-3 py-1.5 text-sm hover:bg-superficie-hover">
+          <button onClick={onVolver} className="flex items-center gap-2 rounded-lg bg-superficie-alt px-3 py-1.5 text-sm hover:bg-superficie-hover max-lg:hidden">
             <LuArrowLeft /> Volver al inventario
           </button>
         </div>
