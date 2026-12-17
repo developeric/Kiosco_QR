@@ -169,8 +169,8 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
   const puedeAnular = (venta: Venta) => esDueno || venta.turnoId === turnoId
 
   return (
-    // pb-44: en el celular la barra de cobro es fija y no tiene que tapar el final de la pantalla
-    <div className={`min-h-screen p-4 md:pb-4 ${hayBarra ? 'pb-44' : ''}`}>
+    // pb-48: en el celular la barra de cobro es fija y no tiene que tapar el final de la pantalla
+    <div className={`min-h-screen p-4 md:pb-4 ${hayBarra ? 'pb-48' : ''}`}>
       <BarraSuperior
         usuario={usuario}
         onCerrarTurno={abrirCierre}

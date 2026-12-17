@@ -80,13 +80,14 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
         </div>
       )}
 
-      <div className="flex items-end justify-between gap-3 md:block">
-        <div className="min-w-0">
+      <div className="flex items-center justify-between gap-3 md:block">
+        {/* Celular: "Total" y la cifra en la misma línea (ahorra alto); PC: apilados */}
+        <div className="flex min-w-0 items-baseline gap-2 md:block">
           <p className="text-sm text-texto-suave">Total</p>
           {/* break-all: si el número es enorme, lo corta en vez de salirse de la tarjeta */}
           <p className="text-3xl font-bold break-all tabular-nums md:text-4xl">{formatearPesos(total)}</p>
         </div>
-        {/* Solo en el celular: lo menos usado (Paga con, Fiado, Mixto) queda plegado */}
+        {/* Solo en el celular: lo menos usado (Fiado y Mixto) queda plegado; "Paga con" siempre se ve */}
         {!fiado && !mixto && (
           <button
             type="button"
@@ -94,7 +95,7 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
             aria-expanded={abierto}
             className="flex h-11 shrink-0 items-center gap-1 rounded-lg bg-superficie-alt px-3 text-sm hover:bg-superficie-hover md:hidden"
           >
-            <LuChevronUp className={`transition-transform ${abierto ? 'rotate-180' : ''}`} /> {abierto ? 'Menos' : 'Más opciones'}
+            <LuChevronUp className={`transition-transform ${abierto ? 'rotate-180' : ''}`} /> Fiado · Mixto
           </button>
         )}
       </div>
@@ -143,11 +144,12 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
       ) : (
         // ----- Normal: paga con + botones -----
         <form onSubmit={cobrarEfectivo} className="mt-2 grid gap-2">
-          <div className={expandido ? 'grid gap-2' : 'hidden md:grid md:gap-2'}>
-            <label className="text-sm text-texto-suave">Paga con (para calcular el vuelto)</label>
-            <InputDinero valor={pagaCon} onChange={setPagaCon} placeholder="Opcional" />
+          {/* "Paga con" siempre a la vista: en el celular, en una sola línea con el vuelto al lado; en PC, apilado */}
+          <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 md:grid-cols-1">
+            <label className="sr-only text-sm text-texto-suave md:not-sr-only">Paga con (para calcular el vuelto)</label>
+            <InputDinero valor={pagaCon} onChange={setPagaCon} placeholder="Paga con (opcional)" />
             {vuelto !== null && total > 0 && (
-              <p className={`text-right font-bold tabular-nums ${vuelto < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}>
+              <p className={`text-right font-bold whitespace-nowrap tabular-nums ${vuelto < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}>
                 {vuelto < 0 ? `Faltan ${formatearPesos(-vuelto)}` : `Vuelto: ${formatearPesos(vuelto)}`}
               </p>
             )}

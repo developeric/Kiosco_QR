@@ -28,18 +28,13 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, resaltado 
       {/* Celular: una tarjeta por producto (la tabla no entra en una pantalla angosta) */}
       <ul className="mt-4 divide-y divide-borde sm:hidden">
         {items.map((item) => (
-          <li key={`${item.productoId}-${resaltado?.id === item.productoId ? resaltado.n : 0}`} className={`py-3 ${claseFila(item.productoId)}`}>
-            <div className="flex items-start justify-between gap-2">
+          <li key={`${item.productoId}-${resaltado?.id === item.productoId ? resaltado.n : 0}`} className={`py-2 ${claseFila(item.productoId)}`}>
+            {/* Línea 1: producto y subtotal. Línea 2: cantidad, precio unitario y quitar. Compacta, para que entren más productos sobre la barra de cobro */}
+            <div className="flex items-baseline justify-between gap-3">
               <p className="min-w-0 font-medium">{item.nombre}</p>
-              <button
-                onClick={() => onQuitar(item.productoId)}
-                aria-label={`Quitar ${item.nombre} de la venta`}
-                className="-mt-2 -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40"
-              >
-                <LuTrash2 />
-              </button>
+              <p className="shrink-0 text-lg font-bold tabular-nums">{formatearPesos(item.precioVenta * item.cantidad)}</p>
             </div>
-            <div className="mt-1 flex items-center justify-between">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => onCambiarCantidad(item.productoId, -1)}
@@ -48,7 +43,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, resaltado 
                 >
                   <LuMinus />
                 </button>
-                <span className="inline-block w-10 text-center text-lg">{item.cantidad}</span>
+                <span className="inline-block w-9 text-center text-lg">{item.cantidad}</span>
                 <button
                   onClick={() => onCambiarCantidad(item.productoId, 1)}
                   aria-label="Agregar uno"
@@ -58,7 +53,13 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, resaltado 
                 </button>
                 <span className="ml-2 text-sm text-texto-suave tabular-nums">× {formatearPesos(item.precioVenta)}</span>
               </div>
-              <p className="text-lg font-bold tabular-nums">{formatearPesos(item.precioVenta * item.cantidad)}</p>
+              <button
+                onClick={() => onQuitar(item.productoId)}
+                aria-label={`Quitar ${item.nombre} de la venta`}
+                className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40"
+              >
+                <LuTrash2 />
+              </button>
             </div>
           </li>
         ))}
