@@ -49,7 +49,9 @@ Los services no saben nada de Express: si algo está mal tiran un `ErrorHttp(400
 ## Puesta en marcha (una sola vez)
 
 1. **Supabase:** creá un proyecto. En **SQL Editor** pegá `db/supabase.sql` → Run
-   (opcional: `db/seed.sql` con productos de ejemplo). Activa RLS en todas las tablas: nadie puede leer
+   (opcional: `db/seed.sql` con productos de ejemplo).
+   Si cargaste datos copiados de otra base y al vender o crear algo aparece "duplicate key", ejecutá también
+   `db/arreglar_secuencias.sql` (no borra nada). Activa RLS en todas las tablas: nadie puede leer
    los datos por la API pública de Supabase; solo el servidor, que entra con el usuario `postgres`.
 2. **Vercel:** New Project → este repo (Root Directory = la raíz). Ya trae `vercel.json`
    (compila la API y la web). Cargá las variables de entorno:
