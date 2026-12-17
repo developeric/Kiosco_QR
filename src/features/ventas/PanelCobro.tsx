@@ -4,7 +4,7 @@
 //   - Mixto: una parte en efectivo y el resto por transferencia
 //   - Fiado (tilde verde): se anota a un cliente; puede dejar una parte en efectivo
 import { useEffect, useState } from 'react'
-import { LuArrowLeftRight, LuBanknote, LuCheck, LuChevronUp, LuNotebookPen, LuSmartphone, LuX } from 'react-icons/lu'
+import { LuArrowLeftRight, LuBanknote, LuChevronUp, LuNotebookPen, LuSmartphone, LuX } from 'react-icons/lu'
 import InputDinero from '../../components/InputDinero'
 import { boton } from '../../components/botones'
 import { formatearPesos } from '../../utils/dinero'
@@ -99,30 +99,22 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
         )}
       </div>
 
-      {/* ----- Tilde verde de fiado ----- */}
-      <label className={`mt-3 cursor-pointer items-center gap-2 rounded-lg p-2 ${expandido ? 'flex' : 'hidden md:flex'} ${fiado ? 'bg-green-100 dark:bg-green-900/40' : 'hover:bg-superficie-alt'}`}>
-        <input type="checkbox" checked={fiado} onChange={(e) => setFiado(e.target.checked)} disabled={deshabilitado} className="peer sr-only" />
-        {/* El checkbox real queda oculto (sr-only) y dibujamos uno propio con el tilde verde */}
-        <span
-          className={`flex h-6 w-6 items-center justify-center rounded border-2 ${fiado ? 'border-green-600 bg-green-600 text-white' : 'border-borde'}`}
-        >
-          {fiado && <LuCheck strokeWidth={3} />}
-        </span>
-        <span className="flex items-center gap-1 font-medium">
-          <LuNotebookPen className="text-green-600" /> Fiado
-        </span>
-      </label>
-
       {fiado ? (
         // ----- Fiado: cliente + entrega opcional -----
         <div className="mt-2 grid gap-2">
+          <p className="flex items-center gap-2 font-semibold"><LuNotebookPen className="text-green-600" /> Fiado</p>
           <SelectorCliente elegido={cliente} onElegir={setCliente} />
           <label className="text-sm text-texto-suave">Entrega ahora en efectivo (opcional)</label>
           <InputDinero valor={entrega} onChange={setEntrega} />
-          <button type="button" onClick={anotarFiado} disabled={deshabilitado || !cliente || debe <= 0} className={boton.exito}>
-            <LuNotebookPen /> Anotar fiado · debe {formatearPesos(Math.max(debe, 0))}
-          </button>
-          {debe <= 0 && entrega !== null && <p className="text-xs text-red-600 dark:text-red-400">Si paga todo, no es fiado: destildá la opción.</p>}
+          {debe <= 0 && entrega !== null && <p className="text-sm text-red-600 dark:text-red-400">Si paga todo, no es fiado: tocá Volver y cobrá normal.</p>}
+          <div className="grid grid-cols-[auto_1fr] gap-2">
+            <button type="button" onClick={() => setFiado(false)} className={`${boton.secundario} px-4`}>
+              <LuX /> Volver
+            </button>
+            <button type="button" onClick={anotarFiado} disabled={deshabilitado || !cliente || debe <= 0} className={boton.exito}>
+              <LuNotebookPen /> Anotar fiado · debe {formatearPesos(Math.max(debe, 0))}
+            </button>
+          </div>
         </div>
       ) : mixto ? (
         // ----- Mixto: efectivo + transferencia -----
@@ -168,9 +160,13 @@ export default function PanelCobro({ total, deshabilitado, ultimoVuelto, onCobra
               <LuSmartphone className="text-xl" /> Transferencia
             </button>
           </div>
-          <div className={expandido ? '' : 'hidden md:block'}>
-            <button type="button" onClick={() => setMixto(true)} disabled={deshabilitado} className={`${boton.secundario} w-full py-2 text-sm`}>
-              <LuArrowLeftRight /> Mixto (efectivo + transferencia)
+          {/* Las dos formas especiales de cobrar, iguales entre sí: cada una abre su propio paso con "Volver" */}
+          <div className={`${expandido ? 'grid' : 'hidden md:grid'} grid-cols-2 gap-4 md:gap-2`}>
+            <button type="button" onClick={() => setFiado(true)} disabled={deshabilitado} className={`${boton.secundario} h-11 py-0 text-sm`}>
+              <LuNotebookPen className="text-green-700 dark:text-green-400" /> Fiado
+            </button>
+            <button type="button" onClick={() => setMixto(true)} disabled={deshabilitado} className={`${boton.secundario} h-11 py-0 text-sm`}>
+              <LuArrowLeftRight /> Mixto
             </button>
           </div>
         </form>

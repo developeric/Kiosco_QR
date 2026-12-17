@@ -74,8 +74,8 @@ export default function PantallaFiados({ onVolver }: { onVolver: () => void }) {
             <LuSearch className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-texto-tenue" />
             <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} autoFocus placeholder="Buscar cliente" className={`${CAMPO} pl-9`} />
           </div>
-          <label className="flex cursor-pointer items-center gap-2 text-sm">
-            <input type="checkbox" checked={soloDeudores} onChange={(e) => setSoloDeudores(e.target.checked)} className="accent-blue-600" />
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" checked={soloDeudores} onChange={(e) => setSoloDeudores(e.target.checked)} className="h-5 w-5 accent-blue-600" />
             <span>Solo los que deben</span>
           </label>
           <button onClick={() => setCreando(true)} className={`${boton.primario} py-2`}>

@@ -45,6 +45,21 @@
   --color-texto-tenue: var(--texto-tenue);
 }
 
+/* Pantallas táctiles (dedo, no mouse): todo lo que se toca mide al menos 44 px, como pide Apple/Google.
+   Con mouse ("pointer: fine") no cambia nada. Los botones solo de ícono también ganan ancho. */
+@media (pointer: coarse) {
+  button,
+  a[href],
+  summary {
+    min-height: 44px;
+  }
+  button[aria-label],
+  a[aria-label],
+  button[title] {
+    min-width: 44px;
+  }
+}
+
 body {
   @apply bg-fondo text-texto;
   /* transición suave al cambiar de tema */

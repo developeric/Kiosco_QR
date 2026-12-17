@@ -131,7 +131,7 @@ export default function Escaner({ productos, onEncontrado, onNoEncontrado, bloqu
         onClick={() => setCamara(true)}
         title="Escanear con la cámara"
         aria-label="Escanear con la cámara"
-        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg bg-blue-600 p-2 text-xl text-white hover:bg-blue-700"
+        className="absolute top-1/2 right-2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-lg bg-blue-600 text-xl text-white hover:bg-blue-700"
       >
         <LuCamera />
       </button>

@@ -32,7 +32,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar }: Props) {
               <button
                 onClick={() => onQuitar(item.productoId)}
                 aria-label={`Quitar ${item.nombre} de la venta`}
-                className="-mt-1 -mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40"
+                className="-mt-2 -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40"
               >
                 <LuTrash2 />
               </button>
@@ -42,7 +42,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar }: Props) {
                 <button
                   onClick={() => onCambiarCantidad(item.productoId, -1)}
                   aria-label="Quitar uno"
-                  className={`${BOTON_CANTIDAD} h-10 w-10`}
+                  className={`${BOTON_CANTIDAD} h-11 w-11`}
                 >
                   <LuMinus />
                 </button>
@@ -50,7 +50,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar }: Props) {
                 <button
                   onClick={() => onCambiarCantidad(item.productoId, 1)}
                   aria-label="Agregar uno"
-                  className={`${BOTON_CANTIDAD} h-10 w-10`}
+                  className={`${BOTON_CANTIDAD} h-11 w-11`}
                 >
                   <LuPlus />
                 </button>
