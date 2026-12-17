@@ -21,7 +21,10 @@ export interface ResumenTurno {
   cobrosFiadoEfectivo: number // clientes que pagaron lo que debían
   cobrosFiadoTransferencia: number
   devoluciones: number // ventas de otros turnos anuladas en este: la plata salió de esta caja
-  deberiaHaber: number
+  devolucionesEfectivo: number
+  devolucionesTransferencia: number
+  deberiaHaberEfectivo: number // lo que tiene que haber en el cajón
+  deberiaHaberTransferencia: number // lo que tendría que haber llegado por transferencia
   ganancia: number | null // null si el usuario no es el dueño
 }
 
@@ -30,7 +33,8 @@ export interface CierreTurno {
   turnoId: number
   de: string // de quién era el turno
   efectivoInicial: number
-  esperado: number
+  esperado: number // efectivo que debía haber en el cajón
+  esperadoTransferencia: number // transferencias que tenían que haber llegado
   contado: number
   diferencia: number // negativo = falta plata
 }

@@ -111,16 +111,18 @@ export async function stockBajo() {
 }
 
 // Turnos recientes con el arqueo (misma cuenta que la caja):
-// debería haber = inicial + efectivo + transferencias + cobros de fiados - devoluciones
+// Efectivo que debía haber = inicial + ventas y cobros de fiados en efectivo - devoluciones en efectivo.
+// Transferencias que tenían que llegar = ventas y cobros de fiados por transferencia - devoluciones por transferencia.
 export async function turnos(limite: number) {
   const { rows } = await pool.query(
     `SELECT t.id, u.nombre AS empleado, uc.nombre AS cerrado_por, t.inicio, t.fin,
             t.efectivo_inicial, t.efectivo_contado, t.observaciones,
             s.cantidad AS ventas, s.total AS total_vendido, COALESCE(g.ganancia, 0) AS ganancia,
-            c.efectivo + c.transferencia AS cobros_fiado, d.monto AS devoluciones,
-            round(t.efectivo_inicial + s.efectivo + s.transferencia + c.efectivo + c.transferencia - d.monto, 2) AS deberia_haber,
+            c.efectivo + c.transferencia AS cobros_fiado, d.efectivo + d.transferencia AS devoluciones,
+            round(t.efectivo_inicial + s.efectivo + c.efectivo - d.efectivo, 2) AS deberia_haber_efectivo,
+            round(s.transferencia + c.transferencia - d.transferencia, 2) AS deberia_haber_transferencia,
             CASE WHEN t.efectivo_contado IS NULL THEN NULL
-                 ELSE round(t.efectivo_contado - (t.efectivo_inicial + s.efectivo + s.transferencia + c.efectivo + c.transferencia - d.monto), 2) END AS diferencia
+                 ELSE round(t.efectivo_contado - (t.efectivo_inicial + s.efectivo + c.efectivo - d.efectivo), 2) END AS diferencia
      FROM turnos t
      JOIN usuarios u       ON u.id = t.usuario_id
      LEFT JOIN usuarios uc ON uc.id = t.cerrado_por
@@ -135,7 +137,7 @@ export async function turnos(limite: number) {
        FROM pagos_cliente WHERE turno_id = t.id
      ) c
      CROSS JOIN LATERAL (
-       SELECT COALESCE(SUM(monto_efectivo + monto_transferencia), 0) AS monto
+       SELECT COALESCE(SUM(monto_efectivo), 0) AS efectivo, COALESCE(SUM(monto_transferencia), 0) AS transferencia
        FROM ventas WHERE anulada_turno_id = t.id AND turno_id <> t.id
      ) d
      CROSS JOIN LATERAL (

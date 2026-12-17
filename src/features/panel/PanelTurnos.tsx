@@ -76,15 +76,16 @@ export default function PanelTurnos() {
                   <Linea texto={`Vendido (${t.ventas})`} valor={formatearPesos(t.total_vendido)} />
                   {t.cobros_fiado > 0 && <Linea texto="Cobrado de fiados" valor={formatearPesos(t.cobros_fiado)} />}
                   {t.devoluciones > 0 && <Linea texto="Devoluciones" valor={`-${formatearPesos(t.devoluciones)}`} />}
-                  <Linea texto="Debía haber" valor={formatearPesos(t.deberia_haber)} fuerte />
+                  <Linea texto="Efectivo que debía haber" valor={formatearPesos(t.deberia_haber_efectivo)} fuerte />
                   {t.efectivo_contado !== null && <Linea texto="Contó" valor={formatearPesos(t.efectivo_contado)} fuerte />}
+                  <Linea texto="Transferencias que debían llegar" valor={formatearPesos(t.deberia_haber_transferencia)} />
                   <Linea texto="Ganancia del turno" valor={formatearPesos(t.ganancia)} />
                 </div>
                 {t.observaciones && <p className="mt-2 rounded-lg bg-superficie-alt px-2 py-1 text-sm">“{t.observaciones}”</p>}
               </Tarjeta>
             ))}
             <p className="col-span-full py-2 text-center text-xs text-texto-tenue">
-              “Debía haber” suma efectivo y transferencias, igual que el arqueo de la caja. Se muestran los últimos 30 turnos.
+              El arqueo compara solo el efectivo del cajón; las transferencias se controlan en tu cuenta. Se muestran los últimos 30 turnos.
             </p>
           </div>
         )

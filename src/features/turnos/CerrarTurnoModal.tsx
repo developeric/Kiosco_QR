@@ -49,7 +49,7 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
       <Modal titulo="Turno cerrado" icono={<LuCircleCheck className="text-green-600" />}>
         <p className="mb-2 text-sm text-texto-suave">Turno de {cierre.de}</p>
         <Fila texto="Empezó el turno con" monto={cierre.efectivoInicial} />
-        <Fila texto="Debería haber" monto={cierre.esperado} fuerte />
+        <Fila texto="Efectivo que debía haber" monto={cierre.esperado} fuerte />
         <Fila texto="Contaste" monto={cierre.contado} fuerte />
         <p className={`mt-2 flex justify-between rounded p-2 font-bold ${COLOR_RESULTADO[estado]}`}>
           <span className="flex items-center gap-2">
@@ -59,6 +59,11 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
           {/* Math.abs saca el signo: -100 -> 100 */}
           <span>{formatearPesos(Math.abs(cierre.diferencia))}</span>
         </p>
+        {cierre.esperadoTransferencia > 0 && (
+          <p className="mt-3 rounded-lg bg-superficie-alt p-2 text-sm">
+            Además tendrían que haber llegado <strong>{formatearPesos(cierre.esperadoTransferencia)}</strong> por transferencia: miralo en tu cuenta o billetera.
+          </p>
+        )}
         <button onClick={onTerminar} className={`${boton.primario} mt-4 w-full`}>
           <LuLogOut /> {textoTerminar}
         </button>
@@ -74,20 +79,18 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
           <div className="mb-4 rounded-lg bg-superficie-alt p-3">
             <Fila texto="Empezaste el turno con:" monto={resumen.efectivoInicial} />
             <Fila texto="+ Ventas en efectivo:" monto={resumen.ventasEfectivo} />
-            <Fila texto="+ Transferencias:" monto={resumen.ventasTransferencia} />
-            {resumen.cobrosFiadoEfectivo + resumen.cobrosFiadoTransferencia > 0 && (
-              <Fila texto="+ Cobros de fiados:" monto={resumen.cobrosFiadoEfectivo + resumen.cobrosFiadoTransferencia} />
-            )}
-            {resumen.devoluciones > 0 && <Fila texto="− Devoluciones:" monto={-resumen.devoluciones} />}
+            {resumen.cobrosFiadoEfectivo > 0 && <Fila texto="+ Cobros de fiados en efectivo:" monto={resumen.cobrosFiadoEfectivo} />}
+            {resumen.devolucionesEfectivo > 0 && <Fila texto="− Devoluciones en efectivo:" monto={-resumen.devolucionesEfectivo} />}
             <div className="my-1 border-t border-borde" />
-            <Fila texto="Deberías tener:" monto={resumen.deberiaHaber} fuerte />
+            <Fila texto="Efectivo que deberías tener:" monto={resumen.deberiaHaberEfectivo} fuerte />
+            <Fila texto="Transferencias que deberían haber llegado:" monto={resumen.deberiaHaberTransferencia} />
             {resumen.ventasFiado > 0 && (
               <p className="mt-1 text-xs text-texto-tenue">Lo fiado ({formatearPesos(resumen.ventasFiado)}) no se cuenta: todavía no se cobró.</p>
             )}
           </div>
         )}
         <p className="mb-2 text-sm text-texto-suave">
-          Contá el efectivo de la caja, sumale las transferencias recibidas y escribí el total.
+          Contá solo el efectivo del cajón y escribí el total. Las transferencias se miran aparte, en tu cuenta.
         </p>
         <InputDinero
           valor={contado}

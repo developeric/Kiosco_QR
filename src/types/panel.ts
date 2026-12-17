@@ -63,7 +63,8 @@ export interface Turno {
   ganancia: number
   cobros_fiado: number
   devoluciones: number
-  deberia_haber: number
+  deberia_haber_efectivo: number
+  deberia_haber_transferencia: number
   diferencia: number | null // null = el turno sigue abierto
 }
 

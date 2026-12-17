@@ -57,9 +57,10 @@ async function totalesDelTurno(turnoId: number) {
     [turnoId],
   )
   // Devoluciones: ventas de OTROS turnos anuladas durante este turno. La plata que se cobró
-  // en esas ventas (efectivo + transferencia, no lo fiado) se devolvió desde esta caja.
+  // en esas ventas (no lo fiado) se devolvió: lo que fue en efectivo sale del cajón y lo que fue
+  // por transferencia se devuelve por transferencia.
   const devoluciones = await pool.query(
-    `SELECT COALESCE(SUM(monto_efectivo + monto_transferencia), 0) AS monto
+    `SELECT COALESCE(SUM(monto_efectivo), 0) AS efectivo, COALESCE(SUM(monto_transferencia), 0) AS transferencia
      FROM ventas WHERE anulada_turno_id = $1 AND turno_id <> $1`,
     [turnoId],
   )
@@ -73,18 +74,22 @@ async function totalesDelTurno(turnoId: number) {
     ventasFiado: v.fiado,
     cobrosFiadoEfectivo: c.efectivo,
     cobrosFiadoTransferencia: c.transferencia,
-    devoluciones: devoluciones.rows[0].monto,
+    devolucionesEfectivo: devoluciones.rows[0].efectivo,
+    devolucionesTransferencia: devoluciones.rows[0].transferencia,
+    devoluciones: redondear(devoluciones.rows[0].efectivo + devoluciones.rows[0].transferencia),
     ganancia: ganancia.rows[0].ganancia,
   }
 }
 
-// Plata que debería haber: lo inicial + todo lo cobrado (efectivo y transferencias, como se rinde
-// en el kiosco) - lo devuelto. Lo fiado NO suma: todavía no se cobró.
+// Lo que tendría que haber, separado por medio de pago. Lo fiado NO suma: todavía no se cobró.
+//  - EFECTIVO (el que se cuenta en el cajón): lo inicial + ventas y cobros en efectivo - devoluciones en efectivo.
+//  - TRANSFERENCIAS (lo que tendría que haber llegado al banco o billetera): ventas y cobros por transferencia - devoluciones.
+// El arqueo (contar la caja) compara SOLO el efectivo; las transferencias se controlan mirando la cuenta.
 // "Awaited<ReturnType<...>>" = el tipo de lo que devuelve totalesDelTurno (sin escribirlo de nuevo).
-const calcularDeberiaHaber = (inicial: number, t: Awaited<ReturnType<typeof totalesDelTurno>>) =>
-  redondear(
-    inicial + t.ventasEfectivo + t.ventasTransferencia + t.cobrosFiadoEfectivo + t.cobrosFiadoTransferencia - t.devoluciones,
-  )
+const calcularDeberiaHaber = (inicial: number, t: Awaited<ReturnType<typeof totalesDelTurno>>) => ({
+  efectivo: redondear(inicial + t.ventasEfectivo + t.cobrosFiadoEfectivo - t.devolucionesEfectivo),
+  transferencia: redondear(t.ventasTransferencia + t.cobrosFiadoTransferencia - t.devolucionesTransferencia),
+})
 
 export async function resumenTurno(esDueno: boolean) {
   const turno = await turnoAbierto()
@@ -98,7 +103,8 @@ export async function resumenTurno(esDueno: boolean) {
     usuarioNombre: turno.usuarioNombre,
     efectivoInicial: turno.efectivoInicial,
     ...resto,
-    deberiaHaber: calcularDeberiaHaber(turno.efectivoInicial, t),
+    deberiaHaberEfectivo: calcularDeberiaHaber(turno.efectivoInicial, t).efectivo,
+    deberiaHaberTransferencia: calcularDeberiaHaber(turno.efectivoInicial, t).transferencia,
     ganancia: esDueno ? ganancia : null,
   }
 }
@@ -127,8 +133,8 @@ export async function cerrarTurno(usuarioId: number, efectivoContado: number, ob
   const turno = await turnoAbierto()
   if (!turno) throw new ErrorHttp(404, 'No hay un turno abierto')
   const t = await totalesDelTurno(turno.id)
-  const esperado = calcularDeberiaHaber(turno.efectivoInicial, t)
-  const diferencia = redondear(efectivoContado - esperado) // negativo = falta plata
+  const { efectivo: esperado, transferencia: esperadoTransferencia } = calcularDeberiaHaber(turno.efectivoInicial, t)
+  const diferencia = redondear(efectivoContado - esperado) // negativo = falta plata (solo efectivo)
 
   // "AND fin IS NULL": si dos personas cierran a la vez, solo uno lo logra.
   const { rowCount } = await pool.query(
@@ -143,7 +149,7 @@ export async function cerrarTurno(usuarioId: number, efectivoContado: number, ob
     accion: 'turno_cerrado',
     entidad: 'turnos',
     entidadId: turno.id,
-    detalle: { de: turno.usuarioNombre, esperado, contado: efectivoContado, diferencia },
+    detalle: { de: turno.usuarioNombre, esperado, esperadoTransferencia, contado: efectivoContado, diferencia },
   })
-  return { turnoId: turno.id, de: turno.usuarioNombre, efectivoInicial: turno.efectivoInicial, esperado, contado: efectivoContado, diferencia }
+  return { turnoId: turno.id, de: turno.usuarioNombre, efectivoInicial: turno.efectivoInicial, esperado, esperadoTransferencia, contado: efectivoContado, diferencia }
 }

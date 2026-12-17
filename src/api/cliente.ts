@@ -56,7 +56,7 @@ export async function pedir<T>(ruta: string, opciones: Opciones = {}): Promise<T
     try {
       respuesta = await pedido()
       if (respuesta.status < 500 || metodo !== 'GET') break
-    } catch (error) {
+    } catch {
       if (metodo !== 'GET' || intento === 2) throw new ErrorApi('No hay conexión con el servidor', 0)
     }
     await new Promise((r) => setTimeout(r, 600 * (intento + 1)))
