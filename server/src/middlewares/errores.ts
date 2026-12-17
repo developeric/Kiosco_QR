@@ -22,5 +22,8 @@ export function manejarErrores(error: Error, req: Request, res: Response, _next:
   // y al cliente le mandamos un mensaje genérico, sin detalles internos.
   // Se anota qué pedido falló y el código del error (por ejemplo ECONNRESET o 57P01) para poder encontrar la causa en los logs.
   console.error(`[500] ${req.method} ${req.originalUrl} · código: ${(error as { code?: string }).code ?? '—'} ·`, error)
-  res.status(500).json({ error: 'Error interno del servidor' })
+  // Al dueño (ya autenticado) se le muestra además el detalle técnico: sirve para encontrar la causa sin abrir los logs.
+  // A empleados o a quien no inició sesión no se le muestra nada interno.
+  const detalle = req.usuario?.rol === 'dueno' ? { detalle: error.message, codigo: (error as { code?: string }).code ?? null } : {}
+  res.status(500).json({ error: 'Error interno del servidor', ...detalle })
 }
