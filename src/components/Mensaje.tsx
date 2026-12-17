@@ -18,7 +18,7 @@ interface Props {
 
 export default function Mensaje({ tipo, texto, className = '', accion }: Props) {
   return (
-    <p role={tipo === 'error' ? 'alert' : 'status'} className={`flex items-center gap-2 rounded p-2 text-sm font-medium ${ESTILOS[tipo]} ${className}`}>
+    <p role={tipo === 'error' ? 'alert' : 'status'} className={`mensaje-entra flex items-center gap-2 rounded p-2 text-sm font-medium ${ESTILOS[tipo]} ${className}`}>
       {/* "shrink-0" evita que el ícono se achique si el texto es largo */}
       {tipo === 'ok' ? <LuCircleCheck className="shrink-0" /> : <LuCircleAlert className="shrink-0" />}
       <span className="min-w-0 flex-1">{texto}</span>

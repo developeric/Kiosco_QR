@@ -6,6 +6,7 @@ import * as categoriasApi from '../../api/categorias.api'
 import * as productosApi from '../../api/productos.api'
 import InputCantidad from '../../components/InputCantidad'
 import InputDinero from '../../components/InputDinero'
+import ExitoAnimado from '../../components/ExitoAnimado'
 import Mensaje from '../../components/Mensaje'
 import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
@@ -40,7 +41,14 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
   const [ventaRapida, setVentaRapida] = useState(producto?.ventaRapida ?? false)
   const [retornable, setRetornable] = useState(producto?.retornable ?? false)
   const [precioEnvase, setPrecioEnvase] = useState<number | null>(producto?.retornable ? producto.precioEnvase : null)
-  const [error, setError] = useState('')
+  const [error, setErrorSolo] = useState('')
+  const [sacudir, setSacudir] = useState(0) // sube cada vez que algo sale mal: la ventana se sacude
+  const [exito, setExito] = useState('') // texto del tilde animado cuando se guardó bien
+  // Un error nuevo (o repetido) siempre se avisa con el sacudón
+  const setError = (texto: string) => {
+    setErrorSolo(texto)
+    if (texto) setSacudir((n) => n + 1)
+  }
   const [guardando, setGuardando] = useState(false)
 
   const nombreRef = useRef<HTMLInputElement>(null)
@@ -100,6 +108,9 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
       const guardado = esNuevo
         ? await productosApi.crear({ ...datos, stock: stock ?? 0 })
         : await productosApi.editar(producto.id, datos)
+      // Tilde animado un instante antes de cerrar la ventana
+      setExito(esNuevo ? 'Producto creado' : 'Cambios guardados')
+      await new Promise((r) => window.setTimeout(r, 900))
       onGuardado(guardado, esNuevo)
     } catch (err) {
       setError((err as Error).message)
@@ -113,7 +124,9 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
       titulo={esNuevo ? 'Nuevo producto' : 'Editar producto'}
       icono={esNuevo ? <LuPackagePlus className="text-blue-600" /> : <LuPencil className="text-blue-600" />}
       ancho="grande"
+      sacudir={sacudir}
     >
+      {exito && <ExitoAnimado texto={exito} />}
       <form onSubmit={guardar} className="grid gap-3">
         <div>
           {/* htmlFor conecta la etiqueta con el campo: tocar la etiqueta pone el cursor en el campo */}

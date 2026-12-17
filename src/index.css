@@ -257,3 +257,40 @@ body {
   box-shadow: 0 3px 10px oklch(0.4 0.1 150 / 0.45);
   animation: cobro-aparece 0.3s 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both;
 }
+
+/* ---------- Ventanas (Modal.tsx) ---------- */
+.modal-fondo { animation: modal-fondo-entra 0.18s ease-out both; }
+.modal-panel { animation: modal-panel-entra 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
+@keyframes modal-fondo-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-panel-entra {
+  from { opacity: 0; transform: translateY(14px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+.modal-sale { animation: modal-fondo-sale 0.16s ease-in both; }
+.modal-sale .modal-panel { animation: modal-panel-sale 0.16s ease-in both; }
+@keyframes modal-fondo-sale { from { opacity: 1; } to { opacity: 0; } }
+@keyframes modal-panel-sale { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(0.97); } }
+
+/* Error: la ventana se sacude y el cartel rojo entra desde arriba */
+.modal-sacude { animation: modal-sacude 0.4s ease-in-out; }
+@keyframes modal-sacude {
+  0%, 100% { transform: none; }
+  18% { transform: translateX(-9px); }
+  36% { transform: translateX(8px); }
+  54% { transform: translateX(-6px); }
+  72% { transform: translateX(4px); }
+}
+.mensaje-entra { animation: mensaje-entra 0.25s ease-out backwards; }
+@keyframes mensaje-entra { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+/* Éxito: el círculo se dibuja, después el tilde, y aparece el texto */
+.exito-fondo { animation: modal-fondo-entra 0.15s ease-out both; }
+.exito-circulo { stroke-dasharray: 145; stroke-dashoffset: 145; animation: exito-trazo 0.4s 0.05s ease-out forwards; }
+.exito-tilde { stroke-dasharray: 36; stroke-dashoffset: 36; animation: exito-trazo 0.25s 0.4s ease-out forwards; }
+.exito-texto { animation: mensaje-entra 0.25s 0.5s ease-out backwards; }
+@keyframes exito-trazo { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-fondo, .modal-panel, .modal-sacude, .mensaje-entra, .exito-fondo, .exito-texto { animation: none; }
+  .exito-circulo, .exito-tilde { animation: none; stroke-dashoffset: 0; }
+}
