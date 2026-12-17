@@ -24,7 +24,12 @@ export interface DatosProducto {
 
 // Solo la categoría Bebidas puede tener envase retornable
 async function revisarRetornable(datos: DatosProducto, db: Consultable) {
-  if (datos.porKilo) datos.retornable = false // por kilo y con envase a la vez no tiene sentido
+  if (datos.porKilo) {
+    // Por kilo: cualquier categoría menos Bebidas (ahí va retornable). Las dos cosas a la vez no existen.
+    datos.retornable = false
+    const { rows } = await db.query('SELECT nombre FROM categorias WHERE id = $1', [datos.categoriaId])
+    if (rows[0]?.nombre.trim().toLowerCase() === 'bebidas') throw new ErrorHttp(400, 'Las bebidas no se venden por kilo (podés marcarlas como retornables)')
+  }
   if (!datos.retornable) {
     datos.precioEnvase = 0
     return

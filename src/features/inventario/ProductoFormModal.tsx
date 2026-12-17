@@ -41,7 +41,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
   const [stockMinimo, setStockMinimo] = useState<number | null>(producto?.stockMinimo ?? null)
   const [ventaRapida, setVentaRapida] = useState(producto?.ventaRapida ?? false)
   const [retornable, setRetornable] = useState(producto?.retornable ?? false)
-  const [porKilo, setPorKilo] = useState(producto?.porKilo ?? false)
+  const [kiloMarcado, setPorKilo] = useState(producto?.porKilo ?? false)
   const [precioEnvase, setPrecioEnvase] = useState<number | null>(producto?.retornable ? producto.precioEnvase : null)
   const [error, setErrorSolo] = useState('')
   const [sacudir, setSacudir] = useState(0) // sube cada vez que algo sale mal: la ventana se sacude
@@ -66,6 +66,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
 
   // El envase retornable solo existe en la categoría Bebidas
   const esBebida = categorias.find((c) => String(c.id) === categoriaId)?.nombre.trim().toLowerCase() === 'bebidas'
+  const porKilo = kiloMarcado && !esBebida // en Bebidas no hay precio por kilo (si cambia la categoría, se desmarca solo)
 
   const ganancia = precioCompra !== null && precioVenta !== null ? precioVenta - precioCompra : null
   // Margen sobre el costo: cuánto % le ganás a lo que te costó
@@ -208,6 +209,8 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
               </div>
             </div>
           )}
+          {/* Bebidas: puede ser retornable. Cualquier otra categoría: puede ser por kilo. Nunca las dos. */}
+          {!esBebida && (
           <label className="flex min-h-11 cursor-pointer items-center gap-2">
             <input
               type="checkbox"
@@ -220,6 +223,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
             />
             <span className="font-medium">Precio por kilo</span>
           </label>
+          )}
           {porKilo && (
             <div className="flex items-center gap-2">
               <label htmlFor="precio-kilo" className="text-sm text-texto-suave">
