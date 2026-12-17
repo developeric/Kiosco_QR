@@ -35,7 +35,7 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
 
   const cerrar = async () => {
     try {
-      setCierre(await turnosApi.cerrar(contado))
+      setCierre(await turnosApi.cerrar(contado ?? 0))
     } catch (err) {
       setError((err as Error).message)
       setRevisando(false)
