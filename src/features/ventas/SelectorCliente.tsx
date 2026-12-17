@@ -13,6 +13,9 @@ interface Props {
 }
 
 const CAMPO = 'w-full rounded-lg border-2 border-blue-400 bg-superficie p-2 text-sm outline-none placeholder:text-texto-tenue focus:border-blue-600'
+// Que el navegador no muestre sus sugerencias de direcciones / contactos encima de la lista de clientes
+const SIN_AUTOCOMPLETAR = { autoCorrect: 'off', spellCheck: false, 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-form-type': 'other' } as const
+
 const BOTON = 'flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium'
 
 // Sin mayúsculas, tildes ni espacios de más: "  José  PÉREZ" = "jose perez"
@@ -89,6 +92,9 @@ export default function SelectorCliente({ elegido, onElegir }: Props) {
           maxLength={80}
           placeholder="Nombre"
           aria-label="Nombre del cliente"
+          name="kiosco-cliente-nombre"
+          autoComplete="off"
+          {...SIN_AUTOCOMPLETAR}
           className={CAMPO}
         />
         <input
@@ -101,6 +107,9 @@ export default function SelectorCliente({ elegido, onElegir }: Props) {
           inputMode="tel"
           placeholder="Teléfono"
           aria-label="Teléfono del cliente"
+          name="kiosco-cliente-telefono"
+          autoComplete="off"
+          {...SIN_AUTOCOMPLETAR}
           className={CAMPO}
         />
 
@@ -149,6 +158,9 @@ export default function SelectorCliente({ elegido, onElegir }: Props) {
           setError('')
         }}
         placeholder="Buscar cliente (nombre o teléfono)"
+        name="kiosco-buscar-cliente"
+        autoComplete="off"
+        {...SIN_AUTOCOMPLETAR}
         className={CAMPO}
       />
       {coincidencias.map((c) => (

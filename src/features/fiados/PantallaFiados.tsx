@@ -70,7 +70,7 @@ export default function PantallaFiados({ onVolver }: { onVolver: () => void }) {
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="relative min-w-52 flex-1">
             <LuSearch className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-texto-tenue" />
-            <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar cliente" className={`${CAMPO} pl-9`} />
+            <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar cliente" name="kiosco-buscar-cliente" autoComplete="off" className={`${CAMPO} pl-9`} />
           </div>
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
             <input type="checkbox" checked={soloDeudores} onChange={(e) => setSoloDeudores(e.target.checked)} className="h-5 w-5 accent-blue-600" />
@@ -117,8 +117,8 @@ export default function PantallaFiados({ onVolver }: { onVolver: () => void }) {
       {creando && (
         <Modal titulo="Nuevo cliente" icono={<LuUserPlus className="text-blue-600" />}>
           <form onSubmit={crear} className="grid gap-3">
-            <input value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} maxLength={80} placeholder="Nombre" className={CAMPO} />
-            <input value={nuevoTelefono} onChange={(e) => setNuevoTelefono(e.target.value)} maxLength={30} placeholder="Teléfono (opcional)" className={CAMPO} />
+            <input value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} maxLength={80} placeholder="Nombre" name="kiosco-cliente-nombre" autoComplete="off" className={CAMPO} />
+            <input value={nuevoTelefono} onChange={(e) => setNuevoTelefono(e.target.value)} maxLength={30} placeholder="Teléfono (opcional)" name="kiosco-cliente-telefono" autoComplete="off" className={CAMPO} />
             {error && <Mensaje tipo="error" texto={error} />}
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setCreando(false)} className={boton.secundario}>

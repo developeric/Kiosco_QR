@@ -87,7 +87,7 @@ export default function BarraLateral({ nombre, esDueno, tieneTurno, onTurnoCerra
             {esDueno && (
               <>
                 <p className="mt-5 mb-1 px-3 text-xs font-semibold tracking-wide text-texto-tenue uppercase">Panel</p>
-                <ul className="space-y-1">{PESTANAS.map((p) => enlace(p.a, p.texto, p.icono, p.a === '/panel'))}</ul>
+                <ul className="space-y-1">{PESTANAS.filter((p) => p.a !== '/panel/fiados').map((p) => enlace(p.a, p.texto, p.icono, p.a === '/panel'))}</ul>
               </>
             )}
           </nav>
