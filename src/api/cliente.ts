@@ -39,13 +39,29 @@ function headersConToken(extra: Record<string, string> = {}) {
 export async function pedir<T>(ruta: string, opciones: Opciones = {}): Promise<T> {
   const token = leerToken()
 
-  // fetch hace la petición HTTP. "await" espera la respuesta antes de seguir.
-  const respuesta = await fetch(URL_API + ruta, {
-    method: opciones.method ?? 'GET',
-    headers: headersConToken({ 'Content-Type': opciones.archivo ? TIPO_EXCEL : 'application/json' }),
-    // Un File se puede mandar directo como body: fetch envía sus bytes.
-    body: opciones.archivo ?? (opciones.body ? JSON.stringify(opciones.body) : undefined),
-  })
+  const metodo = opciones.method ?? 'GET'
+  const pedido = () =>
+    // fetch hace la petición HTTP. "await" espera la respuesta antes de seguir.
+    fetch(URL_API + ruta, {
+      method: metodo,
+      headers: headersConToken({ 'Content-Type': opciones.archivo ? TIPO_EXCEL : 'application/json' }),
+      // Un File se puede mandar directo como body: fetch envía sus bytes.
+      body: opciones.archivo ?? (opciones.body ? JSON.stringify(opciones.body) : undefined),
+    })
+
+  // Las LECTURAS (GET) que fallan por un corte pasajero (error 5xx o sin conexión) se reintentan solas hasta 2 veces.
+  // Las escrituras (cobrar, anular...) NUNCA se reintentan solas: podrían quedar duplicadas.
+  let respuesta: Response | undefined
+  for (let intento = 0; intento < 3; intento++) {
+    try {
+      respuesta = await pedido()
+      if (respuesta.status < 500 || metodo !== 'GET') break
+    } catch (error) {
+      if (metodo !== 'GET' || intento === 2) throw new ErrorApi('No hay conexión con el servidor', 0)
+    }
+    await new Promise((r) => setTimeout(r, 600 * (intento + 1)))
+  }
+  if (!respuesta) throw new ErrorApi('No hay conexión con el servidor', 0)
 
   // Si el servidor está caído o no devuelve JSON, usamos un objeto vacío
   const datos = await respuesta.json().catch(() => ({}))

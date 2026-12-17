@@ -40,13 +40,15 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
   const carrito = useCarrito()
   const esDueno = usuario.rol === 'dueno'
   const [productos, setProductos] = useState<Producto[]>([])
-  const [ventas, setVentas] = useState<Venta[]>([])
+  const [ventas, setVentas] = useState<Venta[] | null>(null) // null = todavía no cargó (distinto de "sin ventas")
   const [resumen, setResumen] = useState<Resumen | null>(null)
   const [mensaje, setMensaje] = useState<{ texto: string; tipo: TipoMensaje; accion?: { texto: string; onClick: () => void } } | null>(null)
   const [resaltado, setResaltado] = useState<{ id: number; n: number } | null>(null)
   const temporizador = useRef<number | undefined>(undefined)
   const [cobrando, setCobrando] = useState(false)
   const [ultimoVuelto, setUltimoVuelto] = useState<number | null>(null)
+  const [errorCarga, setErrorCarga] = useState<string | null>(null)
+  const [cargando, setCargando] = useState(false)
   const [ventana, setVentana] = useState<Ventana>(null)
   const [senalEnfocar, setSenalEnfocar] = useState(0) // al sumarle 1, el cursor vuelve al escáner
 
@@ -80,6 +82,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
   // Trae productos, últimas ventas y el resumen del turno.
   // Promise.all hace las peticiones AL MISMO TIEMPO y espera a que terminen todas.
   const cargarDatos = async () => {
+    setCargando(true)
     try {
       const [listaProductos, ultimasVentas, resumenTurno] = await Promise.all([
         productosApi.listar(),
@@ -89,8 +92,12 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
       setProductos(listaProductos)
       setVentas(ultimasVentas)
       setResumen(resumenTurno)
+      setErrorCarga(null)
     } catch (err) {
-      mostrarMensaje((err as Error).message, 'error')
+      // No alcanza con un aviso de unos segundos: si no se cargó nada, la pantalla quedaría vacía y engañosa.
+      setErrorCarga((err as Error).message)
+    } finally {
+      setCargando(false)
     }
   }
 
@@ -179,6 +186,17 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
         onPanel={onPanel}
       />
 
+      {errorCarga && (
+        <div role="alert" className="mx-auto mb-4 flex max-w-6xl items-center justify-between gap-3 rounded-xl bg-red-100 p-3 text-red-800 dark:bg-red-900/40 dark:text-red-300">
+          <p className="min-w-0 text-sm font-medium">
+            No se pudieron cargar los datos ({errorCarga}). Lo que ves puede estar incompleto.
+          </p>
+          <button onClick={cargarDatos} disabled={cargando} className="h-11 shrink-0 rounded-lg bg-red-600 px-4 font-bold text-white disabled:opacity-50">
+            {cargando ? 'Cargando…' : 'Reintentar'}
+          </button>
+        </div>
+      )}
+
       <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
         {/* ----- Columna izquierda: escáner y carrito ----- */}
         <section className="rounded-xl bg-superficie p-4 shadow md:col-span-2">
@@ -234,7 +252,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
             />
           </div>
           {resumen && <ResumenTurno resumen={resumen} />}
-          <UltimasVentas ventas={ventas} puedeAnular={puedeAnular} onAnular={(venta) => setVentana({ tipo: 'anular', venta })} />
+          {ventas && <UltimasVentas ventas={ventas} puedeAnular={puedeAnular} onAnular={(venta) => setVentana({ tipo: 'anular', venta })} />}
         </aside>
       </div>
 

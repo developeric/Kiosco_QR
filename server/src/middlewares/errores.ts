@@ -4,7 +4,7 @@
 import type { NextFunction, Request, Response } from 'express'
 import { ErrorHttp } from '../utils/ErrorHttp.js'
 
-export function manejarErrores(error: Error, _req: Request, res: Response, _next: NextFunction) {
+export function manejarErrores(error: Error, req: Request, res: Response, _next: NextFunction) {
   // Errores "esperados" (datos inválidos, no encontrado, etc.): devolvemos su código y mensaje.
   // instanceof pregunta si el error fue creado con la clase ErrorHttp.
   if (error instanceof ErrorHttp) {
@@ -20,6 +20,7 @@ export function manejarErrores(error: Error, _req: Request, res: Response, _next
 
   // Errores inesperados (se cayó la base, un bug...): los mostramos en la terminal
   // y al cliente le mandamos un mensaje genérico, sin detalles internos.
-  console.error(error)
+  // Se anota qué pedido falló y el código del error (por ejemplo ECONNRESET o 57P01) para poder encontrar la causa en los logs.
+  console.error(`[500] ${req.method} ${req.originalUrl} · código: ${(error as { code?: string }).code ?? '—'} ·`, error)
   res.status(500).json({ error: 'Error interno del servidor' })
 }

@@ -18,9 +18,40 @@ export const pool = new pg.Pool({
   ssl: usarSsl ? { rejectUnauthorized: false } : undefined,
   // En Vercel (muchas copias del servidor a la vez) cada una usa pocas conexiones para no agotar las de Supabase.
   max: Number(process.env.DB_MAX_CONEXIONES) || (process.env.VERCEL ? 3 : 10),
+  // Si no consigue conexión en 10 s, falla con un error claro en vez de quedarse esperando hasta que Vercel corta.
+  connectionTimeoutMillis: 10_000,
+  // Las conexiones inactivas se cierran a los 10 s: en Vercel el servidor "se congela" entre pedidos y el pooler de
+  // Supabase puede cortar conexiones viejas; así no se reusa una conexión muerta.
+  idleTimeoutMillis: 10_000,
+  keepAlive: true,
 })
 // Un corte momentáneo de la base no tiene que tirar abajo el servidor
 pool.on('error', (error) => console.error('Error en una conexión inactiva de la base:', error.message))
+
+// Cada conexión nueva queda con un oyente de errores. Sin él, si una conexión EN USO se corta (el pooler la cerró, falló la red),
+// Node lo trata como una excepción sin atrapar y tira abajo TODO el proceso: fallan también los demás pedidos que estaban en curso.
+// Con el oyente, el corte llega solo como un error de esa consulta, que se puede reintentar o mostrar.
+pool.on('connect', (cliente) => {
+  cliente.on('error', (error) => console.error('Error en una conexión en uso de la base:', error.message))
+})
+
+// Errores de conexión pasajeros (la conexión se cortó, el pooler la cerró...). NO son errores de la consulta.
+const ERRORES_PASAJEROS = /Connection terminated|ECONNRESET|EPIPE|ETIMEDOUT|terminating connection|timeout exceeded when trying to connect|57P01|08006|08003/i
+
+// Las LECTURAS (SELECT) que fallan por un corte pasajero se reintentan una vez con una conexión nueva.
+// Las escrituras no se reintentan: si el corte llegó después de ejecutarse, quedarían duplicadas.
+const consultaOriginal = pool.query.bind(pool) as (...args: unknown[]) => Promise<unknown>
+;(pool as unknown as { query: (...args: unknown[]) => Promise<unknown> }).query = async (...args: unknown[]) => {
+  const texto = typeof args[0] === 'string' ? args[0] : ((args[0] as { text?: string })?.text ?? '')
+  const esLectura = /^\s*(select|with)\b/i.test(texto) && !/\b(insert|update|delete)\b/i.test(texto)
+  try {
+    return await consultaOriginal(...args)
+  } catch (error) {
+    if (!esLectura || !ERRORES_PASAJEROS.test(String((error as Error)?.message ?? error) + ((error as { code?: string })?.code ?? ''))) throw error
+    console.warn('Lectura reintentada tras un corte de conexión:', (error as Error).message)
+    return consultaOriginal(...args)
+  }
+}
 
 // Tipo de lo que se puede usar para hacer consultas: el pool o un cliente dentro de una transacción.
 export type Consultable = pg.Pool | pg.PoolClient
@@ -31,14 +62,26 @@ export type Consultable = pg.Pool | pg.PoolClient
 //
 // <T> es el tipo de lo que devuelve la función que le pasamos (genérico).
 export async function conTransaccion<T>(trabajo: (cliente: pg.PoolClient) => Promise<T>): Promise<T> {
-  const cliente = await pool.connect()
+  // Si la conexión estaba muerta, falla el BEGIN (todavía no se ejecutó nada): se descarta y se prueba con una nueva.
+  let cliente = await pool.connect()
   try {
     await cliente.query('BEGIN')
+  } catch (error) {
+    cliente.release(true) // true = tirar esta conexión, no devolverla al pool
+    if (!ERRORES_PASAJEROS.test(String((error as Error)?.message ?? error) + ((error as { code?: string })?.code ?? ''))) throw error
+    console.warn('Transacción reintentada tras un corte de conexión:', (error as Error).message)
+    cliente = await pool.connect()
+    await cliente.query('BEGIN').catch((e) => {
+      cliente.release(true)
+      throw e
+    })
+  }
+  try {
     const resultado = await trabajo(cliente)
     await cliente.query('COMMIT')
     return resultado
   } catch (error) {
-    await cliente.query('ROLLBACK') // si algo falló, se deshace todo
+    await cliente.query('ROLLBACK').catch(() => {}) // si algo falló, se deshace todo (si la conexión murió, no tapamos el error real)
     throw error // y el error sigue su camino hasta el middleware de errores
   } finally {
     cliente.release()
