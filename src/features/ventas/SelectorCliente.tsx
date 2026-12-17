@@ -4,7 +4,6 @@ import { LuUserPlus, LuX } from 'react-icons/lu'
 import * as clientesApi from '../../api/clientes.api'
 import { formatearPesos } from '../../utils/dinero'
 import type { Cliente } from '../../types'
-import { esTactil } from '../../utils/tactil'
 
 interface Props {
   elegido: Cliente | null
@@ -59,7 +58,6 @@ export default function SelectorCliente({ elegido, onElegir }: Props) {
           setTexto(e.target.value)
           setError('')
         }}
-        autoFocus={!esTactil()}
         placeholder="Buscar o crear cliente"
         className="w-full rounded-lg border-2 border-blue-400 bg-superficie p-2 text-sm outline-none placeholder:text-texto-tenue focus:border-blue-600"
       />

@@ -2,6 +2,7 @@
 //   - PC: quién atiende y todas las acciones a la vista (fiados, panel, inventario, cerrar turno).
 //   - Celular: una sola fila con quién atiende, el Panel (dueño) y el modo oscuro; lo demás va en la barra de abajo.
 import type { ReactNode } from 'react'
+import BotonTema from '../../components/BotonTema'
 import { LuBoxes, LuChartColumn, LuLockKeyhole, LuNotebookPen, LuUser } from 'react-icons/lu'
 import type { Usuario } from '../../types'
 
@@ -42,6 +43,8 @@ export default function BarraSuperior({ usuario, onCerrarTurno, onFiados, onInve
             <span className="sr-only">Atendiendo: </span>
             <b>{usuario.nombre}</b>
           </span>
+          {/* El dueño cambia el modo en Ajustes; el empleado, acá */}
+          {!onPanel && <BotonTema className="shrink-0" />}
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {onPanel && (
@@ -56,6 +59,7 @@ export default function BarraSuperior({ usuario, onCerrarTurno, onFiados, onInve
       <div className="hidden flex-wrap items-center justify-between gap-2 md:flex">
         <span className="flex items-center gap-2">
           <LuUser className="text-texto-suave" /> Atendiendo: <b>{usuario.nombre}</b>
+          {!onPanel && <BotonTema />}
         </span>
         {/* Con el menú lateral abierto (desde lg) estos botones se esconden: ya están ahí */}
         <div className="acciones-pc flex flex-wrap items-center gap-2">

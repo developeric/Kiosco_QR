@@ -24,7 +24,6 @@ import type { Categoria, Producto, ResultadoImportacion } from '../../types'
 import ImportarModal from './ImportarModal'
 import ProductoFormModal from './ProductoFormModal'
 import StockModal from './StockModal'
-import { esTactil } from '../../utils/tactil'
 
 interface Props {
   onVolver: () => void
@@ -149,7 +148,6 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
 
   const cerrarVentana = () => {
     setVentana(null)
-    if (!esTactil()) busquedaRef.current?.focus() // listo para escanear el siguiente (en el celular no: abriría el teclado)
   }
 
   const darDeBaja = async (producto: Producto) => {
@@ -205,7 +203,6 @@ export default function PantallaInventario({ onVolver, onAdministracion, textoVo
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               onKeyDown={enterEnBusqueda}
-              autoFocus={!esTactil()}
               placeholder="Buscar o escanear un código"
               className="w-full rounded-lg border-2 border-blue-400 bg-superficie p-2 pr-11 pl-9 outline-none placeholder:text-texto-tenue focus:border-blue-600"
             />

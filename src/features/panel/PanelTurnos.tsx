@@ -38,9 +38,9 @@ function Estado({ t }: { t: Turno }) {
 
 function Linea({ texto, valor, fuerte = false }: { texto: string; valor: string; fuerte?: boolean }) {
   return (
-    <div className={`flex justify-between ${fuerte ? 'font-semibold' : 'text-texto-suave'}`}>
-      <span>{texto}</span>
-      <span className="tabular-nums">{valor}</span>
+    <div className={`flex items-baseline justify-between gap-3 py-2 ${fuerte ? 'font-semibold' : ''}`}>
+      <span className={fuerte ? '' : 'text-texto-suave'}>{texto}</span>
+      <span className="shrink-0 text-base font-semibold tabular-nums">{valor}</span>
     </div>
   )
 }
@@ -71,7 +71,7 @@ export default function PanelTurnos() {
                   <Estado t={t} />
                 </div>
 
-                <div className="mt-3 space-y-0.5 border-t border-borde pt-2 text-sm">
+                <div className="mt-3 divide-y divide-borde border-t border-borde text-sm">
                   <Linea texto="Empezó con" valor={formatearPesos(t.efectivo_inicial)} />
                   <Linea texto={`Vendido (${t.ventas})`} valor={formatearPesos(t.total_vendido)} />
                   {t.cobros_fiado > 0 && <Linea texto="Cobrado de fiados" valor={formatearPesos(t.cobros_fiado)} />}

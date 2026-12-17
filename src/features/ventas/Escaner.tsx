@@ -1,45 +1,26 @@
 // Campo del lector de código de barras + buscador por nombre.
 // La pistola "escribe" el código como un teclado y al final manda Enter.
 // Si en cambio se escribe un nombre, van apareciendo los productos que coinciden.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { LuCamera, LuScanBarcode } from 'react-icons/lu'
 import CamaraEscaner from '../../components/CamaraEscaner'
 import { formatearPesos } from '../../utils/dinero'
 import { normalizar } from '../../utils/texto'
 import type { Producto } from '../../types'
-import { esTactil } from '../../utils/tactil'
 
 interface Props {
   productos: Producto[]
   onEncontrado: (producto: Producto) => void
   onNoEncontrado: (codigo: string) => void
-  bloqueado: boolean // true cuando hay una ventana abierta: ahí no hay que robarle el foco
-  senalEnfocar: number // cada vez que cambia este número, el cursor vuelve al escáner (ej.: después de cobrar)
 }
 
 const MAX_SUGERENCIAS = 8
-// En celulares (pantalla táctil) NO se vuelve a enfocar el campo solo: abriría el teclado a cada toque.
 
-export default function Escaner({ productos, onEncontrado, onNoEncontrado, bloqueado, senalEnfocar }: Props) {
+export default function Escaner({ productos, onEncontrado, onNoEncontrado }: Props) {
   const [codigo, setCodigo] = useState('')
   const [marcado, setMarcado] = useState(0) // cuál sugerencia está resaltada (flechas arriba/abajo)
   const [camara, setCamara] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-
-  const enfocar = () => {
-    if (!esTactil()) inputRef.current?.focus()
-  }
-
-  // Cuando se cierra una ventana (bloqueado pasa a false) o llega la señal, el cursor vuelve al escáner.
-  useEffect(() => {
-    if (!bloqueado) enfocar()
-  }, [bloqueado, senalEnfocar])
-
-  // ¿El cursor está en OTRO campo de texto? (ej.: "Paga con"). Ahí no hay que sacárselo.
-  const otroCampoActivo = () => {
-    const activo = document.activeElement
-    return activo !== inputRef.current && activo !== null && ['INPUT', 'SELECT', 'TEXTAREA'].includes(activo.tagName)
-  }
 
   // Sugerencias: solo si lo escrito tiene alguna letra. Un código de barras son solo números
   // y la pistola escribe muy rápido: ahí no tiene sentido mostrar una lista.
@@ -63,7 +44,6 @@ export default function Escaner({ productos, onEncontrado, onNoEncontrado, bloqu
     onEncontrado(producto)
     setCodigo('')
     setMarcado(0)
-    enfocar()
   }
 
   // Un código leído con la cámara se trata igual que uno escrito + Enter
@@ -110,16 +90,6 @@ export default function Escaner({ productos, onEncontrado, onNoEncontrado, bloqu
           setMarcado(0)
         }}
         onKeyDown={manejarTecla}
-        // Si pierde el foco por un click en un botón, lo recupera enseguida para que la pistola
-        // siempre escriba acá. Pero NO si el cursor pasó a otro campo (ej.: "Paga con"),
-        // ni si hay una ventana abierta. El chequeo se hace DENTRO del setTimeout: para ese momento
-        // React ya pudo haber puesto el cursor en un campo nuevo (ej.: el de "Mixto").
-        onBlur={() => {
-          if (bloqueado) return
-          setTimeout(() => {
-            if (!otroCampoActivo()) enfocar()
-          }, 0)
-        }}
         placeholder="Escaneá o buscá"
         autoComplete="off"
         role="combobox"

@@ -9,7 +9,7 @@ export const resumen = (desde: string, hasta: string) => pedir<Resumen>(`/panel/
 export const ventas = (desde: string, hasta: string, limite = 100) =>
   pedir<Venta[]>(`/panel/ventas?${periodo(desde, hasta)}&limite=${limite}`)
 export const masVendidos = (desde: string, hasta: string) =>
-  pedir<MasVendido[]>(`/panel/mas-vendidos?${periodo(desde, hasta)}&limite=15`)
+  pedir<MasVendido[]>(`/panel/mas-vendidos?${periodo(desde, hasta)}&limite=100`)
 export const stockBajo = () => pedir<StockBajo[]>('/panel/stock-bajo')
 export const turnos = () => pedir<Turno[]>('/panel/turnos?limite=30')
 export const fiados = () => pedir<Fiados>('/panel/fiados')

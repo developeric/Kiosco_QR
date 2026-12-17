@@ -11,7 +11,6 @@ import { guardarSesion } from '../../api/sesion'
 import BotonInstalar from '../../components/BotonInstalar'
 import Mensaje from '../../components/Mensaje'
 import type { Usuario } from '../../types'
-import { esTactil } from '../../utils/tactil'
 
 // Las "props" son los datos que un componente recibe de su padre (App.tsx).
 interface Props {
@@ -120,7 +119,6 @@ export default function Login({ onLogin }: Props) {
             <input
               type="password" // muestra puntitos en vez de los números
               inputMode="numeric" // en celulares abre el teclado numérico
-              autoFocus={!esTactil()}
               disabled={bloqueo > 0}
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} // borra todo lo que no sea número

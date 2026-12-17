@@ -11,8 +11,8 @@ interface Props {
 export default function Fila({ texto, monto, fuerte, color = '' }: Props) {
   return (
     <p className={`flex justify-between gap-2 text-sm ${fuerte ? 'font-bold' : ''} ${color}`}>
-      <span>{texto}</span>
-      <span className="tabular-nums">{formatearPesos(monto)}</span>
+      <span className="min-w-0 truncate">{texto}</span>
+      <span className="shrink-0 tabular-nums">{formatearPesos(monto)}</span>
     </p>
   )
 }

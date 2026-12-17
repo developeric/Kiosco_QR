@@ -6,7 +6,6 @@ import InputDinero from '../../components/InputDinero'
 import Mensaje from '../../components/Mensaje'
 import { boton } from '../../components/botones'
 import type { Turno, Usuario } from '../../types'
-import { esTactil } from '../../utils/tactil'
 
 interface Props {
   usuario: Usuario
@@ -55,7 +54,6 @@ export default function AbrirTurno({ usuario, onTurnoAbierto, onSalir, onInventa
             setEfectivo(v)
             setError('')
           }}
-          autoFocus={!esTactil()}
           className="text-2xl"
         />
         <button type="submit" className={`${boton.exito} mt-4 w-full`}>

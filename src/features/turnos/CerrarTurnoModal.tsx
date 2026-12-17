@@ -1,6 +1,6 @@
 // Ventana de cierre de turno: muestra cuánto debería haber, pide lo contado y muestra el arqueo.
 import { useState } from 'react'
-import { LuCircleAlert, LuCircleCheck, LuLockKeyhole, LuLogOut, LuX } from 'react-icons/lu'
+import { LuCircleAlert, LuCircleCheck, LuLockKeyhole, LuLogOut, LuRotateCcw, LuX } from 'react-icons/lu'
 import * as turnosApi from '../../api/turnos.api'
 import Fila from '../../components/Fila'
 import InputDinero from '../../components/InputDinero'
@@ -9,7 +9,6 @@ import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
 import { formatearPesos } from '../../utils/dinero'
 import type { CierreTurno, ResumenTurno } from '../../types'
-import { esTactil } from '../../utils/tactil'
 
 interface Props {
   resumen: ResumenTurno | null
@@ -29,18 +28,28 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
   const [contado, setContado] = useState<number | null>(null)
   const [cierre, setCierre] = useState<CierreTurno | null>(null)
   const [error, setError] = useState('')
+  const [revisando, setRevisando] = useState(false) // paso intermedio: la cuenta no da, ¿contar de nuevo o confirmar?
 
-  const confirmar = async (e: React.FormEvent) => {
+  // Cuánto falta (negativo) o sobra (positivo) según lo que se ve en pantalla; el servidor hace la cuenta definitiva.
+  const diferenciaPrevia = resumen && contado !== null ? contado - resumen.deberiaHaberEfectivo : 0
+
+  const cerrar = async () => {
+    try {
+      setCierre(await turnosApi.cerrar(contado))
+    } catch (err) {
+      setError((err as Error).message)
+      setRevisando(false)
+    }
+  }
+
+  const continuar = (e: React.FormEvent) => {
     e.preventDefault()
     if (contado === null) {
       setError('Ingresá lo que contaste (si no hay nada, poné 0)')
       return
     }
-    try {
-      setCierre(await turnosApi.cerrar(contado))
-    } catch (err) {
-      setError((err as Error).message)
-    }
+    if (diferenciaPrevia !== 0) setRevisando(true)
+    else cerrar()
   }
 
   // ----- Paso 2: resultado del arqueo -----
@@ -72,10 +81,35 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
     )
   }
 
+  // ----- Paso intermedio: no coincide, avisar cuánto y dejar elegir -----
+  if (revisando && resumen && contado !== null) {
+    const falta = diferenciaPrevia < 0
+    return (
+      <Modal titulo="La caja no coincide" icono={<LuCircleAlert className={falta ? 'text-red-600' : 'text-amber-600'} />}>
+        <Fila texto="Efectivo que deberías tener" monto={resumen.deberiaHaberEfectivo} />
+        <Fila texto="Contaste" monto={contado} />
+        <p className={`mt-2 flex justify-between rounded p-2 text-lg font-bold ${falta ? COLOR_RESULTADO.falta : COLOR_RESULTADO.sobra}`}>
+          <span>{falta ? 'Falta' : 'Sobra'}</span>
+          <span>{formatearPesos(Math.abs(diferenciaPrevia))}</span>
+        </p>
+        <p className="mt-3 text-sm text-texto-suave">Volvé a contar el efectivo del cajón. Si el número es correcto, confirmá y el turno se cierra con esa diferencia.</p>
+        {error && <Mensaje tipo="error" texto={error} className="mt-2" />}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setRevisando(false)} className={`${boton.secundario} whitespace-nowrap`}>
+            <LuRotateCcw /> Contar otra vez
+          </button>
+          <button type="button" onClick={cerrar} className={boton.oscuro}>
+            <LuLockKeyhole /> Confirmar
+          </button>
+        </div>
+      </Modal>
+    )
+  }
+
   // ----- Paso 1: contar la caja -----
   return (
     <Modal titulo={resumen ? `Cerrar turno de ${resumen.usuarioNombre}` : 'Cerrar turno'} icono={<LuLockKeyhole />}>
-      <form onSubmit={confirmar}>
+      <form onSubmit={continuar}>
         {resumen && (
           <div className="mb-4 rounded-lg bg-superficie-alt p-3">
             <Fila texto="Empezaste el turno con:" monto={resumen.efectivoInicial} />
@@ -84,7 +118,7 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
             {resumen.devolucionesEfectivo > 0 && <Fila texto="− Devoluciones en efectivo:" monto={-resumen.devolucionesEfectivo} />}
             <div className="my-1 border-t border-borde" />
             <Fila texto="Efectivo que deberías tener:" monto={resumen.deberiaHaberEfectivo} fuerte />
-            <Fila texto="Transferencias que deberían haber llegado:" monto={resumen.deberiaHaberTransferencia} />
+            <Fila texto="Transferencias que deberían llegar:" monto={resumen.deberiaHaberTransferencia} />
             {resumen.ventasFiado > 0 && (
               <p className="mt-1 text-xs text-texto-tenue">Lo fiado ({formatearPesos(resumen.ventasFiado)}) no se cuenta: todavía no se cobró.</p>
             )}
@@ -99,7 +133,6 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
             setContado(v)
             setError('')
           }}
-          autoFocus={!esTactil()}
           className="text-2xl"
         />
         {error && <Mensaje tipo="error" texto={error} className="mt-2" />}

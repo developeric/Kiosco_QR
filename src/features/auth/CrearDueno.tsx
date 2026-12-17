@@ -9,7 +9,6 @@ import { guardarSesion } from '../../api/sesion'
 import Mensaje from '../../components/Mensaje'
 import { boton } from '../../components/botones'
 import type { Usuario } from '../../types'
-import { esTactil } from '../../utils/tactil'
 
 const CAMPO = 'w-full rounded-lg border-2 border-blue-400 bg-superficie p-3 outline-none placeholder:text-texto-tenue focus:border-blue-600'
 
@@ -59,7 +58,7 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
           <label htmlFor="nombre" className="mb-1 block text-sm text-texto-suave">
             Tu nombre (usuario)
           </label>
-          <input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} autoFocus={!esTactil()} className={CAMPO} />
+          <input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} className={CAMPO} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>

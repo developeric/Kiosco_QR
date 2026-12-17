@@ -1,5 +1,6 @@
 // Más vendidos del período y productos que hay que reponer.
-import { LuPackageX, LuTrophy } from 'react-icons/lu'
+import { useState } from 'react'
+import { LuChevronDown, LuPackageX, LuTrophy } from 'react-icons/lu'
 import * as api from '../../api/panel.api'
 import Cargable from '../../components/Cargable'
 import Tarjeta from '../../components/Tarjeta'
@@ -7,9 +8,19 @@ import { useDatos } from '../../hooks/useDatos'
 import { formatearNumero, formatearPesos } from '../../utils/dinero'
 import { useContextoPagina } from './contexto'
 
+const DE_A_POCOS = 5
+
 export default function PanelProductos() {
+  const [visibles, setVisibles] = useState(DE_A_POCOS)
   const { rango, version } = useContextoPagina()
   const vendidos = useDatos(() => api.masVendidos(rango.desde, rango.hasta), [rango.desde, rango.hasta, version])
+
+  // Al cambiar de período se vuelve a mostrar solo los primeros
+  const [periodo, setPeriodo] = useState(rango.desde + rango.hasta)
+  if (periodo !== rango.desde + rango.hasta) {
+    setPeriodo(rango.desde + rango.hasta)
+    setVisibles(DE_A_POCOS)
+  }
   const bajos = useDatos(api.stockBajo, [version])
 
   return (
@@ -25,7 +36,7 @@ export default function PanelProductos() {
             ) : (
               <Tarjeta>
                 <ol className="space-y-3">
-                  {lista.map((p, i) => (
+                  {lista.slice(0, visibles).map((p, i) => (
                     <li key={p.nombre}>
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="min-w-0 truncate">
@@ -44,6 +55,14 @@ export default function PanelProductos() {
                     </li>
                   ))}
                 </ol>
+                {lista.length > visibles && (
+                  <button
+                    onClick={() => setVisibles((v) => v + DE_A_POCOS)}
+                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-superficie-alt py-2 text-sm font-medium hover:bg-superficie-hover"
+                  >
+                    <LuChevronDown /> Ver más
+                  </button>
+                )}
               </Tarjeta>
             )
           }

@@ -6,7 +6,6 @@ import Mensaje, { type TipoMensaje } from '../../components/Mensaje'
 import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
 import type { Usuario, UsuarioAdmin } from '../../types'
-import { esTactil } from '../../utils/tactil'
 
 const CAMPO = 'w-full rounded-lg border-2 border-blue-400 bg-superficie p-3 outline-none placeholder:text-texto-tenue focus:border-blue-600'
 const ACCION = 'inline-flex h-8 w-8 items-center justify-center rounded hover:bg-superficie-hover'
@@ -167,12 +166,11 @@ export default function SeccionEmpleados({ onEntrarComo }: Props) {
         >
           <form onSubmit={ventana.tipo === 'crear' ? crear : resetear} className="grid gap-3">
             {ventana.tipo === 'crear' && (
-              <input value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus={!esTactil()} maxLength={40} placeholder="Nombre (usuario)" className={CAMPO} />
+              <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} placeholder="Nombre (usuario)" className={CAMPO} />
             )}
             <input
               value={pin}
               onChange={(e) => setPin(soloNumeros(e.target.value))}
-              autoFocus={ventana.tipo === 'pin' && !esTactil()}
               inputMode="numeric"
               placeholder="PIN (4 a 6 números)"
               className={`${CAMPO} text-center tracking-widest`}

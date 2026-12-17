@@ -51,7 +51,6 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
   const [ventana, setVentana] = useState<Ventana>(null)
-  const [senalEnfocar, setSenalEnfocar] = useState(0) // al sumarle 1, el cursor vuelve al escáner
 
   // Un solo temporizador: un aviso nuevo no se borra antes de tiempo por culpa del anterior.
   // La confirmación de venta dura más (hay que alcanzar a leerla con la mano ocupada); los errores, todavía más.
@@ -137,7 +136,6 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
       mostrarMensaje((err as Error).message, 'error')
     } finally {
       setCobrando(false)
-      setSenalEnfocar((n) => n + 1) // listo para escanear la próxima venta
     }
   }
 
@@ -209,8 +207,6 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
             productos={productos}
             onEncontrado={agregar}
             onNoEncontrado={(codigo) => mostrarMensaje(`No existe un producto con el código ${codigo}`, 'error')}
-            bloqueado={ventana !== null}
-            senalEnfocar={senalEnfocar}
           />
           {/* Celular: el aviso flota pegado abajo, donde está el pulgar y la vista después de cobrar.
               PC: queda en línea, debajo del escáner. */}
