@@ -229,7 +229,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
               onEditar={(producto) => setVentana({ tipo: 'editarPrecio', producto })}
             />
           </div>
-          <Carrito items={carrito.items} onCambiarCantidad={cambiarCantidad} onQuitar={quitarConDeshacer} resaltado={resaltado} />
+          <Carrito items={carrito.items} onCambiarCantidad={cambiarCantidad} onQuitar={quitarConDeshacer} onCambiarEnvase={carrito.cambiarEnvase} resaltado={resaltado} />
         </section>
 
         {/* ----- Columna derecha ----- */}

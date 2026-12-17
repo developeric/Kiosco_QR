@@ -1,7 +1,7 @@
 // Pantalla cuando la caja tiene un turno abierto de OTRA persona.
 // Una caja = un turno: para vender, primero se cuenta la caja y se cierra ese turno.
 import { useState } from 'react'
-import { LuBoxes, LuChartColumn, LuLockKeyhole, LuLogOut, LuUserRound } from 'react-icons/lu'
+import { LuBoxes, LuChartColumn, LuLockKeyhole, LuUserRound } from 'react-icons/lu'
 import { boton } from '../../components/botones'
 import type { ResumenTurno, Turno } from '../../types'
 import * as turnosApi from '../../api/turnos.api'
@@ -10,12 +10,11 @@ import CerrarTurnoModal from './CerrarTurnoModal'
 interface Props {
   turno: Turno
   onTurnoCerrado: () => void
-  onSalir: () => void
   onInventario?: () => void // solo llega si es el dueño
   onPanel?: () => void // solo llega si es el dueño
 }
 
-export default function TurnoDeOtro({ turno, onTurnoCerrado, onSalir, onInventario, onPanel }: Props) {
+export default function TurnoDeOtro({ turno, onTurnoCerrado, onInventario, onPanel }: Props) {
   const [cerrando, setCerrando] = useState(false)
   const [resumen, setResumen] = useState<ResumenTurno | null>(null)
 
@@ -52,9 +51,6 @@ export default function TurnoDeOtro({ turno, onTurnoCerrado, onSalir, onInventar
             <LuBoxes /> Gestionar inventario
           </button>
         )}
-        <button onClick={onSalir} className="flex items-center justify-center gap-1 text-sm text-texto-suave hover:underline">
-          <LuLogOut /> Salir
-        </button>
       </div>
       {cerrando && <CerrarTurnoModal resumen={resumen} onCancelar={() => setCerrando(false)} onTerminar={onTurnoCerrado} textoTerminar="Abrir mi turno" />}
     </div>

@@ -6,6 +6,7 @@ import { operaciones, type OperacionPendiente } from './cola'
 import { leerSesion, leerToken } from '../api/sesion'
 import { formatearPesos } from '../utils/dinero'
 import type { Cliente, ItemCarrito, MedioPago, Pago, Producto, ResumenTurno, Turno, Venta, VentaCreada } from '../types'
+import { precioFinal } from '../utils/envase'
 
 const redondear = (n: number) => Math.round(n * 100) / 100
 
@@ -28,7 +29,7 @@ export function datosBase() {
 
 // ----- Lo que se le muestra a quien cobra (lo mismo que contestaría el servidor) -----
 export function calcularVenta(items: ItemCarrito[], pago: Pago): VentaCreada & { medioPago: MedioPago } {
-  const total = redondear(items.reduce((s, i) => s + i.precioVenta * i.cantidad, 0))
+  const total = redondear(items.reduce((s, i) => s + precioFinal(i) * i.cantidad, 0))
   const efectivo = pago.efectivo ?? 0
   const transferencia = pago.transferencia ?? 0
   const fiado = pago.clienteId ? redondear(total - efectivo - transferencia) : 0
@@ -114,7 +115,7 @@ export async function superponerResumen(base: ResumenTurno | null): Promise<Resu
     sumado.ventasFiado = redondear(sumado.ventasFiado + v.fiado)
     sumado.deberiaHaberEfectivo = redondear(sumado.deberiaHaberEfectivo + ef)
     sumado.deberiaHaberTransferencia = redondear(sumado.deberiaHaberTransferencia + tr)
-    if (sumado.ganancia !== null) sumado.ganancia = redondear(sumado.ganancia + items.reduce((s, i) => s + (i.precioVenta - (costos.get(i.productoId) ?? i.precioVenta)) * i.cantidad, 0))
+    if (sumado.ganancia !== null) sumado.ganancia = redondear(sumado.ganancia + items.reduce((s, i) => s + (precioFinal(i) - (costos.get(i.productoId) ?? precioFinal(i))) * i.cantidad, 0))
   }
   return sumado
 }
@@ -138,7 +139,7 @@ export function superponerVentas(ventas: Venta[]): Venta[] {
         motivoAnulacion: motivo,
         anuladaPor: anulada ? op.usuarioNombre : null,
         vendedor: op.usuarioNombre,
-        items: (op.datos.items as ItemCarrito[]).map((i) => ({ nombre: i.nombre, cantidad: i.cantidad, precioVenta: i.precioVenta })),
+        items: (op.datos.items as ItemCarrito[]).map((i) => ({ nombre: i.nombre, cantidad: i.cantidad, precioVenta: precioFinal(i) })),
         pendiente: true,
       } satisfies Venta
     })

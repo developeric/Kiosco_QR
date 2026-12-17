@@ -8,7 +8,9 @@ import { turnoDelUsuario } from './turnos.service.js'
 export interface ItemPedido {
   productoId: number
   cantidad: number
-  precioVenta?: number // solo se usa en ventas hechas sin conexión (ver OpcionesVenta)
+  precioVenta?: number // solo se usa en ventas hechas sin conexión (ver OpcionesVenta): es el precio final por unidad, envase incluido
+  traeEnvase?: boolean // bebida retornable: el cliente trae su envase (no se cobra). Por defecto NO lo trae
+  envaseCobrado?: number // sin conexión: cuánto de precioVenta era envase
 }
 
 // Datos extra de una venta:
@@ -94,19 +96,29 @@ function guardarVenta(usuarioId: number, items: ItemPedido[], pago: Pago, opcion
 
     // Sin conexión no se descarta un producto dado de baja después: la venta ya ocurrió.
     const productos = await db.query(
-      `SELECT id, nombre, precio_compra, precio_venta FROM productos WHERE id = ANY($1) ${opciones.offline ? '' : 'AND activo'}`,
+      `SELECT id, nombre, precio_compra, precio_venta, retornable, precio_envase FROM productos WHERE id = ANY($1) ${opciones.offline ? '' : 'AND activo'}`,
       [items.map((i) => i.productoId)],
     )
     const porId = new Map(productos.rows.map((p) => [p.id, p]))
 
-    let total = 0
-    for (const item of items) {
+    // Precio final por unidad de cada ítem (no se toca el objeto del producto: puede repetirse en la venta)
+    const lineas = items.map((item) => {
       const producto = porId.get(item.productoId)
       if (!producto) throw new ErrorHttp(400, `Producto inválido (id ${item.productoId})`)
-      // Con conexión manda el precio de la base. Sin conexión, el que vio y pagó el cliente.
-      if (opciones.offline && item.precioVenta !== undefined) producto.precio_venta = item.precioVenta
-      total += producto.precio_venta * item.cantidad
-    }
+      let precio = Number(producto.precio_venta)
+      let envase = 0
+      if (opciones.offline && item.precioVenta !== undefined) {
+        // Sin conexión: el precio que vio y pagó el cliente (ya trae el envase sumado si se cobró)
+        precio = item.precioVenta
+        envase = Math.min(item.envaseCobrado ?? 0, item.precioVenta)
+      } else if (producto.retornable && !item.traeEnvase) {
+        // Bebida retornable y el cliente no trae su envase: se le cobra
+        envase = Number(producto.precio_envase)
+        precio = redondear(precio + envase)
+      }
+      return { item, producto, precio, envase }
+    })
+    let total = lineas.reduce((suma, l) => suma + l.precio * l.item.cantidad, 0)
     total = redondear(total)
     if (total > MONTO_MAXIMO) throw new ErrorHttp(400, 'El total de la venta es demasiado alto')
 
@@ -148,12 +160,11 @@ function guardarVenta(usuarioId: number, items: ItemPedido[], pago: Pago, opcion
       await registrarAuditoria({ usuarioId, accion: 'venta_cargada_offline', entidad: 'ventas', entidadId: ventaId, detalle: { total, fecha: venta.rows[0].fecha } }, db)
     }
 
-    for (const item of items) {
-      const p = porId.get(item.productoId)
+    for (const { item, producto: p, precio, envase } of lineas) {
       await db.query(
-        `INSERT INTO venta_items (venta_id, producto_id, nombre, cantidad, precio_compra, precio_venta)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [ventaId, p.id, p.nombre, item.cantidad, p.precio_compra, p.precio_venta],
+        `INSERT INTO venta_items (venta_id, producto_id, nombre, cantidad, precio_compra, precio_venta, envase_cobrado)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [ventaId, p.id, p.nombre, item.cantidad, p.precio_compra, precio, envase],
       )
       await db.query('UPDATE productos SET stock = stock - $1 WHERE id = $2', [item.cantidad, p.id])
       await db.query(

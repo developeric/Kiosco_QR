@@ -3,7 +3,7 @@
 //   Trabajo: Vender · Inventario · Fiados · Ajustes · Cerrar turno   (igual que la barra del celular)
 //   Panel (solo dueño): Resumen, Ventas, Productos, Caja, Fiados
 import { useEffect, type ReactNode } from 'react'
-import { LuBoxes, LuChevronRight, LuLockKeyhole, LuLogOut, LuNotebookPen, LuPanelLeftClose, LuRefreshCw, LuSettings, LuShoppingCart } from 'react-icons/lu'
+import { LuBoxes, LuChevronRight, LuLockKeyhole, LuNotebookPen, LuPanelLeftClose, LuRefreshCw, LuSettings, LuShoppingCart } from 'react-icons/lu'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useCierreTurno } from '../features/turnos/useCierreTurno'
 import { PESTANAS } from '../features/panel/BarraInferior'
@@ -16,7 +16,6 @@ interface Props {
   esDueno: boolean
   tieneTurno: boolean // tiene un turno propio abierto
   onTurnoCerrado: () => void
-  onSalir: () => void
 }
 
 const clase = ({ isActive }: { isActive: boolean }) =>
@@ -24,7 +23,7 @@ const clase = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'bg-blue-50 font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300' : 'text-texto-suave hover:bg-superficie-hover'
   }`
 
-export default function BarraLateral({ nombre, esDueno, tieneTurno, onTurnoCerrado, onSalir }: Props) {
+export default function BarraLateral({ nombre, esDueno, tieneTurno, onTurnoCerrado }: Props) {
   const { nombre: nombreKiosco } = useConfigKiosco()
   const { abierto, alternar } = useSidebar()
   const { pathname } = useLocation()
@@ -95,7 +94,7 @@ export default function BarraLateral({ nombre, esDueno, tieneTurno, onTurnoCerra
 
           <div className="border-t border-borde p-3">
             <p className="mb-2 truncate px-2 text-xs text-texto-tenue">{nombre}</p>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center">
               {pathname.startsWith('/panel') ? (
                 <button
                   onClick={() => window.dispatchEvent(new Event('kiosco:actualizar'))}
@@ -105,17 +104,7 @@ export default function BarraLateral({ nombre, esDueno, tieneTurno, onTurnoCerra
                 >
                   <LuRefreshCw />
                 </button>
-              ) : (
-                <span className="size-10" />
-              )}
-              <button
-                onClick={() => window.confirm('¿Cerrar sesión?') && onSalir()}
-                title="Cerrar sesión"
-                aria-label="Cerrar sesión"
-                className="rounded-lg p-2 text-lg text-texto-suave hover:bg-superficie-hover"
-              >
-                <LuLogOut />
-              </button>
+              ) : null}
             </div>
           </div>
         </aside>

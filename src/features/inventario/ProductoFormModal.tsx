@@ -38,6 +38,8 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
   const [stock, setStock] = useState<number | null>(esNuevo ? null : producto.stock)
   const [stockMinimo, setStockMinimo] = useState<number | null>(producto?.stockMinimo ?? null)
   const [ventaRapida, setVentaRapida] = useState(producto?.ventaRapida ?? false)
+  const [retornable, setRetornable] = useState(producto?.retornable ?? false)
+  const [precioEnvase, setPrecioEnvase] = useState<number | null>(producto?.retornable ? producto.precioEnvase : null)
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
 
@@ -51,6 +53,9 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
       nombreRef.current?.focus()
     }
   }
+
+  // El envase retornable solo existe en la categoría Bebidas
+  const esBebida = categorias.find((c) => String(c.id) === categoriaId)?.nombre.trim().toLowerCase() === 'bebidas'
 
   const ganancia = precioCompra !== null && precioVenta !== null ? precioVenta - precioCompra : null
   // Margen sobre el costo: cuánto % le ganás a lo que te costó
@@ -67,6 +72,9 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
     if (precioVenta < precioCompra && !window.confirm('El precio de venta es menor al de compra: se vendería a pérdida. ¿Guardar igual?')) {
       return
     }
+
+    const conEnvase = esBebida && retornable
+    if (conEnvase && !precioEnvase) return setError('Poné cuánto se cobra el envase')
 
     setGuardando(true)
     try {
@@ -86,6 +94,8 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
         precioVenta,
         stockMinimo: stockMinimo ?? 0,
         ventaRapida,
+        retornable: conEnvase,
+        precioEnvase: conEnvase ? (precioEnvase ?? 0) : 0,
       }
       const guardado = esNuevo
         ? await productosApi.crear({ ...datos, stock: stock ?? 0 })
@@ -162,6 +172,26 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
             </div>
           )}
         </div>
+
+        {esBebida && (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-superficie-alt p-3">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={retornable} onChange={(e) => setRetornable(e.target.checked)} className="h-5 w-5 accent-blue-600" />
+              <span className="font-medium">Retornable</span>
+            </label>
+            {retornable && (
+              <div className="flex items-center gap-2">
+                <label htmlFor="envase" className="text-sm text-texto-suave">
+                  Precio del envase
+                </label>
+                <div className="w-36">
+                  <InputDinero id="envase" valor={precioEnvase} onChange={setPrecioEnvase} />
+                </div>
+              </div>
+            )}
+            {retornable && <p className="w-full text-xs text-texto-suave">Se cobra aparte cuando el cliente no trae su envase para reponer.</p>}
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <div>

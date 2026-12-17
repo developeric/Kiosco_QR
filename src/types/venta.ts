@@ -6,7 +6,10 @@ export interface ItemCarrito {
   productoId: number
   nombre: string
   cantidad: number
-  precioVenta: number
+  precioVenta: number // precio de la bebida SIN el envase
+  retornable?: boolean
+  precioEnvase?: number
+  traeEnvase?: boolean // el cliente trae su envase: no se le cobra. Por defecto NO
 }
 
 // Lo que se manda al cobrar. Los montos tienen que sumar el total (salvo que haya cliente: fiado).

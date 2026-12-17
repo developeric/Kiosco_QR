@@ -34,7 +34,12 @@ export function leerPedidoVenta(body: any, conPrecios = false) {
   if (pago.clienteId != null && clienteId === null) throw new ErrorHttp(400, 'Cliente inválido')
 
   return {
-    items: items.map((i: any) => ({ productoId: i.productoId, cantidad: i.cantidad, ...(conPrecios ? { precioVenta: leerMonto(i.precioVenta)! } : {}) })),
+    items: items.map((i: any) => ({
+      productoId: i.productoId,
+      cantidad: i.cantidad,
+      traeEnvase: i.traeEnvase === true,
+      ...(conPrecios ? { precioVenta: leerMonto(i.precioVenta)!, envaseCobrado: leerMonto(i.envaseCobrado) ?? 0 } : {}),
+    })),
     pago: {
       efectivo: montoOpcional(pago.efectivo, 'efectivo')!,
       transferencia: montoOpcional(pago.transferencia, 'transferencia')!,

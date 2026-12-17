@@ -121,25 +121,23 @@ export default function App() {
   const miTurnoAbierto = turno?.usuarioId === usuario.id
   const conMenu =
     pathname.startsWith('/panel') || pathname === '/inventario' || pathname === '/fiados' || pathname === '/administracion' || (pathname === '/caja' && miTurnoAbierto)
-  const alCerrarTurno = () => {
-    cargarTurno()
-    navigate('/caja')
-  }
+  // No hay "cerrar sesión" suelto: la sesión termina al cerrar el turno propio (después de ver cuánto había en caja)
+  const alCerrarTurno = salir
 
   // La caja (la pantalla de inicio "/") depende del estado del turno
   const caja = () => {
     if (turno === undefined) return <Cargando />
     if (turno === null) {
-      return <AbrirTurno usuario={usuario} onTurnoAbierto={setTurno} onSalir={salir} onInventario={irAInventario} onPanel={irAlPanel} onRecargar={cargarTurno} />
+      return <AbrirTurno usuario={usuario} onTurnoAbierto={setTurno} onInventario={irAInventario} onPanel={irAlPanel} onRecargar={cargarTurno} />
     }
     if (turno.usuarioId !== usuario.id) {
-      return <TurnoDeOtro turno={turno} onTurnoCerrado={cargarTurno} onSalir={salir} onInventario={irAInventario} onPanel={irAlPanel} />
+      return <TurnoDeOtro turno={turno} onTurnoCerrado={cargarTurno} onInventario={irAInventario} onPanel={irAlPanel} />
     }
     return (
       <PantallaVenta
         usuario={usuario}
         turnoId={turno.id}
-        onTurnoCerrado={cargarTurno}
+        onTurnoCerrado={alCerrarTurno}
         onFiados={() => navigate('/fiados')}
         onInventario={irAInventario}
         onPanel={irAlPanel}
@@ -154,7 +152,7 @@ export default function App() {
     <EstadoConexion />
     {/* Menús: abajo en el celular, a la izquierda en la PC. En la caja solo si hay turno propio (si no, se está abriendo o relevando un turno) */}
     {conMenu && (
-      <BarraLateral nombre={usuario.nombre} esDueno={esDueno} tieneTurno={miTurnoAbierto} onTurnoCerrado={alCerrarTurno} onSalir={salir} />
+      <BarraLateral nombre={usuario.nombre} esDueno={esDueno} tieneTurno={miTurnoAbierto} onTurnoCerrado={alCerrarTurno} />
     )}
     {conMenu && !pathname.startsWith('/panel') && <NavegacionInferior esDueno={esDueno} tieneTurno={miTurnoAbierto} onTurnoCerrado={alCerrarTurno} />}
     <Routes>

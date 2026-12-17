@@ -1,6 +1,7 @@
 import { pedir, ErrorApi } from './cliente'
 import { encolar, operaciones, pendientes } from '../offline/cola'
 import { datosBase, calcularVenta, nombreDeCliente, nuevoUuid, resumenDeVenta, superponerVentas } from '../offline/operaciones'
+import { envaseCobrado, precioFinal } from '../utils/envase'
 import type { ItemCarrito, Pago, Venta, VentaCreada } from '../types'
 
 
@@ -11,7 +12,7 @@ export const listar = async (limite = 5) => superponerVentas(await pedir<Venta[]
 // si el pedido llegó pero se cortó la respuesta, al repetirlo el servidor NO la guarda dos veces.
 export async function crear(items: ItemCarrito[], pago: Pago, turnoId?: number): Promise<VentaCreada & { pendiente?: boolean }> {
   const uuid = nuevoUuid()
-  const pedidoItems = items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad }))
+  const pedidoItems = items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, traeEnvase: i.traeEnvase === true }))
 
   if (pendientes().length === 0) {
     try {
@@ -29,7 +30,7 @@ export async function crear(items: ItemCarrito[], pago: Pago, turnoId?: number):
     tipo: 'venta',
     datos: {
       turnoId: turnoId && turnoId > 0 ? turnoId : null,
-      items: items.map((i) => ({ productoId: i.productoId, nombre: i.nombre, cantidad: i.cantidad, precioVenta: i.precioVenta })),
+      items: items.map((i) => ({ productoId: i.productoId, nombre: i.nombre, cantidad: i.cantidad, precioVenta: precioFinal(i), envaseCobrado: envaseCobrado(i), traeEnvase: i.traeEnvase === true })),
       pago,
       clienteNombre: await nombreDeCliente(pago.clienteId),
     },

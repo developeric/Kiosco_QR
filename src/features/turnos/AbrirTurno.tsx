@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuBoxes, LuChartColumn, LuLogOut, LuPlay, LuWallet } from 'react-icons/lu'
+import { LuBoxes, LuChartColumn, LuPlay, LuWallet } from 'react-icons/lu'
 import { ErrorApi } from '../../api/cliente'
 import * as turnosApi from '../../api/turnos.api'
 import InputDinero from '../../components/InputDinero'
@@ -10,13 +10,12 @@ import type { Turno, Usuario } from '../../types'
 interface Props {
   usuario: Usuario
   onTurnoAbierto: (turno: Turno) => void
-  onSalir: () => void
   onInventario?: () => void // solo llega si es el dueño
   onPanel?: () => void // solo llega si es el dueño
   onRecargar: () => void // si alguien abrió un turno mientras tanto, se vuelve a consultar
 }
 
-export default function AbrirTurno({ usuario, onTurnoAbierto, onSalir, onInventario, onPanel, onRecargar }: Props) {
+export default function AbrirTurno({ usuario, onTurnoAbierto, onInventario, onPanel, onRecargar }: Props) {
   const [efectivo, setEfectivo] = useState<number | null>(null)
   const [error, setError] = useState('')
 
@@ -69,13 +68,6 @@ export default function AbrirTurno({ usuario, onTurnoAbierto, onSalir, onInventa
             <LuBoxes /> Gestionar inventario
           </button>
         )}
-        <button
-          type="button"
-          onClick={onSalir}
-          className="mt-3 flex w-full items-center justify-center gap-1 text-sm text-texto-suave hover:underline"
-        >
-          <LuLogOut /> Salir
-        </button>
       </form>
     </div>
   )

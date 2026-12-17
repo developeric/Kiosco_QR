@@ -5,7 +5,8 @@ import { registrarAuditoria } from './auditoria.service.js'
 // "AS precioCompra" renombra las columnas al estilo de JavaScript (camelCase).
 const CAMPOS = `id, codigo, nombre, categoria_id AS "categoriaId",
   precio_compra AS "precioCompra", precio_venta AS "precioVenta",
-  stock, stock_minimo AS "stockMinimo", venta_rapida AS "ventaRapida"`
+  stock, stock_minimo AS "stockMinimo", venta_rapida AS "ventaRapida",
+  retornable, precio_envase AS "precioEnvase"`
 
 // Datos que se pueden editar de un producto (el stock NO: se cambia con movimientos, para dejar historial)
 export interface DatosProducto {
@@ -16,6 +17,19 @@ export interface DatosProducto {
   precioVenta: number
   stockMinimo: number
   ventaRapida: boolean
+  retornable: boolean // solo bebidas
+  precioEnvase: number // lo que se cobra el envase si el cliente no trae el suyo
+}
+
+// Solo la categoría Bebidas puede tener envase retornable
+async function revisarRetornable(datos: DatosProducto, db: Consultable) {
+  if (!datos.retornable) {
+    datos.precioEnvase = 0
+    return
+  }
+  const { rows } = await db.query('SELECT nombre FROM categorias WHERE id = $1', [datos.categoriaId])
+  if (!rows[0] || rows[0].nombre.trim().toLowerCase() !== 'bebidas') throw new ErrorHttp(400, 'Solo los productos de la categoría Bebidas pueden ser retornables')
+  if (!(datos.precioEnvase > 0)) throw new ErrorHttp(400, 'Poné cuánto se cobra el envase')
 }
 
 // Traduce los errores de la base que son "culpa del pedido" a mensajes claros.
@@ -46,11 +60,12 @@ export async function buscarPorCodigo(codigo: string) {
 // Crea el producto y, si arranca con stock, deja el movimiento "Stock inicial" en el historial.
 export function crearProducto(datos: DatosProducto & { stock: number }, usuarioId: number) {
   return conTransaccion(async (db) => {
+    await revisarRetornable(datos, db)
     // RETURNING devuelve la fila recién creada, así no hace falta otra consulta.
     const { rows } = await db
       .query(
-        `INSERT INTO productos (codigo, nombre, categoria_id, precio_compra, precio_venta, stock, stock_minimo, venta_rapida)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ${CAMPOS}`,
+        `INSERT INTO productos (codigo, nombre, categoria_id, precio_compra, precio_venta, stock, stock_minimo, venta_rapida, retornable, precio_envase)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING ${CAMPOS}`,
         [
           datos.codigo,
           datos.nombre,
@@ -60,6 +75,8 @@ export function crearProducto(datos: DatosProducto & { stock: number }, usuarioI
           datos.stock,
           datos.stockMinimo,
           datos.ventaRapida,
+          datos.retornable,
+          datos.precioEnvase,
         ],
       )
       .catch(traducirErrorBase)
@@ -83,13 +100,14 @@ export function crearProducto(datos: DatosProducto & { stock: number }, usuarioI
 export function editarProducto(id: number, datos: DatosProducto, usuarioId: number) {
   return conTransaccion(async (db) => {
     const anterior = await buscarPorId(id, db)
+    await revisarRetornable(datos, db)
 
     const { rows } = await db
       .query(
         `UPDATE productos
          SET codigo = $1, nombre = $2, categoria_id = $3, precio_compra = $4, precio_venta = $5,
-             stock_minimo = $6, venta_rapida = $7, actualizado_en = now()
-         WHERE id = $8 RETURNING ${CAMPOS}`,
+             stock_minimo = $6, venta_rapida = $7, retornable = $8, precio_envase = $9, actualizado_en = now()
+         WHERE id = $10 RETURNING ${CAMPOS}`,
         [
           datos.codigo,
           datos.nombre,
@@ -98,6 +116,8 @@ export function editarProducto(id: number, datos: DatosProducto, usuarioId: numb
           datos.precioVenta,
           datos.stockMinimo,
           datos.ventaRapida,
+          datos.retornable,
+          datos.precioEnvase,
           id,
         ],
       )

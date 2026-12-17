@@ -94,6 +94,8 @@ CREATE TABLE productos (
   stock          INTEGER NOT NULL DEFAULT 0,        -- puede quedar negativo (se vendió algo no cargado)
   stock_minimo   INTEGER NOT NULL DEFAULT 0,
   venta_rapida   BOOLEAN NOT NULL DEFAULT FALSE,
+  retornable     BOOLEAN NOT NULL DEFAULT FALSE,    -- bebida con envase: se cobra el envase si el cliente no trae el suyo
+  precio_envase  NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (precio_envase >= 0),
   activo         BOOLEAN NOT NULL DEFAULT TRUE,
   creado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
   actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -167,7 +169,8 @@ CREATE TABLE venta_items (
   nombre          VARCHAR(120)  NOT NULL,
   cantidad        INTEGER       NOT NULL CHECK (cantidad > 0),
   precio_compra   NUMERIC(12,2) NOT NULL,
-  precio_venta    NUMERIC(12,2) NOT NULL,
+  precio_venta    NUMERIC(12,2) NOT NULL,                -- lo que se cobró por unidad (incluye el envase si se cobró)
+  envase_cobrado  NUMERIC(12,2) NOT NULL DEFAULT 0,      -- la parte de precio_venta que es envase (0 = no corresponde o lo trajo)
   actualizado_en  TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 

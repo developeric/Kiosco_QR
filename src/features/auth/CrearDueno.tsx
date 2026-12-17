@@ -6,6 +6,7 @@ import LogoKiosco from '../../components/LogoKiosco'
 import { useConfigKiosco } from '../../hooks/useConfigKiosco'
 import * as authApi from '../../api/auth.api'
 import { guardarSesion } from '../../api/sesion'
+import InputPin from '../../components/InputPin'
 import Mensaje from '../../components/Mensaje'
 import { boton } from '../../components/botones'
 import type { Usuario } from '../../types'
@@ -19,9 +20,6 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
   const [pin2, setPin2] = useState('')
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
-
-  // Solo números en los campos de PIN
-  const soloNumeros = (texto: string) => texto.replace(/\D/g, '').slice(0, 6)
 
   const crear = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -65,12 +63,10 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
             <label htmlFor="pin" className="mb-1 block text-sm text-texto-suave">
               PIN (4 a 6 números)
             </label>
-            <input
+            <InputPin
               id="pin"
-              type="password"
-              inputMode="numeric"
-              value={pin}
-              onChange={(e) => setPin(soloNumeros(e.target.value))}
+              valor={pin}
+              onChange={setPin}
               className={`${CAMPO} text-center tracking-widest`}
             />
           </div>
@@ -78,12 +74,10 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
             <label htmlFor="pin2" className="mb-1 block text-sm text-texto-suave">
               Repetí el PIN
             </label>
-            <input
+            <InputPin
               id="pin2"
-              type="password"
-              inputMode="numeric"
-              value={pin2}
-              onChange={(e) => setPin2(soloNumeros(e.target.value))}
+              valor={pin2}
+              onChange={setPin2}
               className={`${CAMPO} text-center tracking-widest`}
             />
           </div>

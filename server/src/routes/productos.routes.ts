@@ -1,9 +1,14 @@
 import express, { Router } from 'express'
 import * as productos from '../controllers/productos.controller.js'
 import { requiereLogin, soloDueno } from '../middlewares/auth.js'
+import { asegurarEsquema } from '../config/esquema.js'
 
 export const productosRoutes = Router()
 productosRoutes.use(requiereLogin) // todas estas rutas necesitan sesión iniciada
+// Las columnas del envase retornable se crean solas la primera vez (base vieja)
+productosRoutes.use((_req, _res, next) => {
+  asegurarEsquema().then(() => next(), next)
+})
 
 // Cualquier usuario logueado (lo necesita la pantalla de venta)
 productosRoutes.get('/', productos.listar)

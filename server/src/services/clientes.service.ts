@@ -16,6 +16,12 @@ export async function listarClientes() {
 }
 
 export async function crearCliente(nombre: string, telefono: string | null, usuarioId: number) {
+  // Mismo teléfono (sin importar espacios o guiones) = es la misma persona
+  const digitos = (telefono ?? '').replace(/\D/g, '')
+  if (digitos.length >= 6) {
+    const { rows } = await pool.query("SELECT nombre FROM clientes WHERE activo AND regexp_replace(coalesce(telefono, ''), '\\D', '', 'g') = $1 LIMIT 1", [digitos])
+    if (rows[0]) throw new ErrorHttp(409, `Ya hay un cliente con ese teléfono: ${rows[0].nombre}`)
+  }
   try {
     const { rows } = await pool.query(
       `INSERT INTO clientes (nombre, telefono) VALUES ($1, $2) RETURNING id, nombre, telefono`,

@@ -3,6 +3,7 @@
 //   carrito.agregar(producto) / carrito.total / carrito.vaciar() ...
 import { useState } from 'react'
 import type { ItemCarrito, Producto } from '../../types'
+import { precioFinal } from '../../utils/envase'
 
 export function useCarrito() {
   const [items, setItems] = useState<ItemCarrito[]>([])
@@ -15,7 +16,16 @@ export function useCarrito() {
         // .map devuelve un array NUEVO: en React nunca se modifica el estado directamente.
         return anterior.map((i) => (i.productoId === producto.id ? { ...i, cantidad: i.cantidad + 1 } : i))
       }
-      return [...anterior, { productoId: producto.id, nombre: producto.nombre, cantidad: 1, precioVenta: producto.precioVenta }]
+      return [
+        ...anterior,
+        {
+          productoId: producto.id,
+          nombre: producto.nombre,
+          cantidad: 1,
+          precioVenta: producto.precioVenta,
+          ...(producto.retornable ? { retornable: true, precioEnvase: producto.precioEnvase, traeEnvase: false } : {}),
+        },
+      ]
     })
   }
 
@@ -40,12 +50,16 @@ export function useCarrito() {
 
   const vaciar = () => setItems([])
 
+  // Bebida retornable: tildar si el cliente trae su envase (no se cobra)
+  const cambiarEnvase = (productoId: number, traeEnvase: boolean) =>
+    setItems((anterior) => anterior.map((i) => (i.productoId === productoId ? { ...i, traeEnvase } : i)))
+
   // Si cambia el precio de un producto que ya está en el carrito, lo actualizamos.
   const actualizarPrecio = (productoId: number, precioVenta: number) =>
     setItems((anterior) => anterior.map((i) => (i.productoId === productoId ? { ...i, precioVenta } : i)))
 
   // Valor calculado: se recalcula en cada render a partir de "items".
-  const total = items.reduce((suma, i) => suma + i.precioVenta * i.cantidad, 0)
+  const total = items.reduce((suma, i) => suma + precioFinal(i) * i.cantidad, 0)
 
-  return { items, total, agregar, cambiarCantidad, quitar, restaurar, vaciar, actualizarPrecio }
+  return { items, total, agregar, cambiarCantidad, quitar, restaurar, vaciar, actualizarPrecio, cambiarEnvase }
 }

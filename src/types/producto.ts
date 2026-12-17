@@ -9,6 +9,8 @@ export interface Producto {
   stock: number
   stockMinimo: number
   ventaRapida: boolean
+  retornable: boolean // bebida con envase: se cobra el envase si el cliente no trae el suyo
+  precioEnvase: number
 }
 
 export interface Categoria {

@@ -88,6 +88,7 @@ export default function PantallaFiados({ onVolver }: { onVolver: () => void }) {
             <button key={c.id} onClick={() => setAbierto(c)} className="flex w-full items-center justify-between gap-2 px-2 py-2 text-left hover:bg-superficie-alt">
               <span>
                 <span className="font-medium">{c.nombre}</span>
+                {c.telefono && <span className="ml-2 text-xs text-texto-suave">{c.telefono}</span>}
                 {c.ultimoMovimiento && (
                   <span className="ml-2 text-xs text-texto-tenue">último: {new Date(c.ultimoMovimiento).toLocaleDateString('es-AR')}</span>
                 )}

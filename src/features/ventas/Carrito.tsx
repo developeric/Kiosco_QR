@@ -1,18 +1,31 @@
 // Tabla con los productos de la venta en curso.
 import { LuMinus, LuPlus, LuScanBarcode, LuTrash2 } from 'react-icons/lu'
 import { formatearPesos } from '../../utils/dinero'
+import { precioFinal } from '../../utils/envase'
 import type { ItemCarrito } from '../../types'
 
 interface Props {
   items: ItemCarrito[]
   onCambiarCantidad: (productoId: number, diferencia: number) => void
   onQuitar: (productoId: number) => void
+  onCambiarEnvase: (productoId: number, traeEnvase: boolean) => void
   resaltado?: { id: number; n: number } | null // el último producto agregado (n cambia en cada toque, para repetir el destello)
 }
 
 const BOTON_CANTIDAD = 'inline-flex h-8 w-8 items-center justify-center rounded bg-superficie-alt hover:bg-superficie-hover'
 
-export default function Carrito({ items, onCambiarCantidad, onQuitar, resaltado }: Props) {
+// "Trae envase": tildado = el cliente trae el suyo (no se cobra). Destildado (lo normal) = se suma el envase al precio.
+function TraeEnvase({ item, onCambiar, id }: { item: ItemCarrito; onCambiar: Props['onCambiarEnvase']; id: string }) {
+  if (!item.retornable) return null
+  return (
+    <label htmlFor={id} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+      <input id={id} type="checkbox" checked={item.traeEnvase === true} onChange={(e) => onCambiar(item.productoId, e.target.checked)} className="h-5 w-5 accent-blue-600" />
+      Trae envase
+    </label>
+  )
+}
+
+export default function Carrito({ items, onCambiarCantidad, onQuitar, onCambiarEnvase, resaltado }: Props) {
   const claseFila = (id: number) => (resaltado?.id === id ? 'destello' : '')
   if (items.length === 0) {
     return (
@@ -23,6 +36,8 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, resaltado 
     )
   }
 
+  const hayRetornables = items.some((i) => i.retornable)
+
   return (
     <>
       {/* Celular: una tarjeta por producto (la tabla no entra en una pantalla angosta) */}
@@ -32,7 +47,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, resaltado 
             {/* Línea 1: producto y subtotal. Línea 2: cantidad, precio unitario y quitar. Compacta, para que entren más productos sobre la barra de cobro */}
             <div className="flex items-baseline justify-between gap-3">
               <p className="min-w-0 font-medium">{item.nombre}</p>
-              <p className="shrink-0 text-lg font-bold tabular-nums">{formatearPesos(item.precioVenta * item.cantidad)}</p>
+              <p className="shrink-0 text-lg font-bold tabular-nums">{formatearPesos(precioFinal(item) * item.cantidad)}</p>
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1">
@@ -51,7 +66,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, resaltado 
                 >
                   <LuPlus />
                 </button>
-                <span className="ml-2 text-sm text-texto-suave tabular-nums">× {formatearPesos(item.precioVenta)}</span>
+                <span className="ml-2 text-sm text-texto-suave tabular-nums">× {formatearPesos(precioFinal(item))}</span>
               </div>
               <button
                 onClick={() => onQuitar(item.productoId)}
@@ -61,6 +76,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, resaltado 
                 <LuTrash2 />
               </button>
             </div>
+            <TraeEnvase item={item} onCambiar={onCambiarEnvase} id={`envase-m-${item.productoId}`} />
           </li>
         ))}
       </ul>
@@ -70,6 +86,7 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, resaltado 
           <tr>
             <th className="py-2">Producto</th>
             <th className="text-center">Cantidad</th>
+            {hayRetornables && <th className="text-center">Trae envase</th>}
             <th className="text-right">Precio</th>
             <th className="text-right">Subtotal</th>
             <th className="w-10"></th>
@@ -88,8 +105,23 @@ export default function Carrito({ items, onCambiarCantidad, onQuitar, resaltado 
                   <LuPlus />
                 </button>
               </td>
-              <td className="text-right tabular-nums">{formatearPesos(item.precioVenta)}</td>
-              <td className="text-right font-medium tabular-nums">{formatearPesos(item.precioVenta * item.cantidad)}</td>
+              {hayRetornables && (
+                <td className="text-center">
+                  {item.retornable ? (
+                    <input
+                      type="checkbox"
+                      checked={item.traeEnvase === true}
+                      onChange={(e) => onCambiarEnvase(item.productoId, e.target.checked)}
+                      aria-label={`${item.nombre}: trae envase`}
+                      className="h-5 w-5 accent-blue-600"
+                    />
+                  ) : (
+                    <span className="text-texto-tenue">—</span>
+                  )}
+                </td>
+              )}
+              <td className="text-right tabular-nums">{formatearPesos(precioFinal(item))}</td>
+              <td className="text-right font-medium tabular-nums">{formatearPesos(precioFinal(item) * item.cantidad)}</td>
               <td className="text-right">
                 <button
                   onClick={() => onQuitar(item.productoId)}

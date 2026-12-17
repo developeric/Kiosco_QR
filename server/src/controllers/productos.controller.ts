@@ -33,6 +33,9 @@ function leerDatosProducto(body: any): productosService.DatosProducto {
   if (precioCompra === null || precioVenta === null) throw new ErrorHttp(400, `Precios: ${MENSAJE_MONTO_INVALIDO}`)
   if (stockMinimo === null) throw new ErrorHttp(400, `Stock mínimo: ${MENSAJE_CANTIDAD}`)
   if (body.categoriaId != null && categoriaId === null) throw new ErrorHttp(400, 'Categoría inválida')
+  const retornable = Boolean(body.retornable)
+  const precioEnvase = retornable ? leerMonto(body.precioEnvase) : 0
+  if (precioEnvase === null) throw new ErrorHttp(400, `Envase: ${MENSAJE_MONTO_INVALIDO}`)
 
   return {
     nombre,
@@ -42,6 +45,8 @@ function leerDatosProducto(body: any): productosService.DatosProducto {
     precioVenta,
     stockMinimo,
     ventaRapida: Boolean(body.ventaRapida),
+    retornable,
+    precioEnvase,
   }
 }
 

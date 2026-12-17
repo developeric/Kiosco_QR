@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 // react-icons trae miles de íconos como componentes de React.
 // "lu" es el set Lucide: se importa solo lo que se usa, así la app no pesa de más.
 import { LuArrowLeft, LuCrown, LuDelete, LuLogIn, LuUserRound } from 'react-icons/lu'
+import InputPin from '../../components/InputPin'
 import LogoKiosco from '../../components/LogoKiosco'
 import { useConfigKiosco } from '../../hooks/useConfigKiosco'
 // "* as authApi" junta todas las funciones del archivo en un objeto: authApi.login(), authApi.listarUsuarios()
@@ -116,12 +117,10 @@ export default function Login({ onLogin }: Props) {
             <p className="mb-2 text-texto-suave">
               Hola <b className="text-texto">{elegido.nombre}</b>, ingresá tu PIN
             </p>
-            <input
-              type="password" // muestra puntitos en vez de los números
-              inputMode="numeric" // en celulares abre el teclado numérico
+            <InputPin
               disabled={bloqueo > 0}
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} // borra todo lo que no sea número
+              valor={pin}
+              onChange={setPin}
               maxLength={6}
               className="mb-3 w-full rounded-lg border-2 border-blue-400 bg-superficie p-3 text-center text-2xl tracking-widest outline-none"
             />
