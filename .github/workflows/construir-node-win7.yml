@@ -35,7 +35,7 @@ jobs:
       - name: Compilar Node (${{ matrix.arch }})
         working-directory: node-src
         shell: cmd
-        run: vcbuild.bat release ${{ matrix.arch }} noetw nonpm nocorepack openssl-no-asm
+        run: vcbuild.bat ${{ matrix.arch }} noetw nonpm nocorepack openssl-no-asm
 
       - name: El Node compilado arranca
         shell: pwsh
