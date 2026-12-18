@@ -16,6 +16,7 @@ export const COLUMNAS = [
   { clave: 'stock', titulo: 'Stock', ancho: 10 },
   { clave: 'stockMinimo', titulo: 'Stock mínimo', ancho: 14 },
   { clave: 'ventaRapida', titulo: 'Venta rápida', ancho: 14 },
+  { clave: 'porKilo', titulo: 'Por kilo', ancho: 11 },
 ] as const
 
 // Clave = 'codigo' | 'nombre' | 'categoria' | ... (sale automáticamente de COLUMNAS)
@@ -48,7 +49,7 @@ const normalizarTitulo = (texto: string) =>
 export async function exportarInventario(): Promise<Buffer> {
   const { rows } = await pool.query(
     `SELECT p.codigo, p.nombre, c.nombre AS categoria, p.precio_compra, p.precio_venta,
-            p.stock, p.stock_minimo, p.venta_rapida
+            p.stock, p.stock_minimo, p.venta_rapida, p.por_kilo
      FROM productos p LEFT JOIN categorias c ON c.id = p.categoria_id
      WHERE p.activo
      ORDER BY p.nombre`,
@@ -72,6 +73,7 @@ export async function exportarInventario(): Promise<Buffer> {
       stock: p.stock,
       stockMinimo: p.stock_minimo,
       ventaRapida: p.venta_rapida ? 'Sí' : 'No',
+      porKilo: p.por_kilo ? 'Sí' : 'No',
     })
   }
 
@@ -85,7 +87,7 @@ export async function exportarInventario(): Promise<Buffer> {
   const titulos = hoja.getRow(1)
   titulos.font = { bold: true, color: { argb: 'FFFFFFFF' } }
   titulos.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2563EB' } }
-  hoja.autoFilter = { from: 'A1', to: `H${Math.max(rows.length + 1, 1)}` } // flechitas para filtrar
+  hoja.autoFilter = { from: 'A1', to: `I${Math.max(rows.length + 1, 1)}` } // flechitas para filtrar
 
   // Segunda hoja con instrucciones para quien edite el archivo
   const ayuda = libro.addWorksheet('Instrucciones')
@@ -100,6 +102,8 @@ export async function exportarInventario(): Promise<Buffer> {
     '• Stock: es la cantidad que hay HOY. Si cambia, queda registrado como movimiento "Importación desde Excel".',
     '  Si lo dejás vacío, en productos existentes no se toca.',
     '• Venta rápida: "Sí" o "No".',
+    '• Por kilo: "Sí" si se vende por peso (el precio de venta es el de 1 kg y el stock está en kilos, con coma: 2,5). Las bebidas no pueden ser por kilo.',
+    '  Solo los productos por kilo aceptan decimales en Stock y Stock mínimo; el resto, números enteros. Si lo dejás vacío, en productos existentes no se toca.',
     '• Si la categoría no existe, se crea sola.',
     '• Borrar una fila del Excel NO borra el producto: para eso usá "Dar de baja" en la app.',
     '• Antes de guardar, la app muestra una vista previa con lo que va a cambiar y los errores por fila.',

@@ -9,6 +9,25 @@ export async function obtener(_req: Request, res: Response) {
   res.json(await configService.obtenerConfig())
 }
 
+// Número de WhatsApp (solo con sesión iniciada): lo usan el dueño y los empleados para mandar el resumen.
+export async function obtenerWhatsapp(_req: Request, res: Response) {
+  res.json({ whatsapp: await configService.obtenerWhatsapp() })
+}
+
+// Deja solo los dígitos y lo lleva a formato internacional de Argentina (celular): 11 2345-6789 -> 5491123456789.
+// Devuelve null si está vacío, o undefined si no se entiende.
+export function normalizarWhatsapp(entrada: unknown): string | null | undefined {
+  const texto = String(entrada ?? '').trim()
+  if (texto === '') return null
+  let d = texto.replace(/\D/g, '').replace(/^00/, '')
+  if (d.startsWith('54')) {
+    if (d.length === 12) d = '549' + d.slice(2) // 54 + 10 dígitos: falta el 9 de los celulares
+    return d.length === 13 && d.startsWith('549') ? d : undefined
+  }
+  d = d.replace(/^0/, '') // el 0 del código de área
+  return d.length === 10 ? '549' + d : undefined
+}
+
 export async function guardar(req: Request, res: Response) {
   const nombre = String(req.body.nombre ?? '').trim()
   if (!nombre) throw new ErrorHttp(400, 'El nombre del kiosco es obligatorio')
@@ -21,7 +40,13 @@ export async function guardar(req: Request, res: Response) {
     }
     if (logo.length > MAX_LOGO) throw new ErrorHttp(400, 'La imagen es demasiado pesada')
   }
-  res.json(await configService.guardarConfig(req.usuario!.id, nombre, logo))
+  // El número es opcional en el pedido: si no viene, no se toca
+  let whatsapp: string | null | undefined
+  if (req.body.whatsapp !== undefined) {
+    whatsapp = normalizarWhatsapp(req.body.whatsapp)
+    if (whatsapp === undefined) throw new ErrorHttp(400, 'El número de WhatsApp no es válido. Escribilo con código de área, sin 0 ni 15 (ej: 11 2345 6789)')
+  }
+  res.json(await configService.guardarConfig(req.usuario!.id, nombre, logo, whatsapp))
 }
 
 // Manifest de la app instalada: lleva el nombre de ESTE kiosco. Es público (el navegador lo pide sin sesión).

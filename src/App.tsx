@@ -119,6 +119,8 @@ export default function App() {
   const irAInventario = esDueno ? () => navigate('/inventario') : undefined
   const irAlPanel = esDueno ? () => navigate('/panel') : undefined
   const miTurnoAbierto = turno?.usuarioId === usuario.id
+  // El dueño sin turno propio puede volver a la pantalla de ingreso (con turno propio abierto, sale cerrándolo)
+  const volver = esDueno && !miTurnoAbierto ? salir : undefined
   const conMenu =
     pathname.startsWith('/panel') || pathname === '/inventario' || pathname === '/fiados' || pathname === '/administracion' || (pathname === '/caja' && miTurnoAbierto)
   // No hay "cerrar sesión" suelto: la sesión termina al cerrar el turno propio (después de ver cuánto había en caja)
@@ -128,10 +130,10 @@ export default function App() {
   const caja = () => {
     if (turno === undefined) return <Cargando />
     if (turno === null) {
-      return <AbrirTurno usuario={usuario} onTurnoAbierto={setTurno} onInventario={irAInventario} onPanel={irAlPanel} onRecargar={cargarTurno} />
+      return <AbrirTurno usuario={usuario} onTurnoAbierto={setTurno} onInventario={irAInventario} onPanel={irAlPanel} onVolver={volver} onRecargar={cargarTurno} />
     }
     if (turno.usuarioId !== usuario.id) {
-      return <TurnoDeOtro turno={turno} onTurnoCerrado={cargarTurno} onInventario={irAInventario} onPanel={irAlPanel} />
+      return <TurnoDeOtro turno={turno} onTurnoCerrado={cargarTurno} onInventario={irAInventario} onPanel={irAlPanel} onVolver={volver} />
     }
     return (
       <PantallaVenta
@@ -161,7 +163,7 @@ export default function App() {
       <Route path="/caja" element={caja()} />
       {/* Pantallas del dueño: comparten el menú (lateral en la PC, de abajo en el celular) */}
       {esDueno && (
-        <Route element={<LayoutPanel />}>
+        <Route element={<LayoutPanel onVolver={volver} />}>
           <Route path="/panel" element={<PanelResumen />} />
           <Route path="/panel/ventas" element={<PanelVentas />} />
           <Route path="/panel/productos" element={<PanelProductos />} />

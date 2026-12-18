@@ -1,20 +1,31 @@
 // "Mi kiosco": el nombre y el logo de este local. Se ven en la pantalla de entrada, el menú y la app instalada.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LuImagePlus, LuSave, LuTrash2 } from 'react-icons/lu'
 import * as configApi from '../../api/config.api'
 import Mensaje from '../../components/Mensaje'
 import { boton } from '../../components/botones'
 import { aplicarConfig, useConfigKiosco } from '../../hooks/useConfigKiosco'
+import { recordarWhatsapp } from '../../hooks/useWhatsapp'
 import { fotoACuadradoPng } from '../../utils/imagen'
+import { numeroParaMostrar } from '../../utils/whatsapp'
 
 export default function SeccionKiosco() {
   const guardado = useConfigKiosco()
   const [nombre, setNombre] = useState(guardado.nombre)
   const [logo, setLogo] = useState<string | null>(guardado.logo)
+  const [whatsapp, setWhatsapp] = useState('')
+  const [whatsappListo, setWhatsappListo] = useState(false) // no se guarda el número hasta haber visto el que ya había
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
   const [guardando, setGuardando] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    configApi.obtenerWhatsapp().then((r) => {
+      setWhatsapp(numeroParaMostrar(r.whatsapp))
+      setWhatsappListo(true)
+    }).catch(() => {})
+  }, [])
 
   const elegirFoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const archivo = e.target.files?.[0]
@@ -36,8 +47,13 @@ export default function SeccionKiosco() {
     if (!nombre.trim()) return setError('Escribí el nombre del kiosco')
     setGuardando(true)
     try {
-      aplicarConfig(await configApi.guardar(nombre.trim(), logo))
-      setOk('Listo: el nombre y el logo ya se ven en toda la app')
+      aplicarConfig(await configApi.guardar(nombre.trim(), logo, whatsappListo ? whatsapp.trim() : undefined))
+      if (whatsappListo) {
+        const guardadoAhora = await configApi.obtenerWhatsapp()
+        recordarWhatsapp(guardadoAhora.whatsapp)
+        setWhatsapp(numeroParaMostrar(guardadoAhora.whatsapp))
+      }
+      setOk('Listo: los cambios ya se ven en toda la app')
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -47,7 +63,7 @@ export default function SeccionKiosco() {
 
   return (
     <form onSubmit={guardar} className="max-w-md space-y-4">
-      <p className="text-sm text-texto-suave">Cómo se llama tu kiosco. Aparece al entrar, en el menú y en la app instalada en el celular.</p>
+      <p className="text-sm text-texto-suave">Cómo se llama tu kiosco y a qué WhatsApp querés recibir el resumen. El nombre aparece al entrar, en el menú y en la app instalada en el celular.</p>
 
       <label className="block">
         <span className="mb-1 block text-sm font-semibold">Nombre del kiosco</span>
@@ -58,6 +74,22 @@ export default function SeccionKiosco() {
           className="w-full rounded-lg border-2 border-borde bg-superficie p-2"
           placeholder="Ej: Kiosco Don Pepe"
         />
+      </label>
+
+      <label className="block">
+        <span className="mb-1 block text-sm font-semibold">WhatsApp para el resumen del día</span>
+        <input
+          type="tel"
+          inputMode="tel"
+          value={whatsapp}
+          onChange={(e) => (setWhatsapp(e.target.value.replace(/[^\d+\s()-]/g, '')), setOk(''))}
+          maxLength={25}
+          autoComplete="off"
+          disabled={!whatsappListo}
+          className="w-full rounded-lg border-2 border-borde bg-superficie p-2"
+          placeholder="Ej: 11 2345 6789"
+        />
+        <span className="mt-1 block text-xs text-texto-tenue">Con el código de área, sin 0 ni 15. Al cerrar el turno y en el Panel aparece un botón que abre WhatsApp con el resumen ya escrito para este número. Dejalo vacío si no querés usarlo.</span>
       </label>
 
       <div>

@@ -81,7 +81,12 @@ npm run dev              # web en http://localhost:5173 (le pasa /api a la API)
 - **Bloqueo de PIN**: cada 5 fallos se bloquea 30 s, después 1 min, 5 min y 10 min. El dueño puede desbloquear.
 - **Pagos**: efectivo + transferencia + fiado tienen que sumar el total (lo controla la base con un CHECK).
 - **Anular**: el dueño, cualquier venta; los empleados, solo las del turno abierto. Siempre con motivo.
-- **Backups**: los hace Supabase (Database → Backups).
+- **Backups**: Supabase hace los suyos (Database → Backups) y además el dueño puede descargar una copia propia en
+  **Ajustes → Copia de seguridad** (un `.json.gz` con todas las tablas; incluye los PIN encriptados, no compartirlo).
+  Para **restaurarla**: crear una base nueva y vacía, ejecutar `db/schema.sql`, poner su `DATABASE_URL` en el `.env` y correr
+  `npm run restaurar-backup -- archivo.json.gz`. Se niega si la base ya tiene datos y carga todo en una sola transacción.
+- **Resumen por WhatsApp**: el número se carga en **Ajustes → Mi kiosco**. Al cerrar el turno y en el Panel aparece un botón
+  que abre WhatsApp con el resumen ya escrito (hay que tocar "Enviar"; mandarlo solo requeriría la API de pago de WhatsApp Business).
 - **Si el dueño se olvida el PIN**, desde tu compu con el `.env` completo: `npm run resetear-pin-dueno -- 1234`.
   Pone el PIN nuevo, desbloquea al dueño y cierra sus sesiones. Queda en la auditoría.
 
@@ -108,6 +113,11 @@ Todos menos `/api/salud`, `/api/auth/estado`, `/crear-dueno`, `/usuarios` y `/lo
 | POST | /api/ventas | logueado (su turno) | `{ items, pago: { efectivo, transferencia, clienteId, pagaCon } }` |
 | GET | /api/ventas?limite=20 | logueado | Últimas ventas |
 | POST | /api/ventas/:id/anular | logueado | `{ motivo }` |
+| GET / POST | /api/caja/movimientos | logueado | Gastos y retiros de efectivo del turno / cargar uno (`{ tipo: 'gasto'\|'retiro', monto, motivo }`; los retiros solo el dueño) |
+| POST | /api/caja/movimientos/:id/anular | logueado | Quien lo cargó o el dueño, con el turno abierto |
+| GET | /api/backup | dueño | Descarga la copia de seguridad (`.json.gz`) |
+| GET | /api/backup/ultimo | dueño | Cuándo se descargó la última |
+| GET | /api/config/whatsapp | logueado | Número para el resumen (no es público) |
 | GET / POST | /api/clientes | logueado | Fiados: lista con saldo / crear |
 | GET | /api/clientes/:id/movimientos | logueado | Historial |
 | POST | /api/clientes/:id/pagos | logueado (su turno) | `{ monto, medioPago }` |

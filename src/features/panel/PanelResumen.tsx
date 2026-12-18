@@ -1,18 +1,25 @@
 // Resumen del período: cuánto se vendió, la ganancia y cómo se pagó.
-import { LuBanknote, LuBan, LuHandCoins, LuNotebookPen, LuSmartphone, LuTrendingUp } from 'react-icons/lu'
+import { LuBanknote, LuBan, LuHandCoins, LuNotebookPen, LuSend, LuSmartphone, LuTrendingUp } from 'react-icons/lu'
 import * as api from '../../api/panel.api'
 import Cargable from '../../components/Cargable'
 import Dato from '../../components/Dato'
 import Tarjeta from '../../components/Tarjeta'
+import { boton } from '../../components/botones'
+import { useConfigKiosco } from '../../hooks/useConfigKiosco'
 import { useDatos } from '../../hooks/useDatos'
+import { useWhatsapp } from '../../hooks/useWhatsapp'
 import { formatearNumero, formatearPesos } from '../../utils/dinero'
 import { diaDeTexto } from '../../utils/fechas'
+import { enlaceWhatsapp, textoResumenPeriodo } from '../../utils/whatsapp'
 import { useContextoPagina } from './contexto'
 import PanelProductos from './PanelProductos'
 
 export default function PanelResumen() {
   const { rango, version } = useContextoPagina()
   const { datos, error, cargando } = useDatos(() => api.resumen(rango.desde, rango.hasta), [rango.desde, rango.hasta, version])
+  const { nombre: nombreKiosco } = useConfigKiosco()
+  const whatsapp = useWhatsapp()
+  const titulo = { hoy: 'de hoy', ayer: 'de ayer', semana: 'de los últimos 7 días', mes: 'de este mes' }[rango.periodo]
 
   return (
     <Cargable datos={datos} error={error} cargando={cargando}>
@@ -72,6 +79,17 @@ export default function PanelResumen() {
             <div className="hidden lg:col-span-3 lg:block">
               <PanelProductos />
             </div>
+
+            {whatsapp && (
+              <a
+                href={enlaceWhatsapp(whatsapp, textoResumenPeriodo(nombreKiosco, titulo, r))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${boton.exito} lg:col-span-3`}
+              >
+                <LuSend /> Enviar resumen {titulo} por WhatsApp
+              </a>
+            )}
 
             {r.ventas === 0 && r.anuladas === 0 && <p className="py-6 text-center text-texto-tenue lg:col-span-3">No hay ventas en este período.</p>}
           </div>

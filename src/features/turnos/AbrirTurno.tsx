@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuBoxes, LuChartColumn, LuPlay, LuWallet } from 'react-icons/lu'
+import { LuArrowLeft, LuBoxes, LuChartColumn, LuPlay, LuWallet } from 'react-icons/lu'
 import { ErrorApi } from '../../api/cliente'
 import * as turnosApi from '../../api/turnos.api'
 import InputDinero from '../../components/InputDinero'
@@ -12,10 +12,11 @@ interface Props {
   onTurnoAbierto: (turno: Turno) => void
   onInventario?: () => void // solo llega si es el dueño
   onPanel?: () => void // solo llega si es el dueño
+  onVolver?: () => void // solo llega si es el dueño: sale al ingreso sin abrir turno
   onRecargar: () => void // si alguien abrió un turno mientras tanto, se vuelve a consultar
 }
 
-export default function AbrirTurno({ usuario, onTurnoAbierto, onInventario, onPanel, onRecargar }: Props) {
+export default function AbrirTurno({ usuario, onTurnoAbierto, onInventario, onPanel, onVolver, onRecargar }: Props) {
   const [efectivo, setEfectivo] = useState<number | null>(null)
   const [error, setError] = useState('')
 
@@ -66,6 +67,11 @@ export default function AbrirTurno({ usuario, onTurnoAbierto, onInventario, onPa
         {onInventario && (
           <button type="button" onClick={onInventario} className={`${boton.secundario} mt-2 w-full`}>
             <LuBoxes /> Gestionar inventario
+          </button>
+        )}
+        {onVolver && (
+          <button type="button" onClick={onVolver} className={`${boton.secundario} mt-2 w-full`}>
+            <LuArrowLeft /> Volver
           </button>
         )}
       </form>

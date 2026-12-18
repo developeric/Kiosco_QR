@@ -1,13 +1,16 @@
 // Ventana de cierre de turno: muestra cuánto debería haber, pide lo contado y muestra el arqueo.
 import { useState } from 'react'
-import { LuCircleAlert, LuCircleCheck, LuLockKeyhole, LuLogOut, LuRotateCcw, LuX } from 'react-icons/lu'
+import { LuCircleAlert, LuCircleCheck, LuLockKeyhole, LuLogOut, LuRotateCcw, LuSend, LuX } from 'react-icons/lu'
 import * as turnosApi from '../../api/turnos.api'
 import Fila from '../../components/Fila'
 import InputDinero from '../../components/InputDinero'
 import Mensaje from '../../components/Mensaje'
 import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
+import { useConfigKiosco } from '../../hooks/useConfigKiosco'
+import { useWhatsapp } from '../../hooks/useWhatsapp'
 import { formatearPesos } from '../../utils/dinero'
+import { enlaceWhatsapp, textoCierreTurno } from '../../utils/whatsapp'
 import type { CierreTurno, ResumenTurno } from '../../types'
 
 interface Props {
@@ -29,6 +32,8 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
   const [cierre, setCierre] = useState<CierreTurno | null>(null)
   const [error, setError] = useState('')
   const [revisando, setRevisando] = useState(false) // paso intermedio: la cuenta no da, ¿contar de nuevo o confirmar?
+  const { nombre: nombreKiosco } = useConfigKiosco()
+  const whatsapp = useWhatsapp()
 
   // Cuánto falta (negativo) o sobra (positivo) según lo que se ve en pantalla; el servidor hace la cuenta definitiva.
   const diferenciaPrevia = resumen && contado !== null ? contado - resumen.deberiaHaberEfectivo : 0
@@ -74,7 +79,18 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
             Además tendrían que haber llegado <strong>{formatearPesos(cierre.esperadoTransferencia)}</strong> por transferencia: miralo en tu cuenta o billetera.
           </p>
         )}
-        <button onClick={onTerminar} className={`${boton.primario} mt-4 w-full`}>
+        {/* Abre WhatsApp con el resumen ya escrito (si en Ajustes hay un número cargado) */}
+        {whatsapp && resumen && (
+          <a
+            href={enlaceWhatsapp(whatsapp, textoCierreTurno(nombreKiosco, resumen, cierre))}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${boton.exito} mt-4 w-full`}
+          >
+            <LuSend /> Enviar resumen por WhatsApp
+          </a>
+        )}
+        <button onClick={onTerminar} className={`${boton.primario} mt-3 w-full`}>
           <LuLogOut /> {textoTerminar}
         </button>
       </Modal>

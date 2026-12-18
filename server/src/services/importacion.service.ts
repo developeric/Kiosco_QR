@@ -8,7 +8,7 @@
 import type { PoolClient } from 'pg'
 import { pool } from '../config/db.js'
 import { leerMonto } from '../utils/dinero.js'
-import { leerCantidad } from '../utils/numeros.js'
+import { CANTIDAD_MAXIMA, KILOS_MAXIMOS } from '../utils/numeros.js'
 import { registrarAuditoria } from './auditoria.service.js'
 import type { FilaExcel, ValorCelda } from './excel.service.js'
 
@@ -33,6 +33,7 @@ interface FilaValida {
   stock: number | null
   stockMinimo: number | null
   ventaRapida: boolean | null
+  porKilo: boolean | null
 }
 
 const MOTIVO = 'Importación desde Excel'
@@ -48,9 +49,20 @@ function montoDesdeExcel(valor: ValorCelda): number | null {
   return leerMonto(s)
 }
 
+// Stock y stock mínimo: acepta 12, "12", "1.200" (miles), "2,5" y 2.5 (kilos). Devuelve hasta 3 decimales, o null si no es un número válido.
+// Si tiene decimales o no, se decide después según el producto sea por kilo o no.
 function cantidadDesdeExcel(valor: ValorCelda): number | null {
-  if (typeof valor === 'string') return leerCantidad(valor.replace(/[\s.]/g, '')) // "1.200" o "1 200" -> 1200
-  return leerCantidad(valor)
+  let n: number
+  if (typeof valor === 'string') {
+    let s = valor.replace(/\s/g, '')
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.') // "1.200,5" -> "1200.5"
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '') // "1.200" -> 1200 (punto de miles)
+    if (!/^\d+(\.\d+)?$/.test(s)) return null
+    n = Number(s)
+  } else if (typeof valor === 'number') n = valor
+  else return null
+  if (!Number.isFinite(n) || n < 0 || n > CANTIDAD_MAXIMA) return null
+  return Math.round(n * 1000) / 1000
 }
 
 function siNoDesdeExcel(valor: ValorCelda): boolean | null | 'invalido' {
@@ -78,6 +90,7 @@ function validarFilas(filas: FilaExcel[]) {
     const stock = valores.stock === null ? null : cantidadDesdeExcel(valores.stock)
     const stockMinimo = valores.stockMinimo === null ? null : cantidadDesdeExcel(valores.stockMinimo)
     const ventaRapida = siNoDesdeExcel(valores.ventaRapida)
+    const porKilo = siNoDesdeExcel(valores.porKilo)
 
     if (!nombre) problemas.push('falta el nombre')
     else if (nombre.length > 120) problemas.push('el nombre es muy largo (máximo 120)')
@@ -85,9 +98,10 @@ function validarFilas(filas: FilaExcel[]) {
     if (categoria && categoria.length > 50) problemas.push('la categoría es muy larga (máximo 50)')
     if (precioCompra === null) problemas.push('precio de compra inválido o vacío')
     if (precioVenta === null) problemas.push('precio de venta inválido o vacío')
-    if (valores.stock !== null && stock === null) problemas.push('stock inválido (tiene que ser un entero, 0 o más)')
+    if (valores.stock !== null && stock === null) problemas.push('stock inválido (tiene que ser un número, 0 o más)')
     if (valores.stockMinimo !== null && stockMinimo === null) problemas.push('stock mínimo inválido')
     if (ventaRapida === 'invalido') problemas.push('venta rápida tiene que ser "Sí" o "No"')
+    if (porKilo === 'invalido') problemas.push('por kilo tiene que ser "Sí" o "No"')
     if (codigo) {
       const anterior = codigosVistos.get(codigo)
       if (anterior) problemas.push(`el código ${codigo} está repetido (también en la fila ${anterior})`)
@@ -108,6 +122,7 @@ function validarFilas(filas: FilaExcel[]) {
         stock,
         stockMinimo,
         ventaRapida: ventaRapida as boolean | null,
+        porKilo: porKilo as boolean | null,
       })
     }
   }
@@ -120,9 +135,10 @@ async function aplicarFilas(db: PoolClient, filas: FilaValida[], usuarioId: numb
   // Cargamos todo de una vez (en vez de una consulta por fila): es mucho más rápido.
   const categorias = await db.query('SELECT id, nombre FROM categorias')
   const idCategoria = new Map<string, number>(categorias.rows.map((c) => [c.nombre.toLowerCase(), c.id]))
+  const nombreDeCategoria = new Map<number, string>(categorias.rows.map((c) => [c.id, c.nombre.trim().toLowerCase()]))
 
   const productos = await db.query(
-    `SELECT id, codigo, nombre, categoria_id, precio_compra, precio_venta, stock, stock_minimo, venta_rapida, activo
+    `SELECT id, codigo, nombre, categoria_id, precio_compra, precio_venta, stock, stock_minimo, venta_rapida, activo, retornable, por_kilo
      FROM productos`,
   )
   const porCodigo = new Map(productos.rows.filter((p) => p.codigo).map((p) => [p.codigo, p]))
@@ -155,6 +171,7 @@ async function aplicarFilas(db: PoolClient, filas: FilaValida[], usuarioId: numb
       [nombre],
     )
     idCategoria.set(nombre.toLowerCase(), rows[0].id)
+    nombreDeCategoria.set(rows[0].id, nombre.trim().toLowerCase())
     return rows[0].id
   }
 
@@ -167,19 +184,40 @@ async function aplicarFilas(db: PoolClient, filas: FilaValida[], usuarioId: numb
     )
   }
 
+  // Reglas del producto por kilo (las mismas que el formulario): no en Bebidas, y solo ahí los decimales.
+  // Devuelve el problema, o null si está bien.
+  const revisarKilos = (f: FilaValida, porKilo: boolean, categoriaId: number | null, stock: number | null, minimo: number | null) => {
+    if (porKilo && categoriaId !== null && nombreDeCategoria.get(categoriaId) === 'bebidas') return 'las bebidas no se venden por kilo'
+    if (porKilo) {
+      if ((stock ?? 0) > KILOS_MAXIMOS || (minimo ?? 0) > KILOS_MAXIMOS) return `el stock por kilo puede llegar hasta ${KILOS_MAXIMOS} kg`
+    } else if (!Number.isInteger(stock ?? 0) || !Number.isInteger(minimo ?? 0)) {
+      return 'stock y stock mínimo tienen que ser enteros (con decimales solo si el producto es "Por kilo")'
+    }
+    return null
+  }
+
   const resultados: ResultadoFila[] = []
 
   for (const f of filas) {
     const existente = buscarExistente(f)
     const categoriaId = await obtenerCategoria(f.categoria)
 
+    // La categoría y el "por kilo" que va a tener el producto al terminar la fila
+    const categoriaFinal = existente && f.categoria === null ? existente.categoria_id : categoriaId
+    const porKiloFinal = f.porKilo ?? (existente ? existente.por_kilo : false)
+    const problema = revisarKilos(f, porKiloFinal, categoriaFinal, f.stock ?? (existente ? existente.stock : 0), f.stockMinimo ?? (existente ? existente.stock_minimo : 0))
+    if (problema) {
+      resultados.push({ fila: f.fila, nombre: f.nombre, accion: 'error', detalle: problema })
+      continue
+    }
+
     // ----- Producto nuevo -----
     if (!existente) {
       const stock = f.stock ?? 0
       const { rows } = await db.query(
-        `INSERT INTO productos (codigo, nombre, categoria_id, precio_compra, precio_venta, stock, stock_minimo, venta_rapida)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-        [f.codigo, f.nombre, categoriaId, f.precioCompra, f.precioVenta, stock, f.stockMinimo ?? 0, f.ventaRapida ?? false],
+        `INSERT INTO productos (codigo, nombre, categoria_id, precio_compra, precio_venta, stock, stock_minimo, venta_rapida, por_kilo)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+        [f.codigo, f.nombre, categoriaId, f.precioCompra, f.precioVenta, stock, f.stockMinimo ?? 0, f.ventaRapida ?? false, porKiloFinal],
       )
       await registrarMovimiento(rows[0].id, stock)
       // Lo agregamos a los mapas: si el mismo nombre aparece más abajo, se actualiza este y no se duplica.
@@ -198,6 +236,9 @@ async function aplicarFilas(db: PoolClient, filas: FilaValida[], usuarioId: numb
       precio_venta: f.precioVenta,
       stock_minimo: f.stockMinimo ?? existente.stock_minimo,
       venta_rapida: f.ventaRapida ?? existente.venta_rapida,
+      por_kilo: porKiloFinal,
+      // El envase retornable es solo de Bebidas: si pasa a otra categoría (o a por kilo) deja de serlo
+      retornable: existente.retornable && !porKiloFinal && nombreDeCategoria.get(categoriaFinal as number) === 'bebidas',
     }
     const nombresCampos: Record<keyof typeof nuevo, string> = {
       codigo: 'código',
@@ -207,6 +248,8 @@ async function aplicarFilas(db: PoolClient, filas: FilaValida[], usuarioId: numb
       precio_venta: 'precio de venta',
       stock_minimo: 'stock mínimo',
       venta_rapida: 'venta rápida',
+      por_kilo: 'por kilo',
+      retornable: 'retornable',
     }
     const cambios = (Object.keys(nuevo) as (keyof typeof nuevo)[])
       .filter((campo) => nuevo[campo] !== existente[campo])
@@ -222,8 +265,9 @@ async function aplicarFilas(db: PoolClient, filas: FilaValida[], usuarioId: numb
     await db.query(
       `UPDATE productos
        SET codigo = $1, nombre = $2, categoria_id = $3, precio_compra = $4, precio_venta = $5, stock_minimo = $6,
-           venta_rapida = $7, stock = $8, activo = TRUE, actualizado_en = now()
-       WHERE id = $9`,
+           venta_rapida = $7, stock = $8, por_kilo = $9, retornable = $10,
+           precio_envase = CASE WHEN $10 THEN precio_envase ELSE 0 END, activo = TRUE, actualizado_en = now()
+       WHERE id = $11`,
       [
         nuevo.codigo,
         nuevo.nombre,
@@ -233,6 +277,8 @@ async function aplicarFilas(db: PoolClient, filas: FilaValida[], usuarioId: numb
         nuevo.stock_minimo,
         nuevo.venta_rapida,
         stockNuevo,
+        nuevo.por_kilo,
+        nuevo.retornable,
         existente.id,
       ],
     )
@@ -274,12 +320,30 @@ export async function importarInventario(filas: FilaExcel[], usuarioId: number, 
   })
 
   // Si hay errores no se aplica nada: se devuelven solo los errores, para corregirlos en el Excel.
-  if (errores.length > 0) return armarRespuesta(errores)
+  // Antes se prueba el resto de las filas en una transacción que se deshace, para mostrar TAMBIÉN los errores que
+  // dependen de lo que ya hay en la base (por kilo, categoría): así se corrigen todos juntos y no de a uno.
+  if (errores.length > 0) {
+    const prueba = await pool.connect()
+    try {
+      await prueba.query('BEGIN')
+      const fallas = (await aplicarFilas(prueba, validas, usuarioId)).filter((r) => r.accion === 'error')
+      return armarRespuesta([...errores, ...fallas])
+    } finally {
+      await prueba.query('ROLLBACK').catch(() => {})
+      prueba.release()
+    }
+  }
 
   const db = await pool.connect()
   try {
     await db.query('BEGIN')
     const resultados = await aplicarFilas(db, validas, usuarioId)
+    // Reglas que dependen del producto que ya existe (por kilo, categoría): si alguna falla, no se guarda nada
+    const fallas = resultados.filter((r) => r.accion === 'error')
+    if (fallas.length > 0) {
+      await db.query('ROLLBACK')
+      return armarRespuesta(fallas)
+    }
     const respuesta = armarRespuesta(resultados)
 
     if (simular) {

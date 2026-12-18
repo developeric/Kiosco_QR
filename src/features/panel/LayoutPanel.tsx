@@ -1,7 +1,7 @@
 // Estructura del panel del dueño: encabezado, estado de la caja, período elegido y menú
 // (abajo en el celular, a la izquierda en la PC).
 import { useEffect, useState } from 'react'
-import { LuShoppingCart } from 'react-icons/lu'
+import { LuArrowLeft, LuShoppingCart } from 'react-icons/lu'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import * as api from '../../api/panel.api'
 import SelectorPeriodo from '../../components/SelectorPeriodo'
@@ -21,7 +21,8 @@ const TITULOS: Record<string, string> = {
 const CON_PERIODO = ['/panel', '/panel/ventas', '/panel/productos']
 const SEGUNDOS_ACTUALIZAR = 60
 
-export default function LayoutPanel() {
+// onVolver: solo si el dueño no tiene un turno propio abierto (sale a la pantalla de ingreso sin abrir y cerrar un turno)
+export default function LayoutPanel({ onVolver }: { onVolver?: () => void }) {
   const { pathname } = useLocation()
   const [rango, setRango] = useState<Rango>(() => rangoDe('hoy'))
   const [version, setVersion] = useState(0)
@@ -58,9 +59,16 @@ export default function LayoutPanel() {
           <div className="mb-2 flex items-center justify-between">
             <h1 className="text-2xl font-bold">{TITULOS[pathname] ?? 'Kiosco'}</h1>
             {/* Celular: un solo acceso para volver a vender. En la PC está en el menú lateral */}
-            <Link to="/caja" className="flex h-10 items-center gap-2 rounded-lg bg-superficie-alt px-4 text-sm font-medium hover:bg-superficie-hover lg:hidden">
-              <LuShoppingCart /> Venta
-            </Link>
+            <div className="flex items-center gap-2 lg:hidden">
+              {onVolver && (
+                <button onClick={onVolver} className="flex h-10 items-center gap-2 rounded-lg bg-superficie-alt px-4 text-sm font-medium hover:bg-superficie-hover">
+                  <LuArrowLeft /> Volver
+                </button>
+              )}
+              <Link to="/caja" className="flex h-10 items-center gap-2 rounded-lg bg-superficie-alt px-4 text-sm font-medium hover:bg-superficie-hover">
+                <LuShoppingCart /> Venta
+              </Link>
+            </div>
           </div>
           {estado && <EstadoKiosco estado={estado} />}
           {!estado && error && <p className="text-xs text-red-600 dark:text-red-400">{error.message}</p>}

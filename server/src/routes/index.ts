@@ -10,6 +10,7 @@ import { turnosRoutes } from './turnos.routes.js'
 import { ventasRoutes } from './ventas.routes.js'
 import { reportesRoutes } from './reportes.routes.js'
 import { configRoutes } from './config.routes.js'
+import { backupRoutes } from './backup.routes.js'
 import { cajaRoutes } from './caja.routes.js'
 import { sincronizacionRoutes } from './sincronizacion.routes.js'
 
@@ -23,6 +24,7 @@ rutas.use('/clientes', clientesRoutes)
 rutas.use('/panel', panelRoutes)
 rutas.use('/turnos', turnosRoutes)
 rutas.use('/caja', cajaRoutes)
+rutas.use('/backup', backupRoutes)
 rutas.use('/ventas', ventasRoutes)
 rutas.use('/reportes', reportesRoutes)
 rutas.use('/config', configRoutes)

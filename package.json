@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "dev:api": "tsx watch server/src/index.ts",
     "build:api": "tsc -p server",
-    "resetear-pin-dueno": "tsx server/src/scripts/resetear-pin-dueno.ts"
+    "resetear-pin-dueno": "tsx server/src/scripts/resetear-pin-dueno.ts",
+    "restaurar-backup": "tsx server/src/scripts/restaurar-backup.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
