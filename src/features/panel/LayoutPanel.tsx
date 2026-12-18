@@ -37,13 +37,6 @@ export default function LayoutPanel() {
     }
   }, [])
 
-  // El botón "Actualizar" del menú lateral avisa por acá
-  useEffect(() => {
-    const actualizar = () => setVersion((v) => v + 1)
-    window.addEventListener('kiosco:actualizar', actualizar)
-    return () => window.removeEventListener('kiosco:actualizar', actualizar)
-  }, [])
-
   const { datos: estado, error } = useDatos(api.estado, [version])
 
   // Inventario y Administración tienen su propio encabezado: solo les sumamos el menú

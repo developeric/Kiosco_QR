@@ -10,11 +10,10 @@ import {
   LuLockKeyhole,
   LuNotebookPen,
   LuPanelLeftClose,
-  LuRefreshCw,
   LuSettings,
   LuShoppingCart,
 } from "react-icons/lu";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useCierreTurno } from "../features/turnos/useCierreTurno";
 import { PESTANAS } from "../features/panel/BarraInferior";
 import { useConfigKiosco } from "../hooks/useConfigKiosco";
@@ -22,7 +21,6 @@ import { useSidebar } from "../hooks/useSidebar";
 import LogoKiosco from "./LogoKiosco";
 
 interface Props {
-  nombre: string;
   esDueno: boolean;
   tieneTurno: boolean; // tiene un turno propio abierto
   onTurnoCerrado: () => void;
@@ -37,7 +35,6 @@ const clase = ({ isActive }: { isActive: boolean }) =>
   }`;
 
 export default function BarraLateral({
-  nombre,
   esDueno,
   tieneTurno,
   onTurnoCerrado,
@@ -45,7 +42,6 @@ export default function BarraLateral({
 }: Props) {
   const { nombre: nombreKiosco } = useConfigKiosco();
   const { abierto, alternar } = useSidebar();
-  const { pathname } = useLocation();
   const cierre = useCierreTurno(onTurnoCerrado);
 
   // Las pantallas dejan lugar a la izquierda mientras el menú está abierto (ver index.css)
@@ -127,35 +123,18 @@ export default function BarraLateral({
           )}
         </nav>
 
-        <div className="border-t border-borde p-3">
-          <p className="mb-2 truncate px-2 text-xs text-texto-tenue">
-            {nombre}
-          </p>
-          <div className="flex items-center">
-            {pathname.startsWith("/panel") ? (
-              <button
-                onClick={() =>
-                  window.dispatchEvent(new Event("kiosco:actualizar"))
-                }
-                title="Actualizar"
-                aria-label="Actualizar"
-                className="rounded-lg p-2 text-lg text-texto-suave hover:bg-superficie-hover"
-              >
-                <LuRefreshCw />
-              </button>
-            ) : null}
-          </div>
-          {/* Solo el dueño y sin turno propio abierto: para ir a la pantalla de ingreso (su cuenta o la de un empleado)
-              sin tener que abrir y cerrar un turno. Si tiene turno abierto, se sale cerrándolo (se ve el arqueo). */}
-          {esDueno && !tieneTurno && (
+        {/* Solo el dueño y sin turno propio abierto: para ir a la pantalla de ingreso (su cuenta o la de un empleado)
+            sin tener que abrir y cerrar un turno. Si tiene turno abierto, se sale cerrándolo (se ve el arqueo). */}
+        {esDueno && !tieneTurno && (
+          <div className="border-t border-borde p-3">
             <button
               onClick={onVolver}
-              className="mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-texto-suave hover:bg-superficie-hover"
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-texto-suave hover:bg-superficie-hover"
             >
               <LuArrowLeft className="text-lg" /> Volver
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </aside>
       {/* Menú oculto: una pestañita en el borde, siempre a mano pero sin tapar el contenido */}
       <button
