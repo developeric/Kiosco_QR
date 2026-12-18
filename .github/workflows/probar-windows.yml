@@ -80,6 +80,7 @@ jobs:
           if ($LASTEXITCODE -ne 1 -or $salida -notmatch 'ya está abierto') { throw 'la segunda copia debió negarse' }
           $r = Invoke-RestMethod http://127.0.0.1:3000/api/salud
           if (-not $r.ok) { throw 'el original quedó caído' }
+          exit 0 # el código 1 de arriba era lo esperado: que no se arrastre como resultado del paso
 
       - name: Cerrar Kiosco.bat apaga el servidor
         run: |
