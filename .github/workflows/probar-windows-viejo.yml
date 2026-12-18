@@ -1,7 +1,7 @@
 # Prueba el paquete para Windows viejos (7/8/8.1) en un Windows de verdad, en sus dos versiones: 64 y 32 bits.
 # OJO: GitHub no ofrece Windows 7, así que se prueba en Windows moderno: valida los archivos, el Node compilado
 # (64 y 32 bits), el navegador del paquete mostrando la app, los datos y los cortes bruscos. No prueba el Windows 7 en sí.
-# Requiere que ya exista la versión "node18-win7" (workflow "Construir Node 18 para Windows 7").
+# Usa el Node 18.17.1 oficial (32 y 64 bits) con NODE_SKIP_PLATFORM_CHECK=1, que es lo que arranca en Windows 7.
 # Se lanza a mano: Actions > "Probar paquete de Windows viejo" > Run workflow.
 name: Probar paquete de Windows viejo
 on:
@@ -22,6 +22,8 @@ jobs:
   probar:
     needs: empaquetar
     runs-on: windows-latest
+    env:
+      NODE_SKIP_PLATFORM_CHECK: '1'
     strategy:
       fail-fast: false
       matrix:

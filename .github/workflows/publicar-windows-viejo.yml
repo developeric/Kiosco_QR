@@ -1,6 +1,6 @@
 # Arma el paquete para Windows 7/8 y lo publica en la versión fija "windows-viejo" (el enlace del README no cambia nunca;
 # cada publicación reemplaza el archivo). No toca la versión "latest" del paquete normal.
-# Antes debe existir la versión "node18-win7" (workflow "Construir Node 18 para Windows 7").
+# Usa el Node 18.17.1 oficial (32 y 64 bits); no depende de ninguna otra compilación.
 name: Publicar paquete de Windows viejo
 on:
   workflow_dispatch:

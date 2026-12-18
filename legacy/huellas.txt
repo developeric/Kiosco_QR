@@ -3,3 +3,6 @@
 # Para actualizar una versión: cambiar la versión en legacy/empaquetar-windows-viejo.sh y la huella acá.
 supermium_150_64_nonsetup.zip eda0b94e18de4f54449b524016d0800dbc00919088f06b9089dd95cb1e1c76ac
 supermium_150_32_nonsetup.zip f67f4c7dd9778b2ae5d6e78e729c905f8d6797521d92690b6b414e427a8f75e8
+# Node.js 18.17.1 OFICIAL (nodejs.org). Es la última versión de Node 18 que se sabe que arranca en Windows 7 con NODE_SKIP_PLATFORM_CHECK=1.
+node-v18.17.1-win-x64.zip afc83f5cf6e8b45a4d3fb842904f604dcd271fefada31ad6654f8302f8da28c9
+node-v18.17.1-win-x86.zip 462c533c2797e410bb62c25ee148e8c5ce0c4eead973d1a52ac405fe3d3b6054

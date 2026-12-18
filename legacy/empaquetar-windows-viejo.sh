@@ -2,13 +2,16 @@
 # Arma el paquete para Windows 7 / 8 / 8.1 (32 y 64 bits): trae Node 18 adaptado y un navegador moderno (Supermium).
 # No toca nada del paquete normal (scripts/empaquetar-windows.sh). Resultado: paquete-windows-viejo/Kiosco-Windows-Viejo.zip
 # Uso:  bash legacy/empaquetar-windows-viejo.sh
-# Necesita que exista la versión "node18-win7" de este repo (la crea el workflow "Construir Node 18 para Windows 7")
-# y las huellas de legacy/huellas.txt.
+# Node: por defecto el Node 18.17.1 OFICIAL de nodejs.org (32 y 64 bits), que en Windows 7 arranca con la variable
+# NODE_SKIP_PLATFORM_CHECK=1 (la pone iniciar-servidor.bat). Con NODE_PROPIO=1 usa en cambio el Node compilado por este
+# repositorio con el parche de Windows 7 (versión "node18-win7", workflow "Construir Node 18 para Windows 7").
+# Todo lo que se descarga se verifica con las huellas fijas de legacy/huellas.txt.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 REPO=${REPO:-developeric/Kiosco_QR}
 SUPERMIUM=v150-r350
+NODE_VERSION=18.17.1
 SALIDA=paquete-windows-viejo
 CARPETA="$SALIDA/Kiosco"
 CACHE="$SALIDA/.cache"
@@ -40,11 +43,21 @@ date +%F > "$CARPETA/fecha-paquete.txt"
 echo "3/7 Instalando solo las dependencias que usa el servidor..."
 (cd "$CARPETA/app" && npm ci --omit=dev --ignore-scripts --silent)
 
-echo "4/7 Node 18 para Windows 7 (32 y 64 bits)..."
-for a in x64 x86; do
-  traer "https://github.com/$REPO/releases/download/node18-win7/node-win7-$a.exe" "node-win7-$a.exe"
-  mkdir -p "$CARPETA/node/$a" && cp "$CACHE/node-win7-$a.exe" "$CARPETA/node/$a/node.exe"
-done
+if [ "${NODE_PROPIO:-0}" = "1" ]; then
+  echo "4/7 Node 18 compilado por este repositorio, con parche de Windows 7 (32 y 64 bits)..."
+  for a in x64 x86; do
+    traer "https://github.com/$REPO/releases/download/node18-win7/node-win7-$a.exe" "node-win7-$a.exe"
+    mkdir -p "$CARPETA/node/$a" && cp "$CACHE/node-win7-$a.exe" "$CARPETA/node/$a/node.exe"
+  done
+else
+  echo "4/7 Node $NODE_VERSION oficial (32 y 64 bits)..."
+  for a in x64 x86; do
+    archivo="node-v$NODE_VERSION-win-$a.zip"
+    traer "https://nodejs.org/dist/v$NODE_VERSION/$archivo" "$archivo"
+    rm -rf "$CACHE/node-$a" && unzip -q -o "$CACHE/$archivo" -d "$CACHE/node-$a"
+    mkdir -p "$CARPETA/node/$a" && cp "$CACHE/node-$a/node-v$NODE_VERSION-win-$a/node.exe" "$CARPETA/node/$a/node.exe"
+  done
+fi
 
 echo "5/7 Navegador Supermium $SUPERMIUM (32 y 64 bits)..."
 for b in 64:x64 32:x86; do
