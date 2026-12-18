@@ -128,6 +128,9 @@ jobs:
       - name: PC nueva - Restaurar copia.bat
         run: |
           $copia = (Get-ChildItem C:\PendriveFalso\CopiasKiosco\ultima\*.json.gz | Sort-Object Name | Select-Object -Last 1).FullName
+          # La ventana del Kiosco (Supermium) que abrió Instalar.bat guarda su perfil dentro de datos: se cierra antes de mover la carpeta
+          Get-Process chrome -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
           Move-Item C:\Kiosco\datos C:\datos-vieja
           cmd /c "echo. | `"C:\Kiosco\Restaurar copia.bat`" `"$copia`""
           Start-Process wscript.exe -ArgumentList '"C:\Kiosco\Abrir Kiosco.vbs" solo-servidor'
