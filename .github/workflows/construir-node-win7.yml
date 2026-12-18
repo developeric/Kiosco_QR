@@ -32,10 +32,25 @@ jobs:
         working-directory: node-src
         run: git apply --ignore-whitespace ../legacy/parches/node18-win7.patch
 
+      # Node 18 no enlaza con el compilador más nuevo de Visual Studio (17.14): quedan símbolos de V8 sin resolver.
+      # Se instala el compilador de la época de este Node (MSVC 14.38, de VS 17.8) y se compila con ese.
+      - name: Instalar el compilador MSVC 14.38 (VS 17.8)
+        shell: pwsh
+        run: |
+          $vs = 'C:\Program Files\Microsoft Visual Studio\2022\Enterprise'
+          $inst = 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\setup.exe'
+          $p = Start-Process $inst -Wait -PassThru -ArgumentList "modify --installPath `"$vs`" --add Microsoft.VisualStudio.Component.VC.14.38.17.8.x86.x64 --quiet --norestart --nocache"
+          Write-Host "instalador terminó con código $($p.ExitCode)"
+          Get-ChildItem "$vs\VC\Tools\MSVC" | Select-Object -ExpandProperty Name
+          if (-not (Test-Path "$vs\VC\Tools\MSVC\14.38*")) { throw 'No quedó instalado el compilador 14.38' }
+
       - name: Compilar Node (${{ matrix.arch }})
         working-directory: node-src
         shell: cmd
-        run: vcbuild.bat ${{ matrix.arch }} noetw nonpm nocorepack openssl-no-asm
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.arch == 'x64' && 'amd64' || 'amd64_x86' }} -vcvars_ver=14.38
+          cl 2>&1 | findstr /i "version"
+          vcbuild.bat ${{ matrix.arch }} noetw nonpm nocorepack openssl-no-asm
 
       - name: El Node compilado arranca
         shell: pwsh
