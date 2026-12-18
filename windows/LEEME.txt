@@ -1,0 +1,40 @@
+KIOSCO - INSTALACION EN WINDOWS (sin internet)
+=============================================
+
+Este sistema funciona 100% en esta PC: no necesita internet. Todo se guarda en la carpeta "datos".
+
+INSTALAR (una sola vez)
+  1. Copiar esta carpeta completa a C:\Kiosco  (no dentro de Descargas ni del Escritorio).
+  2. Doble clic en "Instalar.bat". Crea el icono "Kiosco" en el escritorio y hace que el sistema
+     se prenda solo cuando se inicia Windows.
+  3. En el navegador (Chrome o Edge): menu de los tres puntos > "Instalar Kiosco" / "Instalar como aplicacion".
+     Despues se abre desde su propio icono.
+  4. La primera vez aparece un asistente: nombre del local, dueno, PIN, WhatsApp y logo.
+
+USO DIARIO
+  - Abrir el icono "Kiosco". Si el sistema no estaba prendido, lo prende solo.
+  - Cada dia (y al cerrar cada turno) se guarda una copia de seguridad en  C:\Kiosco\datos\copias
+    Quedan las ultimas 30.
+
+COPIAS EN UN PENDRIVE (muy recomendado)
+  Si el disco de la PC se rompe, se pierde todo. Para evitarlo, crear un archivo de texto llamado
+  "copias-extra.txt" (en esta carpeta) con una sola linea: la carpeta del pendrive. Ejemplo:
+        E:\CopiasKiosco
+  Reiniciar el kiosco (Cerrar Kiosco.bat y volver a abrirlo). Desde ahi las copias tambien van al pendrive.
+  Si el pendrive no esta enchufado, el sistema sigue funcionando y guarda en la otra carpeta.
+
+SI SE ROMPE O SE CAMBIA LA PC
+  1. Instalar el Kiosco en la PC nueva (pasos de arriba) SIN abrirlo todavia por primera vez
+     (si ya se abrio, borrar la carpeta "datos" antes).
+  2. Arrastrar el archivo de copia mas nuevo (kiosco-copia-AAAA-MM-DD.json.gz, del pendrive) encima de "Restaurar copia.bat".
+  3. Abrir el Kiosco: estan todos los productos, ventas, clientes y empleados.
+
+ACTUALIZAR A UNA VERSION NUEVA
+  1. Ejecutar "Cerrar Kiosco.bat".
+  2. Reemplazar SOLO las carpetas "app" y "node" por las de la version nueva. NO tocar "datos".
+  3. Abrir el Kiosco.
+
+PROBLEMAS
+  - "El kiosco ya esta abierto": ya hay uno funcionando. Abrir el icono o usar "Cerrar Kiosco.bat".
+  - No abre: mirar datos\kiosco.log (ahi queda escrito el motivo).
+  - Olvido del PIN del dueno: pedir ayuda a quien instalo el sistema.

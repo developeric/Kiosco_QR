@@ -11,9 +11,11 @@
     "dev:api": "tsx watch server/src/index.ts",
     "build:api": "tsc -p server",
     "resetear-pin-dueno": "tsx server/src/scripts/resetear-pin-dueno.ts",
-    "restaurar-backup": "tsx server/src/scripts/restaurar-backup.ts"
+    "restaurar-backup": "tsx server/src/scripts/restaurar-backup.ts",
+    "empaquetar-windows": "bash scripts/empaquetar-windows.sh"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/vite": "^4.3.5",
     "barcode-detector": "^3.2.6",
     "bcryptjs": "^3.0.3",

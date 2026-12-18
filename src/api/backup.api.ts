@@ -9,4 +9,6 @@ export async function descargarBackup() {
 }
 
 // Cuándo se descargó la última copia (desde cualquier dispositivo) o null
-export const ultimoBackup = () => pedir<{ fecha: string | null }>('/backup/ultimo').then((r) => r.fecha)
+// "automaticas": en el kiosco que trabaja sin internet, las carpetas donde el sistema guarda copias solo (si no, null)
+export const infoBackup = () => pedir<{ fecha: string | null; automaticas: string[] | null }>('/backup/ultimo')
+export const ultimoBackup = () => infoBackup().then((r) => r.fecha)

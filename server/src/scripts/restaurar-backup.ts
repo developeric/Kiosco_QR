@@ -25,6 +25,10 @@ if (copia.app !== 'kiosco' || !copia.tablas) {
 }
 console.log(`Copia del ${copia.fecha} (${Object.keys(copia.tablas).length} tablas).`)
 
+// Columnas y tablas más nuevas que el db/schema.sql (las crea la propia app): se agregan antes de cargar.
+// Va ANTES de tomar la conexión de abajo: con la base local hay una sola conexión y no se pueden tener dos a la vez.
+await asegurarEsquema()
+
 const db = await pool.connect()
 try {
   // 1) La base tiene que tener las tablas y estar vacía
@@ -53,9 +57,6 @@ try {
       process.exit(1)
     }
   }
-
-  // Columnas y tablas más nuevas que el db/schema.sql (las crea la propia app): se agregan antes de cargar
-  await asegurarEsquema()
 
   // Si la copia trae columnas que la base no tiene, se avisa (esas se perderían)
   for (const [tabla, filas] of Object.entries(copia.tablas)) {

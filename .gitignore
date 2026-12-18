@@ -30,3 +30,7 @@ dist-ssr
 
 # Configuración local de Claude Code (no se comparte)
 .claude/settings.local.json
+
+# Kiosco local: datos reales de la PC y paquete armado
+datos/
+paquete-windows/

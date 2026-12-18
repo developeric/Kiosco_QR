@@ -1,6 +1,11 @@
-// Conexión a PostgreSQL.
-// Pool mantiene varias conexiones abiertas y las reutiliza (mucho más rápido que abrir una por consulta).
+// Conexión a la base de datos. Hay dos modos, según el .env:
+//   - Con DATABASE_URL: PostgreSQL en internet (Supabase). Es el modo de Vercel.
+//   - Sin DATABASE_URL: base LOCAL embebida (PGlite = PostgreSQL real, guardado en una carpeta de esta PC).
+//     No necesita internet ni instalar nada: es el modo del kiosco que trabaja sin conexión.
 import pg from 'pg'
+import { crearPoolLocal } from './dbLocal.js'
+
+export const MODO_LOCAL = !process.env.DATABASE_URL
 
 // Postgres devuelve algunos tipos como texto para no perder precisión. Los convertimos:
 pg.types.setTypeParser(1700, (valor) => parseFloat(valor)) // 1700 = NUMERIC (precios)
@@ -22,7 +27,7 @@ if (/pooler\.supabase\.com:5432\b/.test(urlBase)) {
 const esLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL ?? '')
 const usarSsl = process.env.DATABASE_SSL ? process.env.DATABASE_SSL === 'true' : !esLocal
 
-export const pool = new pg.Pool({
+const poolNube = MODO_LOCAL ? null : new pg.Pool({
   connectionString: urlBase,
   // rejectUnauthorized:false acepta el certificado de Supabase sin verificar la cadena; igual viaja cifrado.
   ssl: usarSsl ? { rejectUnauthorized: false } : undefined,
@@ -36,12 +41,12 @@ export const pool = new pg.Pool({
   keepAlive: true,
 })
 // Un corte momentáneo de la base no tiene que tirar abajo el servidor
-pool.on('error', (error) => console.error('Error en una conexión inactiva de la base:', error.message))
+poolNube?.on('error', (error) => console.error('Error en una conexión inactiva de la base:', error.message))
 
 // Cada conexión nueva queda con un oyente de errores. Sin él, si una conexión EN USO se corta (el pooler la cerró, falló la red),
 // Node lo trata como una excepción sin atrapar y tira abajo TODO el proceso: fallan también los demás pedidos que estaban en curso.
 // Con el oyente, el corte llega solo como un error de esa consulta, que se puede reintentar o mostrar.
-pool.on('connect', (cliente) => {
+poolNube?.on('connect', (cliente) => {
   cliente.on('error', (error) => console.error('Error en una conexión en uso de la base:', error.message))
 })
 
@@ -50,8 +55,8 @@ const ERRORES_PASAJEROS = /Connection terminated|ECONNRESET|EPIPE|ETIMEDOUT|term
 
 // Las LECTURAS (SELECT) que fallan por un corte pasajero se reintentan una vez con una conexión nueva.
 // Las escrituras no se reintentan: si el corte llegó después de ejecutarse, quedarían duplicadas.
-const consultaOriginal = pool.query.bind(pool) as (...args: unknown[]) => Promise<unknown>
-;(pool as unknown as { query: (...args: unknown[]) => Promise<unknown> }).query = async (...args: unknown[]) => {
+const consultaOriginal = poolNube ? (poolNube.query.bind(poolNube) as (...args: unknown[]) => Promise<unknown>) : null
+if (poolNube && consultaOriginal) (poolNube as unknown as { query: (...args: unknown[]) => Promise<unknown> }).query = async (...args: unknown[]) => {
   const texto = typeof args[0] === 'string' ? args[0] : ((args[0] as { text?: string })?.text ?? '')
   const esLectura = /^\s*(select|with)\b/i.test(texto) && !/\b(insert|update|delete)\b/i.test(texto)
   try {
@@ -62,6 +67,10 @@ const consultaOriginal = pool.query.bind(pool) as (...args: unknown[]) => Promis
     return consultaOriginal(...args)
   }
 }
+
+
+// En modo local, el "pool" es un adaptador con la misma forma (query / connect / release) sobre PGlite.
+export const pool: pg.Pool = poolNube ?? (crearPoolLocal() as unknown as pg.Pool)
 
 // Tipo de lo que se puede usar para hacer consultas: el pool o un cliente dentro de una transacción.
 export type Consultable = pg.Pool | pg.PoolClient

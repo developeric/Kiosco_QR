@@ -46,7 +46,20 @@ en la **PC** tiene menú lateral y contenido ancho. El dueño entra directo al P
 El camino de una petición: **route → middlewares → controller → service → base de datos**.
 Los services no saben nada de Express: si algo está mal tiran un `ErrorHttp(400, "mensaje")`.
 
-## Puesta en marcha (una sola vez)
+## Dos formas de usarlo
+
+1. **En la nube** (Vercel + Supabase): la que describe "Puesta en marcha" más abajo. Hace falta internet.
+2. **Local, en una PC con Windows, sin internet** (el kiosco de este repo): el servidor y la base corren dentro de la propia PC.
+   - Si el servidor **no tiene** `DATABASE_URL`, usa una base local (PGlite = PostgreSQL real guardado en la carpeta `datos/`),
+     sirve también la web en `http://localhost:3000` y solo acepta conexiones de la misma PC. Crea sola su clave de sesiones.
+   - Armar el paquete (en tu compu, con internet): `npm run empaquetar-windows` → `paquete-windows/Kiosco-Windows.zip`
+     (incluye Node.js: en la PC no hay que instalar nada). Adentro está `LEEME.txt` con la instalación paso a paso.
+   - **Copias de seguridad automáticas**: una por día y otra al cerrar cada turno, en `datos/copias` y, si se configura
+     `copias-extra.txt`, también en un pendrive. Se guardan las últimas 30. Restaurar: `Restaurar copia.bat` (solo con datos vacíos).
+   - Probarlo en desarrollo: `npm run build && npm run dev:api` (sin `DATABASE_URL` en el `.env`) y abrir `http://localhost:3000`.
+   - Los datos solo están en esa PC: sin copias en un pendrive, si el disco se rompe se pierde todo.
+
+## Puesta en marcha en la nube (una sola vez)
 
 1. **Supabase:** creá un proyecto. En **SQL Editor** pegá `db/supabase.sql` → Run
    (opcional: `db/seed.sql` con productos de ejemplo).

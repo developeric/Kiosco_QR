@@ -15,7 +15,8 @@ export async function listarTablas(): Promise<string[]> {
   return rows.map((r) => r.table_name)
 }
 
-export async function generarBackup(usuarioId: number): Promise<Buffer> {
+// Arma el archivo con todas las tablas (sin anotar nada en la base)
+export async function armarCopia(): Promise<{ archivo: Buffer; tablas: number }> {
   await asegurarEsquema() // que estén también las tablas y columnas más nuevas
   const tablas = await listarTablas()
   const partes: string[] = [`{"app":"kiosco","version":${VERSION_BACKUP},"fecha":${JSON.stringify(new Date().toISOString())},"tablas":{`]
@@ -29,10 +30,14 @@ export async function generarBackup(usuarioId: number): Promise<Buffer> {
   }
   partes.push('}}')
 
-  const archivo = gzipSync(Buffer.from(partes.join(''), 'utf8'))
+  return { archivo: gzipSync(Buffer.from(partes.join(''), 'utf8')), tablas: tablas.length }
+}
+
+export async function generarBackup(usuarioId: number): Promise<Buffer> {
+  const { archivo, tablas } = await armarCopia()
   // Queda anotado cuándo se hizo (tabla "backups"), así Ajustes puede avisar si hace mucho que no se descarga una copia
-  await pool.query(`INSERT INTO backups (archivo, bytes, ok, mensaje) VALUES ($1, $2, TRUE, $3)`, [`kiosco-backup-${fechaHoy()}.json.gz`, archivo.length, `${tablas.length} tablas`])
-  await registrarAuditoria({ usuarioId, accion: 'backup_descargado', entidad: 'backup', detalle: { tablas: tablas.length, bytes: archivo.length } })
+  await pool.query(`INSERT INTO backups (archivo, bytes, ok, mensaje) VALUES ($1, $2, TRUE, $3)`, [`kiosco-backup-${fechaHoy()}.json.gz`, archivo.length, `${tablas} tablas`])
+  await registrarAuditoria({ usuarioId, accion: 'backup_descargado', entidad: 'backup', detalle: { tablas, bytes: archivo.length } })
   return archivo
 }
 
@@ -41,4 +46,4 @@ export async function ultimoBackup(): Promise<string | null> {
   return rows[0]?.fecha ?? null
 }
 
-const fechaHoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' })
+export const fechaHoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' })
