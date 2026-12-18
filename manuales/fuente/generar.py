@@ -9,6 +9,7 @@ import os, re, subprocess, sys
 from base import documento, portada, esc
 import contenido_a as A
 import contenido_b as B
+import contenido_c as C
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 SALIDA = os.path.dirname(AQUI)  # carpeta manuales/
@@ -24,10 +25,11 @@ MANUALES = [
     ("06-Panel-del-dueno", "Panel del dueño", "Resumen, ventas, productos, caja y precios, semana por semana", "El dueño.", [B.panel]),
     ("07-Ajustes", "Ajustes", "Datos del kiosco, empleados, aumento de precios, copias de seguridad y PIN", "El dueño.", [B.ajustes]),
     ("08-Preguntas-frecuentes", "Preguntas frecuentes y glosario", "Respuestas rápidas a las dudas más comunes y qué significa cada palabra", "Empleados y dueño.", [B.preguntas, B.glosario]),
+    ("09-Pasar-a-internet", "Pasar el Kiosco a internet", "Cómo subir el sistema a Supabase y Vercel, sin perder datos, para verlo también en el celular", "El dueño, o quien se ocupe de la parte técnica.", [C.pasar_a_internet]),
 ]
 COMPLETO = ("Manual-completo", "Manual completo del Kiosco", "Todo el sistema en un solo documento: instalación, caja, ventas, inventario, fiados, panel y ajustes", "Dueño y empleados.",
             [A.instalacion, A.primer_uso, A.uso_diario_instalacion, A.quien_hace_que, A.ingreso, A.turnos, A.gastos_y_cierre, A.ventas, A.cobrar, A.anular,
-             B.inventario, B.stock, B.excel, B.fiados, B.panel, B.ajustes, B.preguntas, B.glosario])
+             B.inventario, B.stock, B.excel, B.fiados, B.panel, B.ajustes, C.pasar_a_internet, B.preguntas, B.glosario])
 
 
 def caja_blanca(png):

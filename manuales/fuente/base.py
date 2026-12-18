@@ -130,7 +130,7 @@ def portada(titulo, subtitulo, para):
         '<div class="portada"><div class="banda"><div class="sup">Kiosco · Guía del usuario</div>'
         f'<h1>{esc(titulo)}</h1><div class="sub">{esc(subtitulo)}</div></div>'
         f'<div class="pie"><p><b>Para quién es:</b> {esc(para)}</p>'
-        "<p>Todo lo que se explica acá se probó en el sistema funcionando. Los nombres de botones y pantallas están escritos "
+        "<p>Lo que se explica del sistema se probó funcionando. Los nombres de botones y pantallas están escritos "
         "tal cual aparecen. Los datos de las capturas (productos, clientes, nombres) son de ejemplo.</p>"
         "<p>Diciembre de 2026</p></div></div>"
     )

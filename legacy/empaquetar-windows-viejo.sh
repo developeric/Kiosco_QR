@@ -39,6 +39,7 @@ mkdir -p "$CARPETA/app/db" && cp db/supabase.sql "$CARPETA/app/db/"
 cp package.json package-lock.json "$CARPETA/app/"
 cp legacy/windows-viejo/* "$CARPETA/"
 cp windows/PASAR-A-INTERNET.txt "$CARPETA/"   # la misma guía que el paquete normal
+cp manuales/09-Pasar-a-internet.pdf "$CARPETA/Pasar a internet.pdf"
 date +%F > "$CARPETA/fecha-paquete.txt"
 
 echo "3/7 Instalando solo las dependencias que usa el servidor..."
