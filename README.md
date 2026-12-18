@@ -46,6 +46,21 @@ en la **PC** tiene menú lateral y contenido ancho. El dueño entra directo al P
 El camino de una petición: **route → middlewares → controller → service → base de datos**.
 Los services no saben nada de Express: si algo está mal tiran un `ErrorHttp(400, "mensaje")`.
 
+## Descargar para Windows (sin instalar nada)
+
+**[⬇ Descargar Kiosco-Windows.zip](https://github.com/developeric/Kiosco_QR/releases/latest/download/Kiosco-Windows.zip)**
+· [Todas las versiones](https://github.com/developeric/Kiosco_QR/releases)
+
+No hace falta Node, Git ni internet en la PC: el zip trae todo. Pasos:
+1. Descargar el zip. Clic derecho sobre el archivo → **Propiedades → Desbloquear** → Aceptar (evita avisos de Windows).
+2. Descomprimirlo en `C:\` (queda la carpeta `C:\Kiosco`).
+3. Doble clic en `Instalar.bat`. Después se abre desde el icono **Kiosco** del escritorio.
+4. La primera vez aparece un asistente para cargar el nombre del local, el dueño, el PIN, el WhatsApp y el logo.
+
+Requiere Windows 10 u 11 de 64 bits. Más detalles en el `LEEME.txt` que viene dentro del zip.
+> Este repositorio es privado: el enlace de arriba solo lo abre quien tenga acceso al repositorio. Para dárselo a otra
+> persona, bajalo vos y pasáselo (pendrive, WhatsApp, Drive...).
+
 ## Dos formas de usarlo
 
 1. **En la nube** (Vercel + Supabase): la que describe "Puesta en marcha" más abajo. Hace falta internet.

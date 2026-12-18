@@ -1,0 +1,34 @@
+# Arma el paquete de Windows y lo publica como una "versión" (Release) con el zip para descargar.
+# Se lanza a mano: Actions > "Publicar paquete de Windows" > Run workflow (y se escribe el número de versión, ej: v1.0.1).
+# El enlace que siempre baja la última versión es:
+#   https://github.com/developeric/Kiosco_QR/releases/latest/download/Kiosco-Windows.zip
+name: Publicar paquete de Windows
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Número de versión (ej: v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: bash scripts/empaquetar-windows.sh
+      - name: Crear la versión con el zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release create "$VERSION" paquete-windows/Kiosco-Windows.zip \
+            --title "Kiosco para Windows $VERSION" \
+            --notes "Paquete para instalar en una PC con Windows 10 u 11 (64 bits), sin internet y sin instalar nada más. Descargá Kiosco-Windows.zip, descomprimilo en C:\ y seguí el LEEME.txt de adentro." \
+            --latest
