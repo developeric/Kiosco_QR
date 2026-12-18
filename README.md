@@ -59,6 +59,16 @@ No hace falta Node, Git ni internet en la PC: el zip trae todo. Pasos:
 
 Requiere Windows 10 u 11 de 64 bits. Más detalles en el `LEEME.txt` que viene dentro del zip.
 
+### ¿La PC tiene Windows 7, 8 u 8.1 (o es de 32 bits)?
+
+**[⬇ Descargar Kiosco-Windows-Viejo.zip](https://github.com/developeric/Kiosco_QR/releases/download/windows-viejo/Kiosco-Windows-Viejo.zip)**
+(unos 400 MB: trae su propio navegador moderno, porque el de esas PCs es demasiado viejo para la app)
+
+Funciona en Windows 7 con Service Pack 1, 8 y 8.1, de 32 o de 64 bits, y también en Windows 10/11. Los pasos son los mismos de arriba
+(descomprimir en `C:\`, ejecutar `Instalar.bat`). Todo su código y su explicación están en la carpeta [`legacy/`](legacy/): es independiente
+del paquete normal, que no se toca. Para armarlo hay que compilar antes Node 18 con el parche de Windows 7
+(workflow *Construir Node 18 para Windows 7*) y luego publicarlo con *Publicar paquete de Windows viejo*.
+
 ## Dos formas de usarlo
 
 1. **En la nube** (Vercel + Supabase): la que describe "Puesta en marcha" más abajo. Hace falta internet.

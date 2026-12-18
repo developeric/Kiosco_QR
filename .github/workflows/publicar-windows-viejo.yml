@@ -1,0 +1,26 @@
+# Arma el paquete para Windows 7/8 y lo publica en la versión fija "windows-viejo" (el enlace del README no cambia nunca;
+# cada publicación reemplaza el archivo). No toca la versión "latest" del paquete normal.
+# Antes debe existir la versión "node18-win7" (workflow "Construir Node 18 para Windows 7").
+name: Publicar paquete de Windows viejo
+on:
+  workflow_dispatch:
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: bash legacy/empaquetar-windows-viejo.sh
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows-viejo --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          gh release create windows-viejo paquete-windows-viejo/Kiosco-Windows-Viejo.zip --repo "$GITHUB_REPOSITORY" --latest=false \
+            --title "Kiosco para Windows 7 / 8 / 8.1 (32 y 64 bits)" \
+            --notes "Paquete para PCs con Windows viejo. Descargar Kiosco-Windows-Viejo.zip, descomprimir en C:\\ y ejecutar Instalar.bat."
