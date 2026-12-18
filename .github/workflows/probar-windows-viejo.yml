@@ -110,7 +110,11 @@ jobs:
         run: |
           Get-Process node | Stop-Process -Force
           Start-Sleep -Seconds 2
-          Start-Process wscript.exe -ArgumentList '"C:\Kiosco\Abrir Kiosco.vbs" solo-servidor' -Wait
+          Start-Process wscript.exe -ArgumentList '"C:\Kiosco\Abrir Kiosco.vbs" solo-servidor'
+          # (sin -Wait: esperaría también al servidor, que queda andando). Se espera a que responda, como haría el usuario.
+          $vivo = $false
+          foreach ($i in 1..90) { try { if ((Invoke-RestMethod http://127.0.0.1:3000/api/salud -TimeoutSec 2).ok) { $vivo = $true; break } } catch { Start-Sleep -Seconds 1 } }
+          if (-not $vivo) { throw 'el servidor no respondió en 90 segundos' }
           node scripts/probar-windows.mjs despues
 
       - name: Cerrar Kiosco.bat apaga el servidor
@@ -126,7 +130,11 @@ jobs:
           $copia = (Get-ChildItem C:\PendriveFalso\CopiasKiosco\ultima\*.json.gz | Sort-Object Name | Select-Object -Last 1).FullName
           Move-Item C:\Kiosco\datos C:\datos-vieja
           cmd /c "echo. | `"C:\Kiosco\Restaurar copia.bat`" `"$copia`""
-          Start-Process wscript.exe -ArgumentList '"C:\Kiosco\Abrir Kiosco.vbs" solo-servidor' -Wait
+          Start-Process wscript.exe -ArgumentList '"C:\Kiosco\Abrir Kiosco.vbs" solo-servidor'
+          # (sin -Wait: esperaría también al servidor, que queda andando). Se espera a que responda, como haría el usuario.
+          $vivo = $false
+          foreach ($i in 1..90) { try { if ((Invoke-RestMethod http://127.0.0.1:3000/api/salud -TimeoutSec 2).ok) { $vivo = $true; break } } catch { Start-Sleep -Seconds 1 } }
+          if (-not $vivo) { throw 'el servidor no respondió en 90 segundos' }
           node scripts/probar-windows.mjs despues
 
       - name: Registro del servidor (si algo falló)
