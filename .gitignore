@@ -34,3 +34,4 @@ dist-ssr
 # Kiosco local: datos reales de la PC y paquete armado
 datos/
 paquete-windows/
+paquete-windows-viejo/

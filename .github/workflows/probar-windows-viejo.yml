@@ -1,0 +1,137 @@
+# Prueba el paquete para Windows viejos (7/8/8.1) en un Windows de verdad, en sus dos versiones: 64 y 32 bits.
+# OJO: GitHub no ofrece Windows 7, así que se prueba en Windows moderno: valida los archivos, el Node compilado
+# (64 y 32 bits), el navegador del paquete mostrando la app, los datos y los cortes bruscos. No prueba el Windows 7 en sí.
+# Requiere que ya exista la versión "node18-win7" (workflow "Construir Node 18 para Windows 7").
+# Se lanza a mano: Actions > "Probar paquete de Windows viejo" > Run workflow.
+name: Probar paquete de Windows viejo
+on:
+  workflow_dispatch:
+
+jobs:
+  empaquetar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: bash legacy/empaquetar-windows-viejo.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: kiosco-windows-viejo, path: paquete-windows-viejo/Kiosco-Windows-Viejo.zip, retention-days: 3, compression-level: 0 }
+
+  probar:
+    needs: empaquetar
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arq: [x64, x86]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: kiosco-windows-viejo }
+
+      - name: Descomprimir en C:\Kiosco
+        run: |
+          Expand-Archive Kiosco-Windows-Viejo.zip -DestinationPath C:\
+          Get-ChildItem C:\Kiosco | Format-Table Name
+
+      - name: El Node compilado (${{ matrix.arq }}) arranca
+        run: |
+          $n = "C:\Kiosco\node\${{ matrix.arq }}\node.exe"
+          & $n -p "process.version + ' ' + process.arch"
+          if ($LASTEXITCODE -ne 0) { throw 'node no arranca' }
+
+      - name: La revisión frena si otro programa usa el puerto 3000
+        run: |
+          $otro = Start-Process node -ArgumentList '-e', "require('http').createServer((q,r)=>r.end('otro')).listen(3000,'127.0.0.1')" -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 3
+          $salida = & cscript //nologo C:\Kiosco\revisar.vbs 2>&1 | Out-String
+          $codigo = $LASTEXITCODE
+          Stop-Process -Id $otro.Id -Force
+          Write-Host $salida
+          if ($codigo -ne 1) { throw "La revisión debió frenar (código $codigo)" }
+          if ($salida -notmatch 'Otro programa esta usando el puerto 3000') { throw 'No explicó el motivo' }
+          exit 0
+
+      - name: Instalar.bat (revisión + accesos directos)
+        run: |
+          Set-Content -Path C:\Kiosco\copias-extra.txt -Value 'C:\PendriveFalso\CopiasKiosco'
+          Get-Process node -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $salida = cmd /c "echo. | C:\Kiosco\Instalar.bat" 2>&1 | Out-String
+          Write-Host $salida
+          foreach ($texto in 'Revisando que esta PC pueda correr', 'Puerto 3000 libre', 'Se puede guardar datos', 'Accesos directos creados') {
+            if ($salida -notmatch [regex]::Escape($texto)) { throw "No mostró: $texto" }
+          }
+          if (-not (Test-Path ([Environment]::GetFolderPath('Desktop') + '\Kiosco.lnk'))) { throw 'No se creó el acceso del escritorio' }
+          if (-not (Test-Path ([Environment]::GetFolderPath('Startup') + '\Kiosco (servidor).lnk'))) { throw 'No se creó el arranque con Windows' }
+
+      - name: Servidor con el Node de ${{ matrix.arq }}
+        run: |
+          # Instalar.bat prendió el de 64 bits; para la prueba de 32 bits se reinicia con ese Node.
+          Get-Process node -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 3
+          Remove-Item C:\Kiosco\datos -Recurse -Force -ErrorAction SilentlyContinue
+          $env:DATOS_DIR = 'C:\Kiosco\datos'; $env:PORT = '3000'; $env:COPIAS_EXTRA_DIR = 'C:\PendriveFalso\CopiasKiosco'
+          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList 'server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden -RedirectStandardOutput C:\salida.log -RedirectStandardError C:\error.log
+          Start-Sleep -Seconds 25
+          Get-Content C:\salida.log, C:\error.log -ErrorAction SilentlyContinue
+          $r = Invoke-RestMethod http://127.0.0.1:3000/api/salud
+          if (-not $r.ok) { throw 'salud no responde' }
+
+      - name: El navegador del paquete (${{ matrix.arq }}) muestra la app
+        run: |
+          $chrome = "C:\Kiosco\navegador\${{ matrix.arq }}\Supermium\chrome.exe"
+          $dom = & $chrome --headless --disable-gpu --no-sandbox --user-data-dir=C:\perfil-prueba --virtual-time-budget=15000 --dump-dom http://localhost:3000 2>$null | Out-String
+          Write-Host ($dom.Substring(0, [Math]::Min(1500, $dom.Length)))
+          if ($dom -notmatch 'Nombre del local|nombre del local|Bienvenido|PIN') { throw 'El navegador no dibujó la app' }
+          Write-Host 'La app se dibujó en Supermium ${{ matrix.arq }}'
+          exit 0
+
+      - name: Recorrido (dueño, ventas, gasto, cierre de turno, copia)
+        run: node scripts/probar-windows.mjs antes
+
+      - name: Copias automáticas (carpeta y pendrive)
+        run: |
+          Start-Sleep -Seconds 3
+          if (-not (Get-ChildItem C:\Kiosco\datos\copias\ultima\*.json.gz)) { throw 'No hay copia en datos\copias\ultima' }
+          if (-not (Get-ChildItem C:\PendriveFalso\CopiasKiosco\ultima\*.json.gz)) { throw 'No hay copia en el pendrive' }
+
+      - name: Corte brusco y reapertura
+        run: |
+          Get-Process node | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $env:DATOS_DIR = 'C:\Kiosco\datos'; $env:PORT = '3000'
+          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList 'server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden -RedirectStandardOutput C:\salida2.log -RedirectStandardError C:\error2.log
+          Start-Sleep -Seconds 25
+          node scripts/probar-windows.mjs despues
+
+      - name: Cerrar Kiosco.bat apaga el servidor
+        run: |
+          cmd /c "C:\Kiosco\Cerrar Kiosco.bat"
+          Start-Sleep -Seconds 2
+          $vivo = $true
+          try { Invoke-RestMethod http://127.0.0.1:3000/api/salud -TimeoutSec 3 | Out-Null } catch { $vivo = $false }
+          if ($vivo) { throw 'el servidor siguió prendido' }
+
+      - name: PC nueva - Restaurar copia.bat
+        run: |
+          $copia = (Get-ChildItem C:\PendriveFalso\CopiasKiosco\ultima\*.json.gz | Sort-Object Name | Select-Object -Last 1).FullName
+          Move-Item C:\Kiosco\datos C:\datos-vieja
+          $env:PROCESSOR_ARCHITECTURE = 'AMD64'
+          cmd /c "echo. | `"C:\Kiosco\Restaurar copia.bat`" `"$copia`""
+          $env:DATOS_DIR = 'C:\Kiosco\datos'; $env:PORT = '3000'
+          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList 'server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden
+          Start-Sleep -Seconds 25
+          node scripts/probar-windows.mjs despues
+
+      - name: Registro del servidor (si algo falló)
+        if: always()
+        run: |
+          foreach ($f in 'C:\salida.log','C:\error.log','C:\salida2.log','C:\error2.log','C:\Kiosco\datos\kiosco.log') { if (Test-Path $f) { Write-Host "--- $f"; Get-Content $f } }
