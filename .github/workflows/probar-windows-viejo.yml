@@ -79,7 +79,7 @@ jobs:
           Start-Sleep -Seconds 3
           Remove-Item C:\Kiosco\datos -Recurse -Force -ErrorAction SilentlyContinue
           $env:DATOS_DIR = 'C:\Kiosco\datos'; $env:PORT = '3000'; $env:COPIAS_EXTRA_DIR = 'C:\PendriveFalso\CopiasKiosco'
-          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList 'server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden -RedirectStandardOutput C:\salida.log -RedirectStandardError C:\error.log
+          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList '--liftoff-only','--wasm-lazy-compilation','server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden -RedirectStandardOutput C:\salida.log -RedirectStandardError C:\error.log
           Start-Sleep -Seconds 25
           Get-Content C:\salida.log, C:\error.log -ErrorAction SilentlyContinue
           $r = Invoke-RestMethod http://127.0.0.1:3000/api/salud
@@ -108,7 +108,7 @@ jobs:
           Get-Process node | Stop-Process -Force
           Start-Sleep -Seconds 2
           $env:DATOS_DIR = 'C:\Kiosco\datos'; $env:PORT = '3000'
-          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList 'server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden -RedirectStandardOutput C:\salida2.log -RedirectStandardError C:\error2.log
+          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList '--liftoff-only','--wasm-lazy-compilation','server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden -RedirectStandardOutput C:\salida2.log -RedirectStandardError C:\error2.log
           Start-Sleep -Seconds 25
           node scripts/probar-windows.mjs despues
 
@@ -127,7 +127,7 @@ jobs:
           $env:PROCESSOR_ARCHITECTURE = 'AMD64'
           cmd /c "echo. | `"C:\Kiosco\Restaurar copia.bat`" `"$copia`""
           $env:DATOS_DIR = 'C:\Kiosco\datos'; $env:PORT = '3000'
-          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList 'server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden
+          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList '--liftoff-only','--wasm-lazy-compilation','server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden
           Start-Sleep -Seconds 25
           node scripts/probar-windows.mjs despues
 
