@@ -191,6 +191,8 @@ export function moverStock(id: number, tipo: TipoMovimiento, cantidad: number, m
     const producto = await buscarPorId(id, db) // 404 si no existe o está dado de baja
     if (!producto.porKilo && !Number.isInteger(cantidad)) throw new ErrorHttp(400, 'Este producto no se cuenta por kilo: la cantidad tiene que ser entera')
     const diferencia = tipo === 'ingreso' ? cantidad : -cantidad
+    // Una baja manual no puede dejar el stock bajo cero (las ventas sí pueden, si se vendió algo no cargado).
+    if (tipo === 'baja' && Number(producto.stock) + diferencia < 0) throw new ErrorHttp(400, 'El stock quedaría negativo. Revisá la cantidad.')
 
     const { rows } = await db.query(`UPDATE productos SET stock = stock + $1 WHERE id = $2 RETURNING ${CAMPOS}`, [
       diferencia,

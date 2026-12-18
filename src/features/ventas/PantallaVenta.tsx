@@ -204,7 +204,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
 
       <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
         {/* ----- Columna izquierda: escáner y carrito ----- */}
-        <section className="rounded-xl bg-superficie p-4 shadow md:col-span-2">
+        <section className="min-w-0 rounded-xl bg-superficie p-4 shadow md:col-span-2">
           <h1 className="mb-3 flex items-center gap-2 text-2xl font-bold">
             <LuShoppingCart className="text-blue-600" /> Venta
           </h1>
@@ -238,7 +238,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
         </section>
 
         {/* ----- Columna derecha ----- */}
-        <aside className="flex flex-col gap-4">
+        <aside className="flex min-w-0 flex-col gap-4">
           <PanelCobro
             total={carrito.total}
             deshabilitado={carrito.items.length === 0 || cobrando}
