@@ -4,6 +4,7 @@
 //   Panel (solo dueño): Resumen, Ventas, Productos, Caja, Fiados
 import { useEffect, type ReactNode } from "react";
 import {
+  LuArrowLeft,
   LuBoxes,
   LuChevronRight,
   LuLockKeyhole,
@@ -25,6 +26,7 @@ interface Props {
   esDueno: boolean;
   tieneTurno: boolean; // tiene un turno propio abierto
   onTurnoCerrado: () => void;
+  onVolver: () => void; // sale a la pantalla de ingreso (solo el dueño y sin turno propio abierto)
 }
 
 const clase = ({ isActive }: { isActive: boolean }) =>
@@ -39,6 +41,7 @@ export default function BarraLateral({
   esDueno,
   tieneTurno,
   onTurnoCerrado,
+  onVolver,
 }: Props) {
   const { nombre: nombreKiosco } = useConfigKiosco();
   const { abierto, alternar } = useSidebar();
@@ -142,6 +145,16 @@ export default function BarraLateral({
               </button>
             ) : null}
           </div>
+          {/* Solo el dueño y sin turno propio abierto: para ir a la pantalla de ingreso (su cuenta o la de un empleado)
+              sin tener que abrir y cerrar un turno. Si tiene turno abierto, se sale cerrándolo (se ve el arqueo). */}
+          {esDueno && !tieneTurno && (
+            <button
+              onClick={onVolver}
+              className="mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-texto-suave hover:bg-superficie-hover"
+            >
+              <LuArrowLeft className="text-lg" /> Volver
+            </button>
+          )}
         </div>
       </aside>
       {/* Menú oculto: una pestañita en el borde, siempre a mano pero sin tapar el contenido */}

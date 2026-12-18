@@ -152,7 +152,7 @@ export default function App() {
     <EstadoConexion />
     {/* Menús: abajo en el celular, a la izquierda en la PC. En la caja solo si hay turno propio (si no, se está abriendo o relevando un turno) */}
     {conMenu && (
-      <BarraLateral nombre={usuario.nombre} esDueno={esDueno} tieneTurno={miTurnoAbierto} onTurnoCerrado={alCerrarTurno} />
+      <BarraLateral nombre={usuario.nombre} esDueno={esDueno} tieneTurno={miTurnoAbierto} onTurnoCerrado={alCerrarTurno} onVolver={salir} />
     )}
     {conMenu && !pathname.startsWith('/panel') && <NavegacionInferior esDueno={esDueno} tieneTurno={miTurnoAbierto} onTurnoCerrado={alCerrarTurno} />}
     <Routes>
