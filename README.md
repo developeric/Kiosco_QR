@@ -59,9 +59,10 @@ Los services no saben nada de Express: si algo está mal tiran un `ErrorHttp(400
      Si no lo ves, el Session pooler también anda.
    - `JWT_SECRET`: una frase larga y secreta (más de 32 caracteres).
 3. Cuando termine, `https://TU-PROYECTO.vercel.app/api/salud` tiene que responder `{"ok":true}`.
-4. **Primer uso:** abrí la dirección en el celular. Si la base está vacía te pide **Crear dueño**; después cargás
-   productos y empleados desde Inventario y Administración. Para instalarla: botón **Instalar app** del login
-   (en iPhone: Compartir → Agregar a inicio).
+4. **Primer uso:** abrí la dirección en el celular. Si la base está vacía aparece un **asistente de 5 pasos**: nombre del
+   local, nombre del dueño, PIN, WhatsApp para el resumen del día (opcional) y logo (opcional). Al terminar entra como dueño;
+   lo que saltees se carga después en Ajustes. Aparece una sola vez. Después cargás productos y empleados desde Inventario
+   y Administración. Para instalarla: botón **Instalar app** del login (en iPhone: Compartir → Agregar a inicio).
 5. **Cámara:** el botón de la cámara en Venta e Inventario lee códigos de barras. Pide permiso la primera vez
    y solo funciona con HTTPS (Vercel ya lo trae).
 

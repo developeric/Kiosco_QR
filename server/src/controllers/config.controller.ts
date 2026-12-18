@@ -28,24 +28,37 @@ export function normalizarWhatsapp(entrada: unknown): string | null | undefined 
   return d.length === 10 ? '549' + d : undefined
 }
 
-export async function guardar(req: Request, res: Response) {
-  const nombre = String(req.body.nombre ?? '').trim()
+// Las tres validaciones se comparten con el asistente de primer uso (auth.controller)
+export function validarNombreKiosco(entrada: unknown): string {
+  const nombre = String(entrada ?? '').trim()
   if (!nombre) throw new ErrorHttp(400, 'El nombre del kiosco es obligatorio')
   if (nombre.length > 40) throw new ErrorHttp(400, 'El nombre puede tener hasta 40 caracteres')
+  return nombre
+}
 
-  const logo = req.body.logo ?? null
+export function validarLogo(entrada: unknown): string | null {
+  const logo = entrada ?? null
   if (logo !== null) {
     if (typeof logo !== 'string' || !logo.startsWith(PREFIJO_PNG) || !/^[A-Za-z0-9+/=]+$/.test(logo.slice(PREFIJO_PNG.length))) {
       throw new ErrorHttp(400, 'El logo tiene que ser una imagen PNG')
     }
     if (logo.length > MAX_LOGO) throw new ErrorHttp(400, 'La imagen es demasiado pesada')
   }
+  return logo
+}
+
+// null = vacío (sin número)
+export function validarWhatsapp(entrada: unknown): string | null {
+  const whatsapp = normalizarWhatsapp(entrada)
+  if (whatsapp === undefined) throw new ErrorHttp(400, 'El número de WhatsApp no es válido. Escribilo con código de área, sin 0 ni 15 (ej: 11 2345 6789)')
+  return whatsapp
+}
+
+export async function guardar(req: Request, res: Response) {
+  const nombre = validarNombreKiosco(req.body.nombre)
+  const logo = validarLogo(req.body.logo)
   // El número es opcional en el pedido: si no viene, no se toca
-  let whatsapp: string | null | undefined
-  if (req.body.whatsapp !== undefined) {
-    whatsapp = normalizarWhatsapp(req.body.whatsapp)
-    if (whatsapp === undefined) throw new ErrorHttp(400, 'El número de WhatsApp no es válido. Escribilo con código de área, sin 0 ni 15 (ej: 11 2345 6789)')
-  }
+  const whatsapp = req.body.whatsapp === undefined ? undefined : validarWhatsapp(req.body.whatsapp)
   res.json(await configService.guardarConfig(req.usuario!.id, nombre, logo, whatsapp))
 }
 
