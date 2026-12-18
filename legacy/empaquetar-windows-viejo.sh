@@ -82,10 +82,19 @@ python3 - <<PY
 import os, zipfile
 base = "$SALIDA"
 with zipfile.ZipFile(base + "/Kiosco-Windows-Viejo.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-    for raiz, _, archivos in os.walk(base + "/Kiosco"):
+    for raiz, carpetas, archivos in os.walk(base + "/Kiosco"):
+        # Las carpetas también se guardan (aunque estén vacías): la base de datos de plantilla necesita varias vacías
+        for c in carpetas:
+            ruta = os.path.join(raiz, c)
+            z.write(ruta, os.path.relpath(ruta, base))
         for a in archivos:
             ruta = os.path.join(raiz, a)
             z.write(ruta, os.path.relpath(ruta, base))
 PY
 
+# Control: las carpetas vacías de la plantilla tienen que estar en el zip (sin ellas la base no abre)
+LISTADO=$(unzip -l "$SALIDA/Kiosco-Windows-Viejo.zip")
+for d in pg_wal/archive_status pg_twophase pg_tblspc; do
+  grep -q "Kiosco/plantilla/base/$d/\$" <<<"$LISTADO" || { echo "ERROR: el zip no trae la carpeta vacía $d"; exit 1; }
+done
 echo "7/7 Listo: $SALIDA/Kiosco-Windows-Viejo.zip ($(du -h "$SALIDA/Kiosco-Windows-Viejo.zip" | cut -f1))"
