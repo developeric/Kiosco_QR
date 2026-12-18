@@ -32,10 +32,19 @@ try {
     `SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'`,
   )
   const enBase = new Set<string>(existentes.map((t) => t.table_name))
-  const faltan = Object.keys(copia.tablas).filter((t) => !enBase.has(t))
-  if (faltan.length > 0) {
-    console.log(`A la base le faltan tablas: ${faltan.join(', ')}.\nPrimero ejecutá db/schema.sql (y abrí la app una vez para que cree lo más nuevo), después volvé a correr esto.`)
+  // Las tablas principales tienen que existir (si no, falta ejecutar db/schema.sql). Las demás que la base no tenga
+  // (tablas viejas de versiones anteriores) se omiten: no las usa esta versión.
+  const principales = ['usuarios', 'categorias', 'productos', 'clientes', 'turnos', 'ventas', 'venta_items']
+  const sinTabla = principales.filter((t) => !enBase.has(t))
+  if (sinTabla.length > 0) {
+    console.log(`A la base le faltan tablas principales: ${sinTabla.join(', ')}.\nPrimero ejecutá db/schema.sql en esta base y volvé a correr esto.`)
     process.exit(1)
+  }
+  for (const t of Object.keys(copia.tablas)) {
+    if (!enBase.has(t)) {
+      console.log(`  (se omite la tabla "${t}": ya no existe en esta versión)`)
+      delete copia.tablas[t]
+    }
   }
   for (const t of ['usuarios', 'productos', 'ventas', 'turnos', 'clientes']) {
     const { rows } = await db.query(`SELECT COUNT(*)::int AS n FROM "${t}"`)
