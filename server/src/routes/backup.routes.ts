@@ -8,3 +8,4 @@ backupRoutes.use(requiereLogin, soloDueno)
 
 backupRoutes.get('/ultimo', backup.ultimo)
 backupRoutes.get('/', backup.descargar)
+backupRoutes.post('/ahora', backup.ahora)

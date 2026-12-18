@@ -59,9 +59,9 @@ jobs:
       - name: Se guardaron las copias automáticas (carpeta y pendrive)
         run: |
           Start-Sleep -Seconds 3
-          Get-ChildItem C:\Kiosco\datos\copias, C:\PendriveFalso\CopiasKiosco | Format-Table FullName, Length
-          if (-not (Get-ChildItem C:\Kiosco\datos\copias\*.json.gz)) { throw 'No hay copia en datos\copias' }
-          if (-not (Get-ChildItem C:\PendriveFalso\CopiasKiosco\*.json.gz)) { throw 'No hay copia en el pendrive' }
+          Get-ChildItem C:\Kiosco\datos\copias, C:\PendriveFalso\CopiasKiosco -Recurse -File | Format-Table FullName, Length
+          if (-not (Get-ChildItem C:\Kiosco\datos\copias\ultima\*.json.gz)) { throw 'No hay copia en datos\copias\ultima' }
+          if (-not (Get-ChildItem C:\PendriveFalso\CopiasKiosco\ultima\*.json.gz)) { throw 'No hay copia en el pendrive' }
 
       - name: Corte brusco y reapertura (como un corte de luz)
         run: |
@@ -93,7 +93,7 @@ jobs:
 
       - name: PC nueva - Restaurar copia.bat
         run: |
-          $copia = (Get-ChildItem C:\PendriveFalso\CopiasKiosco\*.json.gz | Sort-Object Name | Select-Object -Last 1).FullName
+          $copia = (Get-ChildItem C:\PendriveFalso\CopiasKiosco\ultima\*.json.gz | Sort-Object Name | Select-Object -Last 1).FullName
           Move-Item C:\Kiosco\datos C:\datos-vieja
           cmd /c "echo. | `"C:\Kiosco\Restaurar copia.bat`" `"$copia`""
           Start-Process wscript.exe -ArgumentList '"C:\Kiosco\Abrir Kiosco.vbs" solo-servidor'

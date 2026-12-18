@@ -1,6 +1,6 @@
 // Copia de seguridad: descarga TODO (productos, ventas, turnos, fiados, usuarios...) en un archivo para guardar aparte.
 import { useEffect, useState } from 'react'
-import { LuDownload, LuTriangleAlert } from 'react-icons/lu'
+import { LuDownload, LuSave, LuTriangleAlert } from 'react-icons/lu'
 import * as backupApi from '../../api/backup.api'
 import Mensaje from '../../components/Mensaje'
 import { boton } from '../../components/botones'
@@ -10,7 +10,7 @@ const DIAS_AVISO = 7 // si pasaron más días desde la última copia, se avisa
 
 export default function SeccionBackup() {
   const [ultimo, setUltimo] = useState<string | null>(null)
-  const [automaticas, setAutomaticas] = useState<string[] | null>(null)
+  const [automaticas, setAutomaticas] = useState<backupApi.UbicacionCopias[] | null>(null)
   const [cargado, setCargado] = useState(false) // para no avisar "nunca" mientras todavía se está consultando
   const [descargando, setDescargando] = useState(false)
   const [error, setError] = useState('')
@@ -21,6 +21,22 @@ export default function SeccionBackup() {
   }, [])
 
   const dias = ultimo ? (Date.now() - new Date(ultimo).getTime()) / 86_400_000 : null
+
+  const copiarAhora = async () => {
+    setDescargando(true)
+    setError('')
+    setOk('')
+    try {
+      const r = await backupApi.copiaAhora()
+      setUltimo(r.fecha)
+      setAutomaticas(r.automaticas)
+      setOk('Listo: se guardó una copia nueva.')
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setDescargando(false)
+    }
+  }
 
   const descargar = async () => {
     setDescargando(true)
@@ -57,11 +73,15 @@ export default function SeccionBackup() {
 
       {automaticas && (
         <div className="rounded-lg bg-green-100 p-3 text-sm text-green-900 dark:bg-green-900/30 dark:text-green-200">
-          <p className="font-semibold">El sistema guarda una copia solo todos los días</p>
-          <p className="mt-1">Y otra al cerrar cada turno. Se guardan las últimas 30, en:</p>
-          <ul className="mt-1 list-disc pl-5 break-all">
-            {automaticas.map((c) => (
-              <li key={c}>{c}</li>
+          <p className="font-semibold">El sistema guarda una copia solo, cada hora</p>
+          <p className="mt-1">También al cerrar cada turno. En cada lugar quedan dos: la última y la anterior.</p>
+          <ul className="mt-2 space-y-2">
+            {automaticas.map((u) => (
+              <li key={u.carpeta}>
+                <span className="break-all font-medium">{u.carpeta}</span>
+                <br />
+                Última: {u.ultima ? hace(u.ultima) : 'todavía no hay'} · Anterior: {u.anteultima ? hace(u.anteultima) : 'todavía no hay'}
+              </li>
             ))}
           </ul>
         </div>
@@ -76,7 +96,12 @@ export default function SeccionBackup() {
 
       {error && <Mensaje tipo="error" texto={error} />}
       {ok && <Mensaje tipo="ok" texto={ok} />}
-      <button onClick={descargar} disabled={descargando} className={boton.primario}>
+      {automaticas && (
+        <button onClick={copiarAhora} disabled={descargando} className={boton.exito}>
+          <LuSave /> {descargando ? 'Guardando…' : 'Hacer copia ahora'}
+        </button>
+      )}
+      <button onClick={descargar} disabled={descargando} className={automaticas ? boton.secundario : boton.primario}>
         <LuDownload /> {descargando ? 'Preparando la copia…' : 'Descargar copia de seguridad'}
       </button>
 

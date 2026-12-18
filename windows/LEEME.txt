@@ -13,8 +13,11 @@ INSTALAR (una sola vez)
 
 USO DIARIO
   - Abrir el icono "Kiosco". Si el sistema no estaba prendido, lo prende solo.
-  - Cada dia (y al cerrar cada turno) se guarda una copia de seguridad en  C:\Kiosco\datos\copias
-    Quedan las ultimas 30.
+  - Cada HORA (y al cerrar cada turno) el sistema guarda una copia de seguridad solo, en  C:\Kiosco\datos\copias
+    Ahi hay dos carpetas: "ultima" y "anteultima". Si no cambio nada desde la anterior, no hace otra.
+  - En Ajustes > Copia de seguridad se ve cuando se hizo cada una, y hay un boton "Hacer copia ahora".
+  - Si se corta la luz, como maximo se pierde lo de la ultima hora en las copias (la base en si guarda cada
+    venta en el momento, asi que casi siempre no se pierde nada).
 
 COPIAS EN UN PENDRIVE (muy recomendado)
   Si el disco de la PC se rompe, se pierde todo. Para evitarlo, crear un archivo de texto llamado
@@ -26,7 +29,7 @@ COPIAS EN UN PENDRIVE (muy recomendado)
 SI SE ROMPE O SE CAMBIA LA PC
   1. Instalar el Kiosco en la PC nueva (pasos de arriba) SIN abrirlo todavia por primera vez
      (si ya se abrio, borrar la carpeta "datos" antes).
-  2. Arrastrar el archivo de copia mas nuevo (kiosco-copia-AAAA-MM-DD.json.gz, del pendrive) encima de "Restaurar copia.bat".
+  2. Arrastrar el archivo de copia mas nuevo (kiosco-copia-....json.gz, dentro de la carpeta "ultima" del pendrive o de datos\copias) encima de "Restaurar copia.bat".
   3. Abrir el Kiosco: estan todos los productos, ventas, clientes y empleados.
 
 ACTUALIZAR A UNA VERSION NUEVA

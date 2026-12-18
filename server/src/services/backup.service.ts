@@ -1,6 +1,7 @@
 // Copia de seguridad: TODO lo que hay en la base (productos, ventas, turnos, clientes, usuarios...) en un solo archivo.
 // Es un JSON comprimido (.json.gz): cada tabla es una lista de filas. Se restaura con "npm run restaurar-backup" (ver scripts/restaurar-backup.ts).
 // Las tablas se leen directo con json_agg de Postgres, así los números y fechas quedan exactos (sin pasar por JavaScript).
+import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { pool } from '../config/db.js'
 import { asegurarEsquema } from '../config/esquema.js'
@@ -16,9 +17,11 @@ export async function listarTablas(): Promise<string[]> {
 }
 
 // Arma el archivo con todas las tablas (sin anotar nada en la base)
-export async function armarCopia(): Promise<{ archivo: Buffer; tablas: number }> {
+// "huella" identifica el CONTENIDO (sin la fecha ni el registro de copias): si no cambió nada, es la misma
+export async function armarCopia(): Promise<{ archivo: Buffer; tablas: number; huella: string }> {
   await asegurarEsquema() // que estén también las tablas y columnas más nuevas
   const tablas = await listarTablas()
+  const hash = createHash('sha256')
   const partes: string[] = [`{"app":"kiosco","version":${VERSION_BACKUP},"fecha":${JSON.stringify(new Date().toISOString())},"tablas":{`]
 
   // Las tablas se leen de a una, sin transacción compartida: para un kiosco no hace falta una "foto" exacta del segundo.
@@ -27,10 +30,11 @@ export async function armarCopia(): Promise<{ archivo: Buffer; tablas: number }>
     const t = tablas[i]
     const { rows } = await pool.query(`SELECT COALESCE(json_agg(t), '[]'::json)::text AS datos FROM "${t}" t`)
     partes.push(`${i ? ',' : ''}${JSON.stringify(t)}:${rows[0].datos}`)
+    if (t !== 'backups') hash.update(t + rows[0].datos)
   }
   partes.push('}}')
 
-  return { archivo: gzipSync(Buffer.from(partes.join(''), 'utf8')), tablas: tablas.length }
+  return { archivo: gzipSync(Buffer.from(partes.join(''), 'utf8')), tablas: tablas.length, huella: hash.digest('hex') }
 }
 
 export async function generarBackup(usuarioId: number): Promise<Buffer> {

@@ -54,9 +54,13 @@ Los services no saben nada de Express: si algo está mal tiran un `ErrorHttp(400
      sirve también la web en `http://localhost:3000` y solo acepta conexiones de la misma PC. Crea sola su clave de sesiones.
    - Armar el paquete (en tu compu, con internet): `npm run empaquetar-windows` → `paquete-windows/Kiosco-Windows.zip`
      (incluye Node.js: en la PC no hay que instalar nada). Adentro está `LEEME.txt` con la instalación paso a paso.
-   - **Copias de seguridad automáticas**: una por día y otra al cerrar cada turno, en `datos/copias` y, si se configura
-     `copias-extra.txt`, también en un pendrive. Se guardan las últimas 30. Restaurar: `Restaurar copia.bat` (solo con datos vacíos).
-   - Probarlo en desarrollo: `npm run build && npm run dev:api` (sin `DATABASE_URL` en el `.env`) y abrir `http://localhost:3000`.
+   - **Copias de seguridad automáticas**: una por hora (y otra al cerrar cada turno), en `datos/copias` y, si se configura
+     `copias-extra.txt`, también en un pendrive. En cada lugar quedan dos carpetas: `ultima` y `anteultima`. Si no cambió nada,
+     no se hace otra. Botón "Hacer copia ahora" en Ajustes. Restaurar: `Restaurar copia.bat` (solo con datos vacíos).
+   - Probarlo en cualquier PC (también Linux): `npm run local` (arma la web y prende el servidor sin `DATABASE_URL`) y abrir
+     `http://localhost:3000`. Los datos quedan en `./datos` (con `DATOS_DIR=/otra/carpeta npm run local` se cambia).
+     Para ver las copias sin esperar una hora: `COPIAS_CADA_MINUTOS=1 npm run local`.
+   - Probarlo en un Windows real sin tener Windows: GitHub → Actions → "Probar paquete de Windows" → Run workflow.
    - Los datos solo están en esa PC: sin copias en un pendrive, si el disco se rompe se pierde todo.
 
 ## Puesta en marcha en la nube (una sola vez)

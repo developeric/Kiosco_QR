@@ -12,7 +12,8 @@
     "build:api": "tsc -p server",
     "resetear-pin-dueno": "tsx server/src/scripts/resetear-pin-dueno.ts",
     "restaurar-backup": "tsx server/src/scripts/restaurar-backup.ts",
-    "empaquetar-windows": "bash scripts/empaquetar-windows.sh"
+    "empaquetar-windows": "bash scripts/empaquetar-windows.sh",
+    "local": "npm run build && tsx server/src/index.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
