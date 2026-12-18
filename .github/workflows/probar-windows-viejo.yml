@@ -24,6 +24,7 @@ jobs:
     runs-on: windows-latest
     env:
       NODE_SKIP_PLATFORM_CHECK: '1'
+      KIOSCO_ARQ: ${{ matrix.arq }}   # los .bat del paquete usan el Node de 32 o de 64 bits según esto (prueba)
     strategy:
       fail-fast: false
       matrix:
@@ -43,7 +44,7 @@ jobs:
           Expand-Archive Kiosco-Windows-Viejo.zip -DestinationPath C:\
           Get-ChildItem C:\Kiosco | Format-Table Name
 
-      - name: El Node compilado (${{ matrix.arq }}) arranca
+      - name: El Node (${{ matrix.arq }}) arranca
         run: |
           $n = "C:\Kiosco\node\${{ matrix.arq }}\node.exe"
           & $n -p "process.version + ' ' + process.arch"
@@ -74,25 +75,25 @@ jobs:
           if (-not (Test-Path ([Environment]::GetFolderPath('Desktop') + '\Kiosco.lnk'))) { throw 'No se creó el acceso del escritorio' }
           if (-not (Test-Path ([Environment]::GetFolderPath('Startup') + '\Kiosco (servidor).lnk'))) { throw 'No se creó el arranque con Windows' }
 
-      - name: Servidor con el Node de ${{ matrix.arq }}
+      - name: Instalar.bat dejó el servidor andando (Node ${{ matrix.arq }}, base copiada de la plantilla)
         run: |
-          # Instalar.bat prendió el de 64 bits; para la prueba de 32 bits se reinicia con ese Node.
-          Get-Process node -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Sleep -Seconds 3
-          Remove-Item C:\Kiosco\datos -Recurse -Force -ErrorAction SilentlyContinue
-          $env:DATOS_DIR = 'C:\Kiosco\datos'; $env:PORT = '3000'; $env:COPIAS_EXTRA_DIR = 'C:\PendriveFalso\CopiasKiosco'
-          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList '--liftoff-only','--wasm-lazy-compilation','server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden -RedirectStandardOutput C:\salida.log -RedirectStandardError C:\error.log
-          Start-Sleep -Seconds 25
-          Get-Content C:\salida.log, C:\error.log -ErrorAction SilentlyContinue
-          $r = Invoke-RestMethod http://127.0.0.1:3000/api/salud
-          if (-not $r.ok) { throw 'salud no responde' }
+          # Instalar.bat abre el Kiosco sin esperar: se espera a que el servidor responda (como haría el usuario)
+          $vivo = $false
+          foreach ($i in 1..90) { try { if ((Invoke-RestMethod http://127.0.0.1:3000/api/salud -TimeoutSec 2).ok) { $vivo = $true; break } } catch { Start-Sleep -Seconds 1 } }
+          if (-not $vivo) { throw 'el servidor no respondió en 90 segundos' }
+          $p = Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Select-Object -First 1
+          Write-Host $p.ExecutablePath
+          if ($p.ExecutablePath -notmatch '\\node\\${{ matrix.arq }}\\node.exe') { throw 'no está corriendo el Node de ${{ matrix.arq }}' }
+          if ((Get-Content C:\Kiosco\datos\kiosco.log -Raw) -notmatch 'copiada desde la plantilla') { throw 'no usó la plantilla de la base' }
+          Get-Content C:\Kiosco\datos\kiosco.log
 
       - name: El navegador del paquete (${{ matrix.arq }}) muestra la app
         run: |
           $chrome = "C:\Kiosco\navegador\${{ matrix.arq }}\Supermium\chrome.exe"
           $dom = & $chrome --headless --disable-gpu --no-sandbox --user-data-dir=C:\perfil-prueba --virtual-time-budget=15000 --dump-dom http://localhost:3000 2>$null | Out-String
-          Write-Host ($dom.Substring(0, [Math]::Min(1500, $dom.Length)))
-          if ($dom -notmatch 'Nombre del local|nombre del local|Bienvenido|PIN') { throw 'El navegador no dibujó la app' }
+          Write-Host ($dom.Substring(0, [Math]::Min(800, $dom.Length)))
+          # La app dibujada trae el asistente de primer uso; la pantalla de error de Chrome no.
+          if ($dom -notmatch 'Son 6 pasos') { throw 'El navegador no dibujó la app (no aparece el asistente de primer uso)' }
           Write-Host 'La app se dibujó en Supermium ${{ matrix.arq }}'
           exit 0
 
@@ -105,13 +106,11 @@ jobs:
           if (-not (Get-ChildItem C:\Kiosco\datos\copias\ultima\*.json.gz)) { throw 'No hay copia en datos\copias\ultima' }
           if (-not (Get-ChildItem C:\PendriveFalso\CopiasKiosco\ultima\*.json.gz)) { throw 'No hay copia en el pendrive' }
 
-      - name: Corte brusco y reapertura
+      - name: Corte brusco y reapertura con Abrir Kiosco.vbs
         run: |
           Get-Process node | Stop-Process -Force
           Start-Sleep -Seconds 2
-          $env:DATOS_DIR = 'C:\Kiosco\datos'; $env:PORT = '3000'
-          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList '--liftoff-only','--wasm-lazy-compilation','server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden -RedirectStandardOutput C:\salida2.log -RedirectStandardError C:\error2.log
-          Start-Sleep -Seconds 25
+          Start-Process wscript.exe -ArgumentList '"C:\Kiosco\Abrir Kiosco.vbs" solo-servidor' -Wait
           node scripts/probar-windows.mjs despues
 
       - name: Cerrar Kiosco.bat apaga el servidor
@@ -126,14 +125,11 @@ jobs:
         run: |
           $copia = (Get-ChildItem C:\PendriveFalso\CopiasKiosco\ultima\*.json.gz | Sort-Object Name | Select-Object -Last 1).FullName
           Move-Item C:\Kiosco\datos C:\datos-vieja
-          $env:PROCESSOR_ARCHITECTURE = 'AMD64'
           cmd /c "echo. | `"C:\Kiosco\Restaurar copia.bat`" `"$copia`""
-          $env:DATOS_DIR = 'C:\Kiosco\datos'; $env:PORT = '3000'
-          Start-Process "C:\Kiosco\node\${{ matrix.arq }}\node.exe" -ArgumentList '--liftoff-only','--wasm-lazy-compilation','server\dist\index.js' -WorkingDirectory C:\Kiosco\app -WindowStyle Hidden
-          Start-Sleep -Seconds 25
+          Start-Process wscript.exe -ArgumentList '"C:\Kiosco\Abrir Kiosco.vbs" solo-servidor' -Wait
           node scripts/probar-windows.mjs despues
 
       - name: Registro del servidor (si algo falló)
         if: always()
         run: |
-          foreach ($f in 'C:\salida.log','C:\error.log','C:\salida2.log','C:\error2.log','C:\Kiosco\datos\kiosco.log') { if (Test-Path $f) { Write-Host "--- $f"; Get-Content $f } }
+          if (Test-Path C:\Kiosco\datos\kiosco.log) { Write-Host '--- kiosco.log'; Get-Content C:\Kiosco\datos\kiosco.log }

@@ -2,7 +2,7 @@
 // No hace falta instalar nada ni tener internet. Este archivo lo hace verse como el "pool" de la librería pg
 // (query / connect / release), así el resto del servidor no se entera de cuál de las dos bases está usando.
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { closeSync, mkdirSync, openSync, readFileSync, unlinkSync, writeSync } from 'node:fs'
+import { closeSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync, writeSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PGlite, type Results } from '@electric-sql/pglite'
@@ -93,7 +93,15 @@ export function crearPoolLocal() {
   mkdirSync(CARPETA_DATOS, { recursive: true })
   tomarCarpeta()
   // Mismas conversiones que le hacemos a pg: precios como número, COUNT como entero y fechas como texto "2026-12-15"
-  const bd = new PGlite(path.join(CARPETA_DATOS, 'base'), {
+  // Plantilla: una base ya creada (con sus tablas) que viene dentro del paquete de Windows viejos. Crear la base desde cero
+  // necesita mucha memoria de una vez (más de la que tiene un programa de 32 bits); copiar una ya hecha, no.
+  const carpetaBase = path.join(CARPETA_DATOS, 'base')
+  const plantilla = process.env.PLANTILLA_BASE
+  if (plantilla && !existsSync(carpetaBase) && existsSync(plantilla)) {
+    cpSync(plantilla, carpetaBase, { recursive: true })
+    console.log('Base de datos inicial copiada desde la plantilla')
+  }
+  const bd = new PGlite(carpetaBase, {
     parsers: { 1700: (v: string) => parseFloat(v), 20: (v: string) => parseInt(v, 10), 1082: (v: string) => v },
   })
   const candado = new Candado()

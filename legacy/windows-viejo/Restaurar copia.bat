@@ -11,6 +11,7 @@ if "%~1"=="" (
 )
 cd /d "%~dp0app"
 set "NODE_SKIP_PLATFORM_CHECK=1"
+set "PLANTILLA_BASE=%~dp0plantilla\base"
 set "DATOS_DIR=%~dp0datos"
 "%~dp0node\%ARQ%\node.exe" server\dist\scripts\restaurar-backup.js "%~1"
 echo.

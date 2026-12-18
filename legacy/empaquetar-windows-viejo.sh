@@ -43,6 +43,14 @@ date +%F > "$CARPETA/fecha-paquete.txt"
 echo "3/7 Instalando solo las dependencias que usa el servidor..."
 (cd "$CARPETA/app" && npm ci --omit=dev --ignore-scripts --silent)
 
+# La base de datos viene YA CREADA: crearla desde cero necesita más memoria de una vez de la que tiene un Node de 32 bits
+# (en Windows de 32 bits el kiosco no arrancaba). Abrir una ya hecha sí entra. Se crea acá con el Node de esta compu.
+echo "3b/7 Creando la base de datos vacía (plantilla)..."
+PLANTILLA_TMP="$CACHE/plantilla-tmp"; rm -rf "$PLANTILLA_TMP"
+(cd "$CARPETA/app" && env -u DATABASE_URL DATOS_DIR="$PWD/../../.cache/plantilla-tmp" node server/dist/scripts/crear-plantilla.js)
+mkdir -p "$CARPETA/plantilla" && cp -r "$PLANTILLA_TMP/base" "$CARPETA/plantilla/base"
+[ -f "$CARPETA/plantilla/base/PG_VERSION" ] || { echo "ERROR: la plantilla de la base no se creó bien"; exit 1; }
+
 if [ "${NODE_PROPIO:-0}" = "1" ]; then
   echo "4/7 Node 18 compilado por este repositorio, con parche de Windows 7 (32 y 64 bits)..."
   for a in x64 x86; do
