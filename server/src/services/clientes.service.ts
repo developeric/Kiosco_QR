@@ -47,7 +47,7 @@ export async function movimientos(clienteId: number) {
   const cliente = await saldoDe(clienteId)
   const { rows } = await pool.query(
     `SELECT 'venta' AS tipo, v.id, v.fecha, v.monto_fiado AS monto, v.total, v.anulada,
-            (SELECT string_agg(vi.cantidad || ' x ' || vi.nombre, ', ') FROM venta_items vi WHERE vi.venta_id = v.id) AS detalle,
+            (SELECT string_agg(replace(trim_scale(vi.cantidad)::text, '.', ',') || ' x ' || vi.nombre, ', ') FROM venta_items vi WHERE vi.venta_id = v.id) AS detalle,
             u.nombre AS usuario
      FROM ventas v JOIN usuarios u ON u.id = v.usuario_id
      WHERE v.cliente_id = $1

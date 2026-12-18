@@ -44,7 +44,7 @@ export default function Login({ onLogin }: Props) {
     authApi
       .listarUsuarios()
       .then(setUsuarios)
-      .catch((e) => setError(e.status === 0 ? 'Sin conexión. Para entrar necesitás internet (solo la primera vez en cada aparato: después la app te recuerda).' : e.message))
+      .catch((e) => setError(e.status === 0 ? 'No se pudo conectar con el sistema. Si el Kiosco está instalado en esta PC, cerrá esta ventana y abrí de nuevo el icono "Kiosco" del escritorio (así se prende el sistema). Si lo usás por internet, revisá la conexión.' : e.message))
   }, [])
 
   const ingresar = async (e: React.FormEvent) => {

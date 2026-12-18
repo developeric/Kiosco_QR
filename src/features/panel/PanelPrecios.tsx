@@ -32,7 +32,7 @@ function Cambio({ titulo, antes, despues }: { titulo: string; antes: number; des
       <b>{formatearPesos(despues)}</b>
       <span className={`flex items-center gap-1 text-xs font-semibold ${sube ? 'text-amber-700 dark:text-amber-400' : 'text-blue-700 dark:text-blue-400'}`}>
         {sube ? <LuTrendingUp /> : <LuTrendingDown />}
-        {porcentaje !== null && `${sube ? '+' : ''}${porcentaje}%`}
+        {porcentaje !== null && `${sube ? '+' : ''}${String(porcentaje).replace('.', ',')}%`}
       </span>
     </p>
   )

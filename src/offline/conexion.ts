@@ -2,7 +2,11 @@
 // se confía más en lo que pasa con los pedidos: si uno falla por red, estamos sin conexión; si uno funciona, volvió.
 import { useSyncExternalStore } from 'react'
 
-let enLinea = typeof navigator === 'undefined' ? true : navigator.onLine
+// Kiosco instalado en una PC (se abre en localhost): el servidor está en la MISMA PC, así que "no hay internet" no
+// significa nada para el sistema. Ahí se ignora lo que diga el navegador sobre la red y solo cuenta si el servidor contesta.
+const esLocal = typeof location !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+
+let enLinea = esLocal || typeof navigator === 'undefined' ? true : navigator.onLine
 const oyentes = new Set<() => void>()
 
 export function marcarConexion(valor: boolean) {
@@ -13,7 +17,7 @@ export function marcarConexion(valor: boolean) {
 
 export const hayConexion = () => enLinea
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && !esLocal) {
   window.addEventListener('online', () => marcarConexion(true))
   window.addEventListener('offline', () => marcarConexion(false))
 }

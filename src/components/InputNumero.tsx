@@ -43,6 +43,7 @@ export default function InputNumero({
   const [aviso, setAviso] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const cursorPendiente = useRef<number | null>(null)
+  const enfocadoAhora = useRef(false)
 
   // Si el valor cambia desde afuera (por ejemplo, el padre lo vacía), actualizamos el texto.
   useEffect(() => {
@@ -122,6 +123,11 @@ export default function InputNumero({
           autoComplete="off"
           value={texto}
           onChange={manejarCambio}
+          // Al entrar al campo se selecciona todo: si ya tiene un número (ej. la deuda completa),
+          // lo que se escribe lo reemplaza en vez de pegarse al final.
+          onFocus={(e) => e.currentTarget.select()}
+          onMouseUp={(e) => { if (e.currentTarget.selectionStart !== e.currentTarget.selectionEnd && enfocadoAhora.current) e.preventDefault(); enfocadoAhora.current = false }}
+          onMouseDown={() => { enfocadoAhora.current = document.activeElement !== inputRef.current }}
           placeholder={placeholder}
           className={`w-full rounded-lg border-2 border-blue-400 bg-superficie p-3 text-right tabular-nums outline-none placeholder:text-texto-tenue focus:border-blue-600 ${prefijo ? 'pl-8' : ''} ${className}`}
         />

@@ -85,7 +85,7 @@ function Peso({ item, onFijar, grande }: { item: ItemCarrito; onFijar: Props['on
       type="button"
       onClick={() => {
         setValor(item.cantidad)
-        setMonto(Math.round(item.cantidad * item.precioVenta))
+        setMonto(null) // vacío: si no, lo que escribe el cliente se sumaría al monto que ya estaba
         setEditando(true)
       }}
       title="Tocá para cambiar el peso"
