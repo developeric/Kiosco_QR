@@ -40,6 +40,11 @@ ACTUALIZAR A UNA VERSION NUEVA
   2. Reemplazar SOLO las carpetas "app" y "node" por las de la version nueva. NO tocar "datos".
   3. Abrir el Kiosco.
 
+PASAR A INTERNET (cuando la PC tenga internet y se quiera ver el Kiosco en el celular)
+  Se puede subir el sistema a la nube (Supabase + Vercel) sin perder ningun dato. Todo el paso a paso esta en
+  "PASAR-A-INTERNET.txt" (en esta carpeta), y "Pasar a internet.bat" copia los datos. Mientras tanto, se sigue
+  usando como siempre, sin internet.
+
 PROBLEMAS
   - "El kiosco ya esta abierto": ya hay uno funcionando. Abrir el icono o usar "Cerrar Kiosco.bat".
   - No abre: mirar datos\kiosco.log (ahi queda escrito el motivo).

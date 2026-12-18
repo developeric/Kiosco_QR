@@ -1,4 +1,4 @@
-// Columnas que se agregaron después del esquema inicial (db/schema.sql ya las trae para bases nuevas).
+// Columnas que se agregaron después del esquema inicial (db/supabase.sql ya las trae para bases nuevas).
 // Se aplican solas, una vez por arranque del servidor, y no rompen nada si ya existen:
 // así una base vieja se actualiza sin que nadie tenga que correr un script.
 //   - uuid_cliente: el identificador único que le pone el dispositivo a cada venta/turno antes de enviarla.

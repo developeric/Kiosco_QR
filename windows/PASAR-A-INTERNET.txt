@@ -1,0 +1,100 @@
+PASAR EL KIOSCO A INTERNET (para verlo tambien en el celular)
+==============================================================
+
+Hoy el sistema funciona solo en esta PC, sin internet. Si mas adelante la PC tiene internet y se quiere ver el
+Kiosco tambien desde el celular, se puede "subirlo a la nube": el sistema pasa a vivir en internet (en Supabase y
+Vercel, dos servicios que tienen plan gratuito) y se abre desde cualquier celular o PC con una direccion web.
+Todos los datos (productos, ventas, clientes, empleados y PIN) se copian y siguen iguales.
+
+ANTES DE EMPEZAR - LEER
+  - Hace falta internet estable en el local, una cuenta de correo y unas 2 horas la primera vez.
+  - Hacerlo con el negocio CERRADO y sin turno abierto (por ejemplo al cerrar el dia). Mientras se hace, no vender.
+  - Despues de pasar, se usa SOLO el sistema de internet. El de esta PC queda apagado y guardado como respaldo.
+    Los dos sistemas NO se sincronizan: lo que se venda en uno no aparece en el otro. Por eso no usar los dos.
+  - COSTOS Y CONDICIONES (pueden cambiar, revisarlos antes en supabase.com/pricing y vercel.com/pricing):
+      * Vercel: el plan gratuito (Hobby) es para uso NO comercial. Un kiosco es un negocio, asi que Vercel puede
+        pedir un plan pago (Pro). Es una decision de quien paga el sistema.
+      * Supabase: el plan gratuito pausa el proyecto si pasa una semana casi sin uso (se reactiva desde su panel,
+        no se pierden los datos). Si el kiosco se usa todos los dias no pasa.
+  - Anotar en un cuaderno (y no compartir): la contrasena de Supabase, y las cuentas de GitHub, Supabase y Vercel.
+
+PASO 1 - Copia de seguridad del sistema actual
+  Abrir el Kiosco, entrar como DUENO > Ajustes > Copia de seguridad > "Descargar copia de seguridad".
+  Se baja un archivo  kiosco-backup-AAAA-MM-DD.json.gz  (queda en Descargas). Guardarlo tambien en un pendrive.
+  Ojo: esa copia tiene los PIN encriptados. No compartirla.
+  (Si la PC no abre el Kiosco: sirve la ultima copia automatica, en C:\Kiosco\datos\copias\ultima .)
+
+PASO 2 - Crear la base de datos en Supabase
+  1. Entrar a https://supabase.com y crear una cuenta (se puede entrar con Google o con GitHub).
+  2. "New project": ponerle un nombre (ej. kiosco), elegir la region mas cercana (South America - Sao Paulo) y
+     una CONTRASENA para la base de datos. Usar solo letras y numeros (sin simbolos como @ # % /), de 12 o mas
+     caracteres, y anotarla. Esperar unos minutos a que el proyecto termine de crearse.
+
+PASO 3 - Crear las tablas
+  1. En Supabase, menu de la izquierda: "SQL Editor" > "New query".
+  2. Abrir con el Bloc de notas el archivo  C:\Kiosco\app\db\supabase.sql , seleccionar todo (Ctrl+A), copiar
+     (Ctrl+C), pegarlo en Supabase (Ctrl+V) y apretar "Run". Tiene que decir "Success. No rows returned".
+     (No cargar datos de ejemplo: no hace falta.)
+
+PASO 4 - Copiar la direccion de conexion
+  1. En Supabase, boton "Connect" (arriba) > elegir "Transaction pooler" (puerto 6543).
+  2. Copiar la direccion. Se ve asi:
+       postgresql://postgres.XXXXXXXX:[YOUR-PASSWORD]@aws-0-xxxx.pooler.supabase.com:6543/postgres
+  3. Reemplazar [YOUR-PASSWORD] por la contrasena del paso 2 (sin los corchetes) y guardar el resultado
+     en un Bloc de notas. Esa es la "DATABASE_URL". Es un dato secreto.
+
+PASO 5 - Pasar los datos
+  1. Arrastrar el archivo de la copia (paso 1) encima de  "Pasar a internet.bat"  (esta en C:\Kiosco).
+  2. Pegar la direccion del paso 4 (en la ventana negra se pega con clic derecho) y apretar Enter.
+  3. Tiene que terminar con "Listo: se restauraron ... filas". Si dice otra cosa, ver PROBLEMAS al final.
+  4. Esa misma ventana muestra una CLAVE DE SESIONES larga (JWT_SECRET). Copiarla y guardarla: se usa en el paso 7.
+     Se puede cerrar la ventana despues.
+
+PASO 6 - Tener una copia propia del sistema en GitHub
+  1. Crear una cuenta en https://github.com (gratis).
+  2. Abrir https://github.com/developeric/Kiosco_QR y apretar "Fork" > "Create fork". Eso crea TU copia del
+     sistema. (Tambien sirve para recibir mejoras mas adelante: "Sync fork".)
+
+PASO 7 - Publicar en Vercel
+  1. Entrar a https://vercel.com con "Continue with GitHub".
+  2. "Add New..." > "Project" > elegir tu copia  Kiosco_QR  > "Import". No cambiar nada de la configuracion
+     (ya viene lista: Root Directory = la raiz).
+  3. Abrir "Environment Variables" y cargar DOS variables:
+        DATABASE_URL   = la direccion del paso 4 (con tu contrasena puesta)
+        JWT_SECRET     = la clave larga del paso 5
+  4. Apretar "Deploy" y esperar unos minutos. Al terminar da una direccion como  https://kiosco-xxxx.vercel.app
+
+PASO 8 - Comprobar
+  1. Abrir  https://TU-DIRECCION.vercel.app/api/salud  : tiene que mostrar  {"ok":true}
+  2. Abrir  https://TU-DIRECCION.vercel.app  : entrar con los mismos usuarios y PIN de siempre.
+     Tienen que estar todos los productos, ventas, clientes y empleados.
+  3. Hacer una prueba chica (abrir turno, vender algo, anularlo, cerrar el turno).
+
+PASO 9 - Usarlo en el celular y en la PC
+  - Celular: abrir la direccion. Android (Chrome): menu > "Instalar app". iPhone (Safari): Compartir > "Agregar a
+    inicio". La camara para leer codigos de barras funciona (la direccion es https).
+  - PC del kiosco: usar esa misma direccion en el navegador (crear un acceso directo o instalarla como aplicacion).
+  - Apagar el sistema viejo de la PC para no abrirlo por error:
+      1. Ejecutar "Cerrar Kiosco.bat".
+      2. Borrar el icono "Kiosco" del escritorio.
+      3. Apretar las teclas Windows+R, escribir  shell:startup  , Enter, y borrar "Kiosco (servidor)".
+      4. NO borrar la carpeta C:\Kiosco\datos: es un respaldo de todo lo que habia hasta hoy.
+
+DESPUES DE PASAR - IMPORTANTE
+  - Las copias automaticas por hora y al pendrive eran del sistema de la PC; en internet NO se hacen solas.
+    Hacer una copia a mano cada semana: Ajustes > Copia de seguridad > "Descargar copia de seguridad", y guardarla
+    en un pendrive. (Tambien es buena idea revisar que backups ofrece el plan de Supabase elegido.)
+  - Los empleados no necesitan nada nuevo: entran con su nombre y PIN desde su celular.
+  - Los empleados se pueden seguir creando, y los PIN se cambian, desde Ajustes como siempre.
+
+PROBLEMAS
+  - Paso 5, "password authentication failed" o no conecta: la contrasena esta mal, quedo el texto [YOUR-PASSWORD]
+    o se copio la "Direct connection" en vez de la "Transaction pooler". Revisar la direccion del paso 4.
+    Si la contrasena tiene simbolos raros, cambiarla en Supabase (Project Settings > Database) por una de letras y numeros.
+  - Paso 5, "A la base le faltan tablas": falta el paso 3.
+  - Paso 5, "La base ya tiene datos": ya se paso una vez. Para repetir, crear OTRO proyecto en Supabase y empezar de paso 2.
+  - Paso 8, /api/salud no responde: en Vercel > Settings > Environment Variables revisar DATABASE_URL y JWT_SECRET
+    y luego Deployments > "Redeploy".
+  - Se perdio la clave JWT_SECRET: se puede inventar otra (una frase de mas de 32 caracteres) y volver a publicar.
+    Lo unico que pasa es que todos tienen que volver a entrar con su PIN.
+  - Una vez en internet, si algo falla, la carpeta C:\Kiosco\datos sigue teniendo todo hasta hoy.

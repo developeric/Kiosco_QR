@@ -1,4 +1,4 @@
-// Reportes para el dueño: usan las vistas que creamos en db/schema.sql.
+// Reportes para el dueño: usan las vistas que creamos en db/supabase.sql.
 import { pool } from '../config/db.js'
 
 export async function ventasPorDia() {

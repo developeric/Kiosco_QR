@@ -140,6 +140,34 @@ jobs:
           if (-not $vivo) { throw 'el servidor no respondió en 90 segundos' }
           node scripts/probar-windows.mjs despues
 
+      - name: Pasar a internet.bat (copia los datos a un PostgreSQL de verdad)
+        run: |
+          $pg = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\pg_ctl.exe' | Select-Object -Last 1
+          if (-not $pg) { throw 'No hay PostgreSQL instalado en este Windows de prueba' }
+          $bin = $pg.DirectoryName
+          & "$bin\initdb.exe" -D C:\pgprueba -U postgres -A trust | Out-Null
+          & "$bin\pg_ctl.exe" -D C:\pgprueba -o '-p 5433' -l C:\pgprueba.log -w start
+          & "$bin\createdb.exe" -h 127.0.0.1 -p 5433 -U postgres kiosco
+          & "$bin\psql.exe" -h 127.0.0.1 -p 5433 -U postgres -d kiosco -v ON_ERROR_STOP=1 -q -f C:\Kiosco\app\db\supabase.sql
+          if ($LASTEXITCODE -ne 0) { throw 'supabase.sql no se pudo aplicar' }
+          $copia = (Get-ChildItem C:\PendriveFalso\CopiasKiosco\ultima\*.json.gz | Sort-Object Name | Select-Object -Last 1).FullName
+          # sin archivo: explica qué hacer y sale con error
+          $sin = cmd /c "echo. | `"C:\Kiosco\Pasar a internet.bat`"" 2>&1 | Out-String
+          if ($sin -notmatch 'Descargar copia de seguridad') { throw "sin archivo no explicó cómo bajar la copia: $sin" }
+          # con archivo: pega la dirección (la lee de la entrada, como si la escribiera el dueño)
+          $salida = cmd /c "echo postgresql://postgres@127.0.0.1:5433/kiosco| `"C:\Kiosco\Pasar a internet.bat`" `"$copia`"" 2>&1 | Out-String
+          Write-Host $salida
+          if ($salida -notmatch 'Listo: se restauraron \d+ filas') { throw 'no se restauraron los datos' }
+          if ($salida -notmatch '(?m)^\s+[0-9a-f]{64}\s*$') { throw 'no mostró la clave JWT_SECRET' }
+          $ventas = (& "$bin\psql.exe" -h 127.0.0.1 -p 5433 -U postgres -d kiosco -tAc 'SELECT COUNT(*) FROM ventas').Trim()
+          if ($ventas -ne '26') { throw "se esperaban 26 ventas en la base nueva y hay $ventas" }
+          Write-Host "Pasaron las 26 ventas a la base nueva"
+          # una segunda vez se niega (no pisa datos)
+          $otra = cmd /c "echo postgresql://postgres@127.0.0.1:5433/kiosco| `"C:\Kiosco\Pasar a internet.bat`" `"$copia`"" 2>&1 | Out-String
+          if ($otra -notmatch 'ya tiene datos') { throw 'la segunda vez debió negarse' }
+          & "$bin\pg_ctl.exe" -D C:\pgprueba stop -m fast | Out-Null
+          exit 0
+
       - name: Registro del servidor (si algo falló)
         if: always()
         run: |

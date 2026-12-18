@@ -43,6 +43,11 @@ SI LA PC ES MUY VIEJA - COSAS QUE PUEDEN PASAR
 ACTUALIZAR
   1. "Cerrar Kiosco.bat".  2. Reemplazar las carpetas "app", "node" y "navegador" por las de la version nueva. NO tocar "datos".
 
+PASAR A INTERNET (cuando la PC tenga internet y se quiera ver el Kiosco en el celular)
+  Se puede subir el sistema a la nube (Supabase + Vercel) sin perder ningun dato. Todo el paso a paso esta en
+  "PASAR-A-INTERNET.txt" (en esta carpeta), y "Pasar a internet.bat" copia los datos. Mientras tanto, se sigue
+  usando como siempre, sin internet.
+
 PROBLEMAS
   - Mirar datos\kiosco.log (ahi queda escrito el motivo).
   - "El kiosco ya esta abierto": ya hay uno funcionando. Abrir el icono o usar "Cerrar Kiosco.bat".

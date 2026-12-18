@@ -1,6 +1,6 @@
 // Restaura una copia de seguridad (la que se descarga en Ajustes → Copia de seguridad) en una base de datos VACÍA.
 // Uso (en la raíz del proyecto, con DATABASE_URL en .env apuntando a la base nueva):
-//   1) Crear las tablas:   pegar db/schema.sql en el SQL Editor de Supabase (o psql -f db/schema.sql)
+//   1) Crear las tablas:   pegar db/supabase.sql en el SQL Editor de Supabase (o psql -f db/supabase.sql)
 //   2) Restaurar:          npm run restaurar-backup -- C:\ruta\kiosco-backup-2026-12-15.json.gz
 // Por seguridad se niega si la base ya tiene datos: nunca pisa nada. Todo se carga en una sola transacción:
 // o queda completo o no cambia nada.
@@ -25,7 +25,7 @@ if (copia.app !== 'kiosco' || !copia.tablas) {
 }
 console.log(`Copia del ${copia.fecha} (${Object.keys(copia.tablas).length} tablas).`)
 
-// Columnas y tablas más nuevas que el db/schema.sql (las crea la propia app): se agregan antes de cargar.
+// Columnas y tablas más nuevas que el db/supabase.sql (las crea la propia app): se agregan antes de cargar.
 // Va ANTES de tomar la conexión de abajo: con la base local hay una sola conexión y no se pueden tener dos a la vez.
 await asegurarEsquema()
 
@@ -36,12 +36,12 @@ try {
     `SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'`,
   )
   const enBase = new Set<string>(existentes.map((t) => t.table_name))
-  // Las tablas principales tienen que existir (si no, falta ejecutar db/schema.sql). Las demás que la base no tenga
+  // Las tablas principales tienen que existir (si no, falta ejecutar db/supabase.sql). Las demás que la base no tenga
   // (tablas viejas de versiones anteriores) se omiten: no las usa esta versión.
   const principales = ['usuarios', 'categorias', 'productos', 'clientes', 'turnos', 'ventas', 'venta_items']
   const sinTabla = principales.filter((t) => !enBase.has(t))
   if (sinTabla.length > 0) {
-    console.log(`A la base le faltan tablas principales: ${sinTabla.join(', ')}.\nPrimero ejecutá db/schema.sql en esta base y volvé a correr esto.`)
+    console.log(`A la base le faltan tablas principales: ${sinTabla.join(', ')}.\nPrimero ejecutá db/supabase.sql en esta base y volvé a correr esto.`)
     process.exit(1)
   }
   for (const t of Object.keys(copia.tablas)) {
