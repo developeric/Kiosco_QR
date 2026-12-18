@@ -3,11 +3,13 @@ SET client_encoding = 'UTF8';
 
 -- =====================================================================
 --  Base de datos del sistema para kioscos (PostgreSQL)
+--  VERSIÓN PARA SUPABASE (base nueva y vacía): pegalo en SQL Editor y ejecutá (Run) UNA SOLA VEZ.
 --
---  VERSIÓN PARA SUPABASE (la copia en la nube).
---  Se ejecuta UNA SOLA VEZ en el "SQL Editor" de Supabase, con el proyecto vacío.
 --  Es igual a schema.sql pero sin los DROP (no borra nada) y con RLS activado.
+--  Se genera a partir de schema.sql: si cambiás uno, actualizá el otro.
 -- =====================================================================
+
+
 
 -- ---------------------------------------------------------------------
 -- Función de trigger: pone la fecha de "última modificación" en cada UPDATE.
@@ -85,9 +87,12 @@ CREATE TABLE productos (
   -- NUMERIC(12,2): número exacto con 2 decimales. Para plata NUNCA se usa FLOAT.
   precio_compra  NUMERIC(12,2) NOT NULL CHECK (precio_compra >= 0),
   precio_venta   NUMERIC(12,2) NOT NULL CHECK (precio_venta >= 0),
-  stock          INTEGER NOT NULL DEFAULT 0,        -- puede quedar negativo (se vendió algo no cargado)
-  stock_minimo   INTEGER NOT NULL DEFAULT 0,
+  stock          NUMERIC(12,3) NOT NULL DEFAULT 0,  -- puede quedar negativo (se vendió algo no cargado). Con decimales: kilos
+  stock_minimo   NUMERIC(12,3) NOT NULL DEFAULT 0,  -- con decimales si es por kilo
   venta_rapida   BOOLEAN NOT NULL DEFAULT FALSE,
+  retornable     BOOLEAN NOT NULL DEFAULT FALSE,    -- bebida con envase: se cobra el envase si el cliente no trae el suyo
+  precio_envase  NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (precio_envase >= 0),
+  por_kilo       BOOLEAN NOT NULL DEFAULT FALSE,    -- se vende por peso: precio_venta es el precio de 1 kg y la cantidad vendida son los kilos
   activo         BOOLEAN NOT NULL DEFAULT TRUE,
   creado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
   actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -107,6 +112,8 @@ CREATE TABLE turnos (
   efectivo_contado   NUMERIC(12,2),                     -- lo que se contó al cerrar (arqueo)
   cerrado_por        INTEGER REFERENCES usuarios(id),   -- puede cerrarlo otro (el que lo releva)
   observaciones      TEXT,
+  uuid_cliente       UUID,                              -- ver ventas.uuid_cliente
+  cargada_offline    BOOLEAN NOT NULL DEFAULT FALSE,
   actualizado_en     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 -- Truco: un índice único sobre una expresión que siempre vale lo mismo ("fin IS NULL" = true)
@@ -138,6 +145,9 @@ CREATE TABLE ventas (
   -- Turno que estaba abierto cuando se anuló. Si es OTRO turno (ej.: hoy se devuelve una venta
   -- de ayer), la plata devuelta sale de la caja de ese turno y se descuenta en su arqueo.
   anulada_turno_id     INTEGER REFERENCES turnos(id),
+  -- Identificador que pone el dispositivo antes de enviar la venta: evita guardarla dos veces si el pedido se repite.
+  uuid_cliente         UUID,
+  cargada_offline      BOOLEAN NOT NULL DEFAULT FALSE,        -- se hizo sin conexión y se subió después
   actualizado_en       TIMESTAMPTZ NOT NULL DEFAULT now(),
   -- Las tres partes tienen que sumar exactamente el total
   CONSTRAINT ck_partes_suman_total CHECK (monto_efectivo + monto_transferencia + monto_fiado = total),
@@ -154,9 +164,10 @@ CREATE TABLE venta_items (
   venta_id        INTEGER NOT NULL REFERENCES ventas(id) ON DELETE CASCADE,
   producto_id     INTEGER NOT NULL REFERENCES productos(id),
   nombre          VARCHAR(120)  NOT NULL,
-  cantidad        INTEGER       NOT NULL CHECK (cantidad > 0),
+  cantidad        NUMERIC(12,3) NOT NULL CHECK (cantidad > 0),   -- unidades (o kilos si el producto es por kilo)
   precio_compra   NUMERIC(12,2) NOT NULL,
-  precio_venta    NUMERIC(12,2) NOT NULL,
+  precio_venta    NUMERIC(12,2) NOT NULL,                -- lo que se cobró por unidad (incluye el envase si se cobró)
+  envase_cobrado  NUMERIC(12,2) NOT NULL DEFAULT 0,      -- la parte de precio_venta que es envase (0 = no corresponde o lo trajo)
   actualizado_en  TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
@@ -178,6 +189,40 @@ CREATE TABLE pagos_cliente (
 
 
 -- ---------------------------------------------------------------------
+-- MOVIMIENTOS_CAJA: gastos (pagar al repartidor, comprar pan...) y retiros del dueño. Bajan el efectivo que tiene que haber.
+-- ---------------------------------------------------------------------
+CREATE TABLE movimientos_caja (
+  id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  turno_id        INTEGER NOT NULL REFERENCES turnos(id),
+  usuario_id      INTEGER NOT NULL REFERENCES usuarios(id),
+  tipo            VARCHAR(10) NOT NULL CHECK (tipo IN ('gasto', 'retiro')),   -- gasto = se pagó algo; retiro = el dueño sacó plata
+  monto           NUMERIC(12,2) NOT NULL CHECK (monto > 0),                   -- siempre sale EFECTIVO del cajón
+  motivo          VARCHAR(100) NOT NULL,
+  fecha           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  anulado         BOOLEAN NOT NULL DEFAULT FALSE,                             -- se cargó por error: no cuenta
+  anulado_por     INTEGER REFERENCES usuarios(id),
+  anulado_en      TIMESTAMPTZ
+);
+CREATE INDEX idx_movimientos_caja_turno ON movimientos_caja(turno_id);
+
+-- ---------------------------------------------------------------------
+-- HISTORIAL_PRECIOS: cada vez que cambia el precio de compra o de venta de un producto (antes y después)
+-- ---------------------------------------------------------------------
+CREATE TABLE historial_precios (
+  id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  producto_id     INTEGER NOT NULL REFERENCES productos(id),
+  usuario_id      INTEGER REFERENCES usuarios(id),
+  fecha           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  compra_antes    NUMERIC(12,2) NOT NULL,
+  compra_despues  NUMERIC(12,2) NOT NULL,
+  venta_antes     NUMERIC(12,2) NOT NULL,
+  venta_despues   NUMERIC(12,2) NOT NULL,
+  origen          VARCHAR(20) NOT NULL                          -- edicion | precio_rapido | aumento | excel
+);
+CREATE INDEX idx_historial_precios_fecha ON historial_precios(fecha);
+CREATE INDEX idx_historial_precios_producto ON historial_precios(producto_id);
+
+-- ---------------------------------------------------------------------
 -- MOVIMIENTOS_STOCK: cada entrada o salida de mercadería y por qué
 -- ---------------------------------------------------------------------
 CREATE TABLE movimientos_stock (
@@ -185,7 +230,7 @@ CREATE TABLE movimientos_stock (
   producto_id     INTEGER NOT NULL REFERENCES productos(id),
   usuario_id      INTEGER NOT NULL REFERENCES usuarios(id),
   tipo            VARCHAR(15) NOT NULL CHECK (tipo IN ('venta', 'compra', 'ajuste', 'anulacion')),
-  cantidad        INTEGER NOT NULL,                  -- positivo = entra, negativo = sale
+  cantidad        NUMERIC(12,3) NOT NULL,            -- positivo = entra, negativo = sale
   venta_id        INTEGER REFERENCES ventas(id),
   motivo          TEXT,
   fecha           TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -322,26 +367,33 @@ SELECT
    ) AS fechas) AS ultimo_movimiento
 FROM clientes c;
 
+-- Datos propios de este kiosco (nombre y logo). Una sola fila. La app también la crea sola si falta.
+CREATE TABLE IF NOT EXISTS configuracion (
+  id             SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  nombre         VARCHAR(40) NOT NULL DEFAULT 'Mi kiosco',
+  logo           TEXT,
+  whatsapp       VARCHAR(20),                       -- a dónde se manda el resumen del día (solo dígitos, con código de país)
+  actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+INSERT INTO configuracion (id) VALUES (1) ON CONFLICT DO NOTHING;
+
+-- Un mismo identificador no puede repetirse (así un pedido repetido no duplica ventas ni turnos)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ventas_uuid_cliente ON ventas (uuid_cliente) WHERE uuid_cliente IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_turnos_uuid_cliente ON turnos (uuid_cliente) WHERE uuid_cliente IS NOT NULL;
+
 
 -- ---------------------------------------------------------------------
 -- SEGURIDAD EN SUPABASE: Row Level Security (RLS)
--- Supabase publica una API web para cada tabla. Activando RLS SIN políticas,
--- nadie puede leer ni escribir por esa API. La copia desde la PC del kiosco
--- entra con el usuario "postgres" (que no está afectado por RLS), así que funciona igual.
--- En la próxima etapa (panel del celular) se agregan políticas para que el dueño pueda LEER.
+-- Supabase publica una API web para cada tabla. Activando RLS SIN políticas, nadie puede leer ni escribir
+-- por esa API. El servidor entra con el usuario "postgres" (dueño de las tablas, no afectado por RLS).
 -- ---------------------------------------------------------------------
-ALTER TABLE usuarios          ENABLE ROW LEVEL SECURITY;
-ALTER TABLE categorias        ENABLE ROW LEVEL SECURITY;
-ALTER TABLE clientes          ENABLE ROW LEVEL SECURITY;
-ALTER TABLE productos         ENABLE ROW LEVEL SECURITY;
-ALTER TABLE turnos            ENABLE ROW LEVEL SECURITY;
-ALTER TABLE ventas            ENABLE ROW LEVEL SECURITY;
-ALTER TABLE venta_items       ENABLE ROW LEVEL SECURITY;
-ALTER TABLE pagos_cliente     ENABLE ROW LEVEL SECURITY;
-ALTER TABLE movimientos_stock ENABLE ROW LEVEL SECURITY;
-ALTER TABLE auditoria         ENABLE ROW LEVEL SECURITY;
-ALTER TABLE backups           ENABLE ROW LEVEL SECURITY;
-ALTER TABLE sincronizaciones  ENABLE ROW LEVEL SECURITY;
+DO $$
+DECLARE t text;
+BEGIN
+  FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+  END LOOP;
+END $$;
 
 -- Las vistas también se exponen por la API: que respeten los permisos de quien consulta.
 ALTER VIEW v_ventas_por_dia  SET (security_invoker = true);

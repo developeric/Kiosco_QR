@@ -45,6 +45,7 @@ export function asegurarEsquema() {
     await crearHistorialDePrecios(db)
     await pasarCantidadesADecimales(db)
     await pasarMinimoADecimales(db)
+    await activarRls(db)
   }).catch((error) => {
     lista = null // si falló, se reintenta en el próximo pedido
     throw error
@@ -164,5 +165,23 @@ async function crearHistorialDePrecios(db: Consultable) {
     FROM auditoria a JOIN productos p ON p.id = a.entidad_id
     WHERE a.accion = 'producto_editado'
       AND (a.detalle->'cambios'->'precioCompra' IS NOT NULL OR a.detalle->'cambios'->'precioVenta' IS NOT NULL);
+  `)
+}
+
+// Seguridad en Supabase: la API pública de Supabase publica cada tabla del esquema "public". Con RLS activado y sin políticas
+// nadie puede leer ni escribir por ahí; el servidor entra como dueño de las tablas (postgres), al que RLS no le afecta.
+// Las tablas que crea esta migración (configuracion, movimientos_caja, historial_precios) nacieron sin eso. Es idempotente y
+// solo actúa si la base es de Supabase (existe el rol "anon"); en una base común no hace nada.
+async function activarRls(db: Consultable) {
+  await db.query(`
+    DO $$
+    DECLARE t text;
+    BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity LOOP
+          EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+        END LOOP;
+      END IF;
+    END $$;
   `)
 }
