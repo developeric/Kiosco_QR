@@ -116,6 +116,8 @@ export default function CerrarTurnoModal({ resumen, onCancelar, onTerminar, text
             <Fila texto="+ Ventas en efectivo:" monto={resumen.ventasEfectivo} />
             {resumen.cobrosFiadoEfectivo > 0 && <Fila texto="+ Cobros de fiados en efectivo:" monto={resumen.cobrosFiadoEfectivo} />}
             {resumen.devolucionesEfectivo > 0 && <Fila texto="− Devoluciones en efectivo:" monto={-resumen.devolucionesEfectivo} />}
+            {resumen.gastos > 0 && <Fila texto="− Gastos:" monto={-resumen.gastos} />}
+            {resumen.retiros > 0 && <Fila texto="− Retiros:" monto={-resumen.retiros} />}
             <div className="my-1 border-t border-borde" />
             <Fila texto="Efectivo que deberías tener:" monto={resumen.deberiaHaberEfectivo} fuerte />
             <Fila texto="Transferencias que deberían llegar:" monto={resumen.deberiaHaberTransferencia} />

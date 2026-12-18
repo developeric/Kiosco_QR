@@ -23,9 +23,23 @@ export interface ResumenTurno {
   devoluciones: number // ventas de otros turnos anuladas en este: la plata salió de esta caja
   devolucionesEfectivo: number
   devolucionesTransferencia: number
+  gastos: number // efectivo que salió del cajón para pagar cosas (repartidor, pan...)
+  retiros: number // efectivo que sacó el dueño
   deberiaHaberEfectivo: number // lo que tiene que haber en el cajón
   deberiaHaberTransferencia: number // lo que tendría que haber llegado por transferencia
   ganancia: number | null // null si el usuario no es el dueño
+}
+
+// Un gasto o retiro de efectivo del turno
+export interface MovimientoCaja {
+  id: number
+  tipo: 'gasto' | 'retiro'
+  monto: number
+  motivo: string
+  fecha: string
+  anulado: boolean
+  usuarioId: number
+  usuarioNombre: string
 }
 
 // Respuesta al cerrar el turno (arqueo)

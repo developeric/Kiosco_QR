@@ -112,7 +112,7 @@ export async function stockBajo(categoriaId: number | null = null) {
 }
 
 // Turnos recientes con el arqueo (misma cuenta que la caja):
-// Efectivo que debía haber = inicial + ventas y cobros de fiados en efectivo - devoluciones en efectivo.
+// Efectivo que debía haber = inicial + ventas y cobros de fiados en efectivo - devoluciones en efectivo - gastos y retiros.
 // Transferencias que tenían que llegar = ventas y cobros de fiados por transferencia - devoluciones por transferencia.
 export async function turnos(limite: number) {
   const { rows } = await pool.query(
@@ -120,10 +120,11 @@ export async function turnos(limite: number) {
             t.efectivo_inicial, t.efectivo_contado, t.observaciones,
             s.cantidad AS ventas, s.total AS total_vendido, COALESCE(g.ganancia, 0) AS ganancia,
             c.efectivo + c.transferencia AS cobros_fiado, d.efectivo + d.transferencia AS devoluciones,
-            round(t.efectivo_inicial + s.efectivo + c.efectivo - d.efectivo, 2) AS deberia_haber_efectivo,
+            m.gastos, m.retiros,
+            round(t.efectivo_inicial + s.efectivo + c.efectivo - d.efectivo - m.gastos - m.retiros, 2) AS deberia_haber_efectivo,
             round(s.transferencia + c.transferencia - d.transferencia, 2) AS deberia_haber_transferencia,
             CASE WHEN t.efectivo_contado IS NULL THEN NULL
-                 ELSE round(t.efectivo_contado - (t.efectivo_inicial + s.efectivo + c.efectivo - d.efectivo), 2) END AS diferencia
+                 ELSE round(t.efectivo_contado - (t.efectivo_inicial + s.efectivo + c.efectivo - d.efectivo - m.gastos - m.retiros), 2) END AS diferencia
      FROM turnos t
      JOIN usuarios u       ON u.id = t.usuario_id
      LEFT JOIN usuarios uc ON uc.id = t.cerrado_por
@@ -141,6 +142,10 @@ export async function turnos(limite: number) {
        SELECT COALESCE(SUM(monto_efectivo), 0) AS efectivo, COALESCE(SUM(monto_transferencia), 0) AS transferencia
        FROM ventas WHERE anulada_turno_id = t.id AND turno_id <> t.id
      ) d
+     CROSS JOIN LATERAL (
+       SELECT COALESCE(SUM(monto) FILTER (WHERE tipo = 'gasto'), 0) AS gastos, COALESCE(SUM(monto) FILTER (WHERE tipo = 'retiro'), 0) AS retiros
+       FROM movimientos_caja WHERE turno_id = t.id AND NOT anulado
+     ) m
      CROSS JOIN LATERAL (
        SELECT SUM((vi.precio_venta - vi.precio_compra) * vi.cantidad) AS ganancia
        FROM venta_items vi JOIN ventas v ON v.id = vi.venta_id WHERE v.turno_id = t.id AND NOT v.anulada

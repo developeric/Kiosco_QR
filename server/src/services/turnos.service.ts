@@ -42,7 +42,7 @@ export async function turnoDelUsuario(db: PoolClient, usuarioId: number) {
 }
 
 // Todo lo que entró en el turno (sin ventas anuladas)
-async function totalesDelTurno(turnoId: number) {
+export async function totalesDelTurno(turnoId: number) {
   // FILTER (WHERE ...) suma solo las filas que cumplen la condición.
   const ventas = await pool.query(
     `SELECT COUNT(*)                                AS cantidad,
@@ -74,6 +74,12 @@ async function totalesDelTurno(turnoId: number) {
      FROM ventas WHERE anulada_turno_id = $1 AND turno_id <> $1`,
     [turnoId],
   )
+  // Gastos y retiros: sale efectivo del cajón (los anulados no cuentan)
+  const salidas = await pool.query(
+    `SELECT COALESCE(SUM(monto) FILTER (WHERE tipo = 'gasto'), 0) AS gastos, COALESCE(SUM(monto) FILTER (WHERE tipo = 'retiro'), 0) AS retiros
+     FROM movimientos_caja WHERE turno_id = $1 AND NOT anulado`,
+    [turnoId],
+  )
   const v = ventas.rows[0]
   const c = cobros.rows[0]
   return {
@@ -87,17 +93,19 @@ async function totalesDelTurno(turnoId: number) {
     devolucionesEfectivo: devoluciones.rows[0].efectivo,
     devolucionesTransferencia: devoluciones.rows[0].transferencia,
     devoluciones: redondear(devoluciones.rows[0].efectivo + devoluciones.rows[0].transferencia),
+    gastos: salidas.rows[0].gastos,
+    retiros: salidas.rows[0].retiros,
     ganancia: ganancia.rows[0].ganancia,
   }
 }
 
 // Lo que tendría que haber, separado por medio de pago. Lo fiado NO suma: todavía no se cobró.
-//  - EFECTIVO (el que se cuenta en el cajón): lo inicial + ventas y cobros en efectivo - devoluciones en efectivo.
+//  - EFECTIVO (el que se cuenta en el cajón): lo inicial + ventas y cobros en efectivo - devoluciones en efectivo - gastos y retiros.
 //  - TRANSFERENCIAS (lo que tendría que haber llegado al banco o billetera): ventas y cobros por transferencia - devoluciones.
 // El arqueo (contar la caja) compara SOLO el efectivo; las transferencias se controlan mirando la cuenta.
 // "Awaited<ReturnType<...>>" = el tipo de lo que devuelve totalesDelTurno (sin escribirlo de nuevo).
-const calcularDeberiaHaber = (inicial: number, t: Awaited<ReturnType<typeof totalesDelTurno>>) => ({
-  efectivo: redondear(inicial + t.ventasEfectivo + t.cobrosFiadoEfectivo - t.devolucionesEfectivo),
+export const calcularDeberiaHaber = (inicial: number, t: Awaited<ReturnType<typeof totalesDelTurno>>) => ({
+  efectivo: redondear(inicial + t.ventasEfectivo + t.cobrosFiadoEfectivo - t.devolucionesEfectivo - t.gastos - t.retiros),
   transferencia: redondear(t.ventasTransferencia + t.cobrosFiadoTransferencia - t.devolucionesTransferencia),
 })
 

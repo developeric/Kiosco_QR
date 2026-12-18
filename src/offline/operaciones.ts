@@ -90,7 +90,7 @@ export async function superponerResumen(base: ResumenTurno | null): Promise<Resu
     r = {
       turnoId: 0, inicio: apertura.ocurridoEn, usuarioNombre: apertura.usuarioNombre, efectivoInicial: apertura.datos.efectivoInicial,
       cantidadVentas: 0, totalVendido: 0, ventasEfectivo: 0, ventasTransferencia: 0, ventasFiado: 0,
-      cobrosFiadoEfectivo: 0, cobrosFiadoTransferencia: 0, devoluciones: 0, devolucionesEfectivo: 0, devolucionesTransferencia: 0,
+      cobrosFiadoEfectivo: 0, cobrosFiadoTransferencia: 0, devoluciones: 0, devolucionesEfectivo: 0, devolucionesTransferencia: 0, gastos: 0, retiros: 0,
       deberiaHaberEfectivo: apertura.datos.efectivoInicial, deberiaHaberTransferencia: 0, ganancia: leerSesion()?.rol === 'dueno' ? 0 : null,
     }
   }

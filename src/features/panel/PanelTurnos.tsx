@@ -76,6 +76,8 @@ export default function PanelTurnos() {
                   <Linea texto={`Vendido (${t.ventas})`} valor={formatearPesos(t.total_vendido)} />
                   {t.cobros_fiado > 0 && <Linea texto="Cobrado de fiados" valor={formatearPesos(t.cobros_fiado)} />}
                   {t.devoluciones > 0 && <Linea texto="Devoluciones" valor={`-${formatearPesos(t.devoluciones)}`} />}
+                  {t.gastos > 0 && <Linea texto="Gastos" valor={`-${formatearPesos(t.gastos)}`} />}
+                  {t.retiros > 0 && <Linea texto="Retiros" valor={`-${formatearPesos(t.retiros)}`} />}
                   <Linea texto="Efectivo que debía haber" valor={formatearPesos(t.deberia_haber_efectivo)} fuerte />
                   {t.efectivo_contado !== null && <Linea texto="Contó" valor={formatearPesos(t.efectivo_contado)} fuerte />}
                   <Linea texto="Transferencias que debían llegar" valor={formatearPesos(t.deberia_haber_transferencia)} />

@@ -5,6 +5,7 @@
 //     Si el mismo pedido llega dos veces (corte de internet justo al responder, reintentos), se detecta y NO se duplica.
 //   - por_kilo + cantidades con decimales (stock y cantidad vendida pasan de INTEGER a NUMERIC(12,3), para vender por peso).
 //   - retornable / precio_envase / envase_cobrado: bebidas con envase retornable.
+//   - movimientos_caja: gastos y retiros de efectivo durante el turno.
 //   - cargada_offline: la operación se hizo sin conexión y se subió después (queda a la vista del dueño).
 import { conTransaccion, type Consultable } from './db.js'
 
@@ -23,6 +24,19 @@ export function asegurarEsquema() {
       ALTER TABLE venta_items ADD COLUMN IF NOT EXISTS envase_cobrado NUMERIC(12,2) NOT NULL DEFAULT 0;
       ALTER TABLE turnos ADD COLUMN IF NOT EXISTS uuid_cliente UUID;
       ALTER TABLE turnos ADD COLUMN IF NOT EXISTS cargada_offline BOOLEAN NOT NULL DEFAULT FALSE;
+      CREATE TABLE IF NOT EXISTS movimientos_caja (
+        id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        turno_id    INTEGER NOT NULL REFERENCES turnos(id),
+        usuario_id  INTEGER NOT NULL REFERENCES usuarios(id),
+        tipo        VARCHAR(10) NOT NULL CHECK (tipo IN ('gasto', 'retiro')),
+        monto       NUMERIC(12,2) NOT NULL CHECK (monto > 0),
+        motivo      VARCHAR(100) NOT NULL,
+        fecha       TIMESTAMPTZ NOT NULL DEFAULT now(),
+        anulado     BOOLEAN NOT NULL DEFAULT FALSE,
+        anulado_por INTEGER REFERENCES usuarios(id),
+        anulado_en  TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS idx_movimientos_caja_turno ON movimientos_caja (turno_id);
       CREATE UNIQUE INDEX IF NOT EXISTS uq_ventas_uuid_cliente ON ventas (uuid_cliente) WHERE uuid_cliente IS NOT NULL;
       CREATE UNIQUE INDEX IF NOT EXISTS uq_turnos_uuid_cliente ON turnos (uuid_cliente) WHERE uuid_cliente IS NOT NULL;
     `)

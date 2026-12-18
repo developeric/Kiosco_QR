@@ -10,6 +10,7 @@ import { alTerminarSincronizacion } from '../../offline/sincronizar'
 import { formatearPesos } from '../../utils/dinero'
 import type { ItemCarrito, Pago, Producto, ResumenTurno as Resumen, Usuario, Venta } from '../../types'
 import CerrarTurnoModal from '../turnos/CerrarTurnoModal'
+import GastosCajaModal from '../turnos/GastosCajaModal'
 import ResumenTurno from '../turnos/ResumenTurno'
 import AnularVentaModal from './AnularVentaModal'
 import BarraSuperior from './BarraSuperior'
@@ -36,6 +37,7 @@ type Ventana =
   | { tipo: 'cerrarTurno' }
   | { tipo: 'editarPrecio'; producto: Producto }
   | { tipo: 'anular'; venta: Venta }
+  | { tipo: 'gastos' }
   | null
 
 export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiados, onInventario, onPanel }: Props) {
@@ -252,7 +254,7 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
               onEditar={(producto) => setVentana({ tipo: 'editarPrecio', producto })}
             />
           </div>
-          {resumen && <ResumenTurno resumen={resumen} />}
+          {resumen && <ResumenTurno resumen={resumen} onGastos={() => setVentana({ tipo: 'gastos' })} />}
           {ventas && <UltimasVentas ventas={ventas} puedeAnular={puedeAnular} onAnular={(venta) => setVentana({ tipo: 'anular', venta })} />}
         </aside>
       </div>
@@ -270,6 +272,15 @@ export default function PantallaVenta({ usuario, turnoId, onTurnoCerrado, onFiad
             mostrarMensaje('Venta anulada', 'ok')
             cargarDatos()
           }}
+        />
+      )}
+      {ventana?.tipo === 'gastos' && resumen && (
+        <GastosCajaModal
+          efectivoEnCaja={resumen.deberiaHaberEfectivo}
+          usuarioId={usuario.id}
+          esDueno={esDueno}
+          onCerrar={() => setVentana(null)}
+          onCambio={async () => setResumen(await turnosApi.resumen().catch(() => resumen))}
         />
       )}
       {ventana?.tipo === 'cerrarTurno' && (

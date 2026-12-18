@@ -193,6 +193,23 @@ CREATE TABLE pagos_cliente (
 
 
 -- ---------------------------------------------------------------------
+-- MOVIMIENTOS_CAJA: gastos (pagar al repartidor, comprar pan...) y retiros del dueño. Bajan el efectivo que tiene que haber.
+-- ---------------------------------------------------------------------
+CREATE TABLE movimientos_caja (
+  id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  turno_id        INTEGER NOT NULL REFERENCES turnos(id),
+  usuario_id      INTEGER NOT NULL REFERENCES usuarios(id),
+  tipo            VARCHAR(10) NOT NULL CHECK (tipo IN ('gasto', 'retiro')),   -- gasto = se pagó algo; retiro = el dueño sacó plata
+  monto           NUMERIC(12,2) NOT NULL CHECK (monto > 0),                   -- siempre sale EFECTIVO del cajón
+  motivo          VARCHAR(100) NOT NULL,
+  fecha           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  anulado         BOOLEAN NOT NULL DEFAULT FALSE,                             -- se cargó por error: no cuenta
+  anulado_por     INTEGER REFERENCES usuarios(id),
+  anulado_en      TIMESTAMPTZ
+);
+CREATE INDEX idx_movimientos_caja_turno ON movimientos_caja(turno_id);
+
+-- ---------------------------------------------------------------------
 -- MOVIMIENTOS_STOCK: cada entrada o salida de mercadería y por qué
 -- ---------------------------------------------------------------------
 CREATE TABLE movimientos_stock (
