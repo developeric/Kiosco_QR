@@ -1,6 +1,15 @@
 @echo off
 chcp 65001 >nul
 echo.
+echo  === Kiosco: instalacion ===
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0revisar.ps1" -Carpeta "%~dp0."
+if errorlevel 1 (
+  echo.
+  echo  La instalacion se detuvo. Resolve lo que dice arriba y volve a abrir Instalar.bat.
+  pause
+  exit /b 1
+)
+echo.
 echo  Instalando el Kiosco en esta PC...
 echo.
 rem 1) Acceso directo en el escritorio

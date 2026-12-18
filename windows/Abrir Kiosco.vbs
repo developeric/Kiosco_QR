@@ -15,7 +15,7 @@ End Function
 
 If Not Andando() Then
   sh.Run """" & base & "\iniciar-servidor.bat""", 0, False
-  For i = 1 To 60
+  For i = 1 To 180
     If Andando() Then Exit For
     WScript.Sleep 500
   Next

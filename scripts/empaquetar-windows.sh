@@ -20,6 +20,7 @@ mkdir -p "$CARPETA/app/server" && cp -r server/dist "$CARPETA/app/server/dist"
 mkdir -p "$CARPETA/app/db" && cp db/supabase.sql "$CARPETA/app/db/"
 cp package.json package-lock.json "$CARPETA/app/"
 cp windows/* "$CARPETA/"
+date +%F > "$CARPETA/fecha-paquete.txt"   # la usa revisar.ps1 para avisar si la fecha de la PC está atrasada
 
 echo "3/6 Instalando solo las dependencias que usa el servidor..."
 (cd "$CARPETA/app" && npm ci --omit=dev --ignore-scripts --silent)

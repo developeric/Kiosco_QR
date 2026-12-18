@@ -34,11 +34,27 @@ jobs:
           Expand-Archive Kiosco-Windows.zip -DestinationPath C:\
           Get-ChildItem C:\Kiosco | Format-Table Name
 
-      - name: Instalar.bat (accesos directos + primer arranque)
+      - name: La revisión frena la instalación si otro programa usa el puerto 3000
+        run: |
+          $otro = Start-Process node -ArgumentList '-e', "require('http').createServer((q,r)=>r.end('otro')).listen(3000,'127.0.0.1')" -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 3
+          $salida = & powershell -NoProfile -ExecutionPolicy Bypass -File C:\Kiosco\revisar.ps1 2>&1 | Out-String
+          $codigo = $LASTEXITCODE
+          Stop-Process -Id $otro.Id -Force
+          Write-Host $salida
+          if ($codigo -ne 1) { throw "La revisión debió frenar (código $codigo)" }
+          if ($salida -notmatch 'Otro programa esta usando el puerto 3000') { throw 'No explicó el motivo' }
+          exit 0
+
+      - name: Instalar.bat (revisión + accesos directos + primer arranque)
         run: |
           # Un pendrive de mentira para las copias extra
           Set-Content -Path C:\Kiosco\copias-extra.txt -Value 'C:\PendriveFalso\CopiasKiosco'
-          cmd /c "echo. | C:\Kiosco\Instalar.bat"
+          $salida = cmd /c "echo. | C:\Kiosco\Instalar.bat" 2>&1 | Out-String
+          Write-Host $salida
+          foreach ($texto in 'Revisando que esta PC pueda correr', 'Puerto 3000 libre', 'Se puede guardar datos', 'Archivos desbloqueados') {
+            if ($salida -notmatch [regex]::Escape($texto)) { throw "La revisión no mostró: $texto" }
+          }
           $escritorio = [Environment]::GetFolderPath('Desktop') + '\Kiosco.lnk'
           $inicio = [Environment]::GetFolderPath('Startup') + '\Kiosco (servidor).lnk'
           if (-not (Test-Path $escritorio)) { throw 'No se creó el acceso directo del escritorio' }

@@ -58,8 +58,6 @@ No hace falta Node, Git ni internet en la PC: el zip trae todo. Pasos:
 4. La primera vez aparece un asistente para cargar el nombre del local, el dueño, el PIN, el WhatsApp y el logo.
 
 Requiere Windows 10 u 11 de 64 bits. Más detalles en el `LEEME.txt` que viene dentro del zip.
-> Este repositorio es privado: el enlace de arriba solo lo abre quien tenga acceso al repositorio. Para dárselo a otra
-> persona, bajalo vos y pasáselo (pendrive, WhatsApp, Drive...).
 
 ## Dos formas de usarlo
 
