@@ -10,6 +10,7 @@ import { pool } from '../config/db.js'
 import { leerMonto } from '../utils/dinero.js'
 import { CANTIDAD_MAXIMA, KILOS_MAXIMOS } from '../utils/numeros.js'
 import { registrarAuditoria } from './auditoria.service.js'
+import { registrarCambioPrecio } from './historialPrecios.service.js'
 import type { FilaExcel, ValorCelda } from './excel.service.js'
 
 export type Accion = 'nuevo' | 'actualizado' | 'reactivado' | 'sin cambios' | 'error'
@@ -283,6 +284,7 @@ async function aplicarFilas(db: PoolClient, filas: FilaValida[], usuarioId: numb
       ],
     )
     await registrarMovimiento(existente.id, stockNuevo - existente.stock)
+    await registrarCambioPrecio(db, { productoId: existente.id, usuarioId, compraAntes: existente.precio_compra, compraDespues: nuevo.precio_compra, ventaAntes: existente.precio_venta, ventaDespues: nuevo.precio_venta, origen: 'excel' })
 
     resultados.push({
       fila: f.fila,

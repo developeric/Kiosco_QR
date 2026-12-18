@@ -46,14 +46,14 @@ function Linea({ texto, valor, fuerte = false }: { texto: string; valor: string;
 }
 
 export default function PanelTurnos() {
-  const { version } = useContextoPagina()
-  const { datos, error, cargando } = useDatos(api.turnos, [version])
+  const { rango, version } = useContextoPagina()
+  const { datos, error, cargando } = useDatos(() => api.turnos(rango.desde, rango.hasta), [rango.desde, rango.hasta, version])
 
   return (
     <Cargable datos={datos} error={error} cargando={cargando}>
       {(turnos) =>
         turnos.length === 0 ? (
-          <p className="py-8 text-center text-texto-tenue">Todavía no hay turnos.</p>
+          <p className="py-8 text-center text-texto-tenue">No hubo turnos en este período.</p>
         ) : (
           <div className="mx-auto grid max-w-xl gap-3">
             {turnos.map((t) => (
@@ -87,7 +87,7 @@ export default function PanelTurnos() {
               </Tarjeta>
             ))}
             <p className="py-2 text-center text-xs text-texto-tenue">
-              El arqueo compara solo el efectivo del cajón; las transferencias se controlan en tu cuenta. Se muestran los últimos 30 turnos.
+              El arqueo compara solo el efectivo del cajón; las transferencias se controlan en tu cuenta.
             </p>
           </div>
         )

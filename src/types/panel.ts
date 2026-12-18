@@ -70,6 +70,19 @@ export interface Turno {
   diferencia: number | null // null = el turno sigue abierto
 }
 
+export interface CambioPrecio {
+  id: number
+  fecha: string
+  producto: string
+  por_kilo: boolean
+  usuario: string | null
+  origen: 'edicion' | 'precio_rapido' | 'aumento' | 'excel'
+  compra_antes: number
+  compra_despues: number
+  venta_antes: number
+  venta_despues: number
+}
+
 export interface Fiados {
   total: number
   clientes: { nombre: string; telefono: string | null; saldo: number; ultimo_movimiento: string | null }[]

@@ -9,7 +9,7 @@ import { useConfigKiosco } from '../../hooks/useConfigKiosco'
 import { useDatos } from '../../hooks/useDatos'
 import { useWhatsapp } from '../../hooks/useWhatsapp'
 import { formatearNumero, formatearPesos } from '../../utils/dinero'
-import { diaDeTexto } from '../../utils/fechas'
+import { diaDeTexto, frasePeriodo } from '../../utils/fechas'
 import { enlaceWhatsapp, textoResumenPeriodo } from '../../utils/whatsapp'
 import { useContextoPagina } from './contexto'
 import PanelProductos from './PanelProductos'
@@ -19,7 +19,7 @@ export default function PanelResumen() {
   const { datos, error, cargando } = useDatos(() => api.resumen(rango.desde, rango.hasta), [rango.desde, rango.hasta, version])
   const { nombre: nombreKiosco } = useConfigKiosco()
   const whatsapp = useWhatsapp()
-  const titulo = { hoy: 'de hoy', ayer: 'de ayer', semana: 'de los últimos 7 días', mes: 'de este mes' }[rango.periodo]
+  const titulo = frasePeriodo(rango)
 
   return (
     <Cargable datos={datos} error={error} cargando={cargando}>

@@ -115,6 +115,7 @@ Todos menos `/api/salud`, `/api/auth/estado`, `/crear-dueno`, `/usuarios` y `/lo
 | POST | /api/ventas/:id/anular | logueado | `{ motivo }` |
 | GET / POST | /api/caja/movimientos | logueado | Gastos y retiros de efectivo del turno / cargar uno (`{ tipo: 'gasto'\|'retiro', monto, motivo }`; los retiros solo el dueño) |
 | POST | /api/caja/movimientos/:id/anular | logueado | Quien lo cargó o el dueño, con el turno abierto |
+| GET | /api/panel/precios | dueño | Historial de cambios de precio de un período (`?desde&hasta`) |
 | GET | /api/backup | dueño | Descarga la copia de seguridad (`.json.gz`) |
 | GET | /api/backup/ultimo | dueño | Cuándo se descargó la última |
 | GET | /api/config/whatsapp | logueado | Número para el resumen (no es público) |

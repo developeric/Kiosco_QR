@@ -26,6 +26,7 @@ import LayoutPanel from './features/panel/LayoutPanel'
 import PanelFiados from './features/panel/PanelFiados'
 import PanelProductos from './features/panel/PanelProductos'
 import PanelResumen from './features/panel/PanelResumen'
+import PanelPrecios from './features/panel/PanelPrecios'
 import PanelTurnos from './features/panel/PanelTurnos'
 import PanelVentas from './features/panel/PanelVentas'
 import AbrirTurno from './features/turnos/AbrirTurno'
@@ -168,6 +169,7 @@ export default function App() {
           <Route path="/panel/ventas" element={<PanelVentas />} />
           <Route path="/panel/productos" element={<PanelProductos />} />
           <Route path="/panel/turnos" element={<PanelTurnos />} />
+          <Route path="/panel/precios" element={<PanelPrecios />} />
           <Route path="/panel/fiados" element={<PanelFiados />} />
           <Route
             path="/inventario"

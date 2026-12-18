@@ -42,7 +42,16 @@ export const stockBajo = async (req: Request, res: Response) => {
 }
 
 export const turnos = async (req: Request, res: Response) => {
-  res.json(await panel.turnos(limite(req, 30)))
+  // Con ?desde&hasta: los turnos que empezaron en ese período; sin eso, los últimos
+  const { desde, hasta } = req.query
+  if (desde === undefined && hasta === undefined) return res.json(await panel.turnos(limite(req, 30)))
+  const rango = leerRango(req)
+  res.json(await panel.turnos(limite(req, 200), rango.desde, rango.hasta))
+}
+
+export const precios = async (req: Request, res: Response) => {
+  const { desde, hasta } = leerRango(req)
+  res.json(await panel.cambiosDePrecio(desde, hasta))
 }
 
 export const fiados = async (_req: Request, res: Response) => {

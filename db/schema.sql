@@ -10,7 +10,7 @@ SET client_encoding = 'UTF8';
 -- =====================================================================
 
 -- Borra todo lo anterior (CASCADE también borra vistas, índices y claves que dependen).
-DROP TABLE IF EXISTS sincronizaciones, backups, auditoria, movimientos_stock, pagos_cliente,
+DROP TABLE IF EXISTS historial_precios, movimientos_caja, sincronizaciones, backups, auditoria, movimientos_stock, pagos_cliente,
   venta_items, ventas, turnos, productos, clientes, categorias, usuarios CASCADE;
 DROP FUNCTION IF EXISTS fn_actualizado_en CASCADE;
 
@@ -208,6 +208,23 @@ CREATE TABLE movimientos_caja (
   anulado_en      TIMESTAMPTZ
 );
 CREATE INDEX idx_movimientos_caja_turno ON movimientos_caja(turno_id);
+
+-- ---------------------------------------------------------------------
+-- HISTORIAL_PRECIOS: cada vez que cambia el precio de compra o de venta de un producto (antes y después)
+-- ---------------------------------------------------------------------
+CREATE TABLE historial_precios (
+  id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  producto_id     INTEGER NOT NULL REFERENCES productos(id),
+  usuario_id      INTEGER REFERENCES usuarios(id),
+  fecha           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  compra_antes    NUMERIC(12,2) NOT NULL,
+  compra_despues  NUMERIC(12,2) NOT NULL,
+  venta_antes     NUMERIC(12,2) NOT NULL,
+  venta_despues   NUMERIC(12,2) NOT NULL,
+  origen          VARCHAR(20) NOT NULL                          -- edicion | precio_rapido | aumento | excel
+);
+CREATE INDEX idx_historial_precios_fecha ON historial_precios(fecha);
+CREATE INDEX idx_historial_precios_producto ON historial_precios(producto_id);
 
 -- ---------------------------------------------------------------------
 -- MOVIMIENTOS_STOCK: cada entrada o salida de mercadería y por qué

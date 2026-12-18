@@ -5,6 +5,7 @@
 //     Si el mismo pedido llega dos veces (corte de internet justo al responder, reintentos), se detecta y NO se duplica.
 //   - por_kilo + cantidades con decimales (stock y cantidad vendida pasan de INTEGER a NUMERIC(12,3), para vender por peso).
 //   - retornable / precio_envase / envase_cobrado: bebidas con envase retornable.
+//   - historial_precios: cada cambio de precio (antes y después). Al crearse se rellena con lo que había en la auditoría.
 //   - movimientos_caja: gastos y retiros de efectivo durante el turno.
 //   - cargada_offline: la operación se hizo sin conexión y se subió después (queda a la vista del dueño).
 import { conTransaccion, type Consultable } from './db.js'
@@ -41,6 +42,7 @@ export function asegurarEsquema() {
       CREATE UNIQUE INDEX IF NOT EXISTS uq_ventas_uuid_cliente ON ventas (uuid_cliente) WHERE uuid_cliente IS NOT NULL;
       CREATE UNIQUE INDEX IF NOT EXISTS uq_turnos_uuid_cliente ON turnos (uuid_cliente) WHERE uuid_cliente IS NOT NULL;
     `)
+    await crearHistorialDePrecios(db)
     await pasarCantidadesADecimales(db)
     await pasarMinimoADecimales(db)
   }).catch((error) => {
@@ -115,5 +117,52 @@ async function pasarMinimoADecimales(db: Consultable) {
     FROM productos
     WHERE activo AND stock <= stock_minimo
     ORDER BY stock ASC;
+  `)
+}
+
+// Historial de cambios de precio. Cuando la tabla se crea por primera vez se recupera lo que sí había quedado anotado en la
+// auditoría (ediciones de producto y cambios con el lápiz de venta rápida). Los aumentos masivos y las importaciones de Excel
+// solo guardaban un resumen, sin el detalle de cada producto: de esos no se puede recuperar nada.
+async function crearHistorialDePrecios(db: Consultable) {
+  const { rows } = await db.query(`SELECT to_regclass('historial_precios') IS NOT NULL AS existe`)
+  if (rows[0].existe) return
+  await db.query(`
+    CREATE TABLE historial_precios (
+      id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      producto_id    INTEGER NOT NULL REFERENCES productos(id),
+      usuario_id     INTEGER REFERENCES usuarios(id),
+      fecha          TIMESTAMPTZ NOT NULL DEFAULT now(),
+      compra_antes   NUMERIC(12,2) NOT NULL,
+      compra_despues NUMERIC(12,2) NOT NULL,
+      venta_antes    NUMERIC(12,2) NOT NULL,
+      venta_despues  NUMERIC(12,2) NOT NULL,
+      origen         VARCHAR(20) NOT NULL
+    );
+    CREATE INDEX idx_historial_precios_fecha ON historial_precios (fecha);
+    CREATE INDEX idx_historial_precios_producto ON historial_precios (producto_id);
+
+    -- Lápiz de venta rápida: la auditoría guarda { antes: {compra, venta}, despues: {compra, venta} }
+    INSERT INTO historial_precios (producto_id, usuario_id, fecha, compra_antes, compra_despues, venta_antes, venta_despues, origen)
+    SELECT a.entidad_id, a.usuario_id, a.fecha,
+           (a.detalle->'antes'->>'compra')::numeric, (a.detalle->'despues'->>'compra')::numeric,
+           (a.detalle->'antes'->>'venta')::numeric,  (a.detalle->'despues'->>'venta')::numeric, 'precio_rapido'
+    FROM auditoria a
+    WHERE a.accion = 'precio_modificado'
+      AND a.entidad_id IN (SELECT id FROM productos)
+      AND (a.detalle->'antes'->>'compra') IS NOT NULL AND (a.detalle->'despues'->>'compra') IS NOT NULL
+      AND (a.detalle->'antes'->>'venta')  IS NOT NULL AND (a.detalle->'despues'->>'venta')  IS NOT NULL
+      AND ((a.detalle->'antes'->>'compra')::numeric <> (a.detalle->'despues'->>'compra')::numeric
+        OR (a.detalle->'antes'->>'venta')::numeric  <> (a.detalle->'despues'->>'venta')::numeric);
+
+    -- Edición del producto: la auditoría guarda { cambios: { precioVenta: {antes, despues}, ... } } (solo lo que cambió)
+    INSERT INTO historial_precios (producto_id, usuario_id, fecha, compra_antes, compra_despues, venta_antes, venta_despues, origen)
+    SELECT a.entidad_id, a.usuario_id, a.fecha,
+           COALESCE((a.detalle->'cambios'->'precioCompra'->>'antes')::numeric, p.precio_compra),
+           COALESCE((a.detalle->'cambios'->'precioCompra'->>'despues')::numeric, p.precio_compra),
+           COALESCE((a.detalle->'cambios'->'precioVenta'->>'antes')::numeric, p.precio_venta),
+           COALESCE((a.detalle->'cambios'->'precioVenta'->>'despues')::numeric, p.precio_venta), 'edicion'
+    FROM auditoria a JOIN productos p ON p.id = a.entidad_id
+    WHERE a.accion = 'producto_editado'
+      AND (a.detalle->'cambios'->'precioCompra' IS NOT NULL OR a.detalle->'cambios'->'precioVenta' IS NOT NULL);
   `)
 }

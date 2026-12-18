@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react'
 import { LuArrowLeft, LuShoppingCart } from 'react-icons/lu'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import * as api from '../../api/panel.api'
-import SelectorPeriodo from '../../components/SelectorPeriodo'
+import SelectorSemana from '../../components/SelectorSemana'
 import { useDatos } from '../../hooks/useDatos'
-import { rangoDe, type Rango } from '../../utils/fechas'
+import { rangoInicial, type Rango } from '../../utils/fechas'
 import BarraInferior from './BarraInferior'
 import EstadoKiosco from './EstadoKiosco'
 
@@ -15,16 +15,17 @@ const TITULOS: Record<string, string> = {
   '/panel/ventas': 'Ventas',
   '/panel/productos': 'Productos',
   '/panel/turnos': 'Caja y turnos',
+  '/panel/precios': 'Cambios de precio',
   '/panel/fiados': 'Fiados',
 }
-// Pantallas donde tiene sentido elegir un período (turnos y fiados muestran todo)
-const CON_PERIODO = ['/panel', '/panel/ventas', '/panel/productos']
+// Pantallas donde se elige la semana y el día (fiados muestra todo lo que se debe, sin período)
+const CON_PERIODO = ['/panel', '/panel/ventas', '/panel/productos', '/panel/turnos', '/panel/precios']
 const SEGUNDOS_ACTUALIZAR = 60
 
 // onVolver: solo si el dueño no tiene un turno propio abierto (sale a la pantalla de ingreso sin abrir y cerrar un turno)
 export default function LayoutPanel({ onVolver }: { onVolver?: () => void }) {
   const { pathname } = useLocation()
-  const [rango, setRango] = useState<Rango>(() => rangoDe('hoy'))
+  const [rango, setRango] = useState<Rango>(rangoInicial)
   const [version, setVersion] = useState(0)
 
   // Actualiza solo cada minuto (si la app está a la vista) y al volver a abrirla
@@ -73,8 +74,8 @@ export default function LayoutPanel({ onVolver }: { onVolver?: () => void }) {
           {estado && <EstadoKiosco estado={estado} />}
           {!estado && error && <p className="text-xs text-red-600 dark:text-red-400">{error.message}</p>}
           {CON_PERIODO.includes(pathname) && (
-            <div className="mt-3 lg:max-w-md">
-              <SelectorPeriodo rango={rango} onCambiar={setRango} />
+            <div className="mt-3 lg:mx-auto lg:max-w-3xl">
+              <SelectorSemana rango={rango} onCambiar={setRango} />
             </div>
           )}
         </header>

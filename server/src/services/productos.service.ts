@@ -1,6 +1,7 @@
 import { conTransaccion, pool, type Consultable } from '../config/db.js'
 import { ErrorHttp } from '../utils/ErrorHttp.js'
 import { registrarAuditoria } from './auditoria.service.js'
+import { registrarCambioPrecio } from './historialPrecios.service.js'
 
 // "AS precioCompra" renombra las columnas al estilo de JavaScript (camelCase).
 const CAMPOS = `id, codigo, nombre, categoria_id AS "categoriaId",
@@ -132,6 +133,7 @@ export function editarProducto(id: number, datos: DatosProducto, usuarioId: numb
       )
       .catch(traducirErrorBase)
     const actualizado = rows[0]
+    await registrarCambioPrecio(db, { productoId: id, usuarioId, compraAntes: anterior.precioCompra, compraDespues: actualizado.precioCompra, ventaAntes: anterior.precioVenta, ventaDespues: actualizado.precioVenta, origen: 'edicion' })
 
     // Para la auditoría guardamos solo lo que cambió: { precioVenta: { antes: 100, despues: 150 } }
     // "keyof DatosProducto" = cualquiera de los nombres de propiedad de DatosProducto.
@@ -166,6 +168,7 @@ export async function cambiarPrecios(
      WHERE id = $3 RETURNING ${CAMPOS}`,
     [precios.precioCompra ?? null, precios.precioVenta ?? null, productoId],
   )
+  await registrarCambioPrecio(pool, { productoId, usuarioId, compraAntes: anterior.precioCompra, compraDespues: rows[0].precioCompra, ventaAntes: anterior.precioVenta, ventaDespues: rows[0].precioVenta, origen: 'precio_rapido' })
   await registrarAuditoria({
     usuarioId,
     accion: 'precio_modificado',
@@ -267,6 +270,7 @@ export async function aumentarPrecios(opciones: OpcionesAumento, usuarioId: numb
       if (compra === p.precio_compra && venta === p.precio_venta) continue // no cambia (ej.: precio 0)
 
       await db.query('UPDATE productos SET precio_compra = $1, precio_venta = $2 WHERE id = $3', [compra, venta, p.id])
+      await registrarCambioPrecio(db, { productoId: p.id, usuarioId, compraAntes: p.precio_compra, compraDespues: compra, ventaAntes: p.precio_venta, ventaDespues: venta, origen: 'aumento' })
       cambios.push({
         id: p.id,
         nombre: p.nombre,

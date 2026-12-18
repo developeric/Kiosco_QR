@@ -1,5 +1,5 @@
 // Menú de abajo (como en cualquier app de celular). En pantallas grandes se oculta y se usa el lateral.
-import { LuBanknote, LuChartColumn, LuNotebookPen, LuPackage, LuReceipt } from 'react-icons/lu'
+import { LuBanknote, LuChartColumn, LuNotebookPen, LuPackage, LuReceipt, LuTag } from 'react-icons/lu'
 import { NavLink } from 'react-router-dom'
 
 export const PESTANAS = [
@@ -7,6 +7,7 @@ export const PESTANAS = [
   { a: '/panel/ventas', texto: 'Ventas', icono: <LuReceipt /> },
   { a: '/panel/productos', texto: 'Productos', icono: <LuPackage /> },
   { a: '/panel/turnos', texto: 'Caja', icono: <LuBanknote /> },
+  { a: '/panel/precios', texto: 'Precios', icono: <LuTag /> },
   { a: '/panel/fiados', texto: 'Fiados', icono: <LuNotebookPen /> },
 ]
 
@@ -17,7 +18,7 @@ export default function BarraInferior() {
   return (
     // pb-[env(safe-area-inset-bottom)]: deja lugar para la barra de gestos de iPhone/Android
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-borde bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <ul className="mx-auto grid max-w-xl grid-cols-4">
+      <ul className="mx-auto grid max-w-xl grid-cols-5">
         {EN_BARRA.map((p) => (
           <li key={p.a}>
             <NavLink

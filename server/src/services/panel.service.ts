@@ -114,7 +114,7 @@ export async function stockBajo(categoriaId: number | null = null) {
 // Turnos recientes con el arqueo (misma cuenta que la caja):
 // Efectivo que debía haber = inicial + ventas y cobros de fiados en efectivo - devoluciones en efectivo - gastos y retiros.
 // Transferencias que tenían que llegar = ventas y cobros de fiados por transferencia - devoluciones por transferencia.
-export async function turnos(limite: number) {
+export async function turnos(limite: number, desde: string | null = null, hasta: string | null = null) {
   const { rows } = await pool.query(
     `SELECT t.id, u.nombre AS empleado, uc.nombre AS cerrado_por, t.inicio, t.fin,
             t.efectivo_inicial, t.efectivo_contado, t.observaciones,
@@ -150,9 +150,10 @@ export async function turnos(limite: number) {
        SELECT SUM((vi.precio_venta - vi.precio_compra) * vi.cantidad) AS ganancia
        FROM venta_items vi JOIN ventas v ON v.id = vi.venta_id WHERE v.turno_id = t.id AND NOT v.anulada
      ) g
+     WHERE ($2::date IS NULL OR (t.inicio AT TIME ZONE '${TZ}')::date BETWEEN $2::date AND $3::date)
      ORDER BY t.inicio DESC
      LIMIT $1`,
-    [acotar(limite, 1, 200)],
+    [acotar(limite, 1, 200), desde, hasta],
   )
   return rows
 }
@@ -167,4 +168,20 @@ export async function fiados() {
     total: rows.reduce((suma, c) => suma + Number(c.saldo), 0),
     clientes: rows,
   }
+}
+
+// Cambios de precio del período (de más nuevo a más viejo). El nombre es el actual del producto.
+export async function cambiosDePrecio(desde: string, hasta: string) {
+  const { rows } = await pool.query(
+    `SELECT h.id, h.fecha, p.nombre AS producto, p.por_kilo, u.nombre AS usuario, h.origen,
+            h.compra_antes, h.compra_despues, h.venta_antes, h.venta_despues
+     FROM historial_precios h
+     JOIN productos p      ON p.id = h.producto_id
+     LEFT JOIN usuarios u  ON u.id = h.usuario_id
+     WHERE (h.fecha AT TIME ZONE '${TZ}')::date BETWEEN $1 AND $2
+     ORDER BY h.fecha DESC, h.id DESC
+     LIMIT 2000`,
+    [desde, hasta],
+  )
+  return rows
 }

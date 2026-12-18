@@ -10,28 +10,40 @@ export function sumarDias(dia: string, dias: number): string {
   return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10)
 }
 
-export type Periodo = 'hoy' | 'ayer' | 'semana' | 'mes'
-
+// El período que se está mirando en el Panel: una semana (lunes a domingo) y, si se quiere, un solo día de esa semana.
 export interface Rango {
-  periodo: Periodo
+  lunes: string // el lunes de la semana elegida
+  dia: string | null // null = toda la semana
   desde: string
   hasta: string
 }
 
-export function rangoDe(periodo: Periodo): Rango {
+// Lunes de la semana a la que pertenece un día ("AAAA-MM-DD")
+export function lunesDe(dia: string): string {
+  const [a, m, d] = dia.split('-').map(Number)
+  const diaSemana = new Date(Date.UTC(a, m - 1, d)).getUTCDay() // 0 = domingo
+  return sumarDias(dia, -((diaSemana + 6) % 7))
+}
+
+export const rangoSemana = (lunes: string): Rango => ({ lunes, dia: null, desde: lunes, hasta: sumarDias(lunes, 6) })
+export const rangoDia = (lunes: string, dia: string): Rango => ({ lunes, dia, desde: dia, hasta: dia })
+
+// Al entrar: hoy
+export function rangoInicial(): Rango {
   const h = hoy()
-  switch (periodo) {
-    case 'hoy':
-      return { periodo, desde: h, hasta: h }
-    case 'ayer': {
-      const ayer = sumarDias(h, -1)
-      return { periodo, desde: ayer, hasta: ayer }
-    }
-    case 'semana':
-      return { periodo, desde: sumarDias(h, -6), hasta: h } // hoy y los 6 días anteriores
-    case 'mes':
-      return { periodo, desde: h.slice(0, 8) + '01', hasta: h } // desde el día 1 de este mes
-  }
+  return rangoDia(lunesDe(h), h)
+}
+
+// "14/12"
+export const diaMes = (dia: string) => dia.slice(8, 10) + '/' + dia.slice(5, 7)
+
+// Cómo se dice el período en una frase: "de hoy", "de ayer", "del lun 15/12", "de la semana del 14/12 al 20/12"
+export function frasePeriodo(r: Rango): string {
+  if (r.dia === null) return `de la semana del ${diaMes(r.desde)} al ${diaMes(r.hasta)}`
+  const h = hoy()
+  if (r.dia === h) return 'de hoy'
+  if (r.dia === sumarDias(h, -1)) return 'de ayer'
+  return `del ${diaDeTexto(r.dia)}`
 }
 
 export const hora = (iso: string) =>
