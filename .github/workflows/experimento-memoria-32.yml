@@ -1,0 +1,33 @@
+# Experimento (se lanza a mano): ¿qué tamaño de memoria WebAssembly acepta Node de 32 bits? PGlite pide un máximo de 2 GB.
+name: Experimento memoria 32 bits
+on:
+  workflow_dispatch:
+
+jobs:
+  probar:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arq: [x86, x64]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Bajar Node 18.17.1 oficial (${{ matrix.arq }})
+        run: |
+          Invoke-WebRequest "https://nodejs.org/dist/v18.17.1/node-v18.17.1-win-${{ matrix.arq }}.zip" -OutFile node.zip
+          Expand-Archive node.zip -DestinationPath C:\n
+          & "C:\n\node-v18.17.1-win-${{ matrix.arq }}\node.exe" -p "process.version + ' ' + process.arch"
+      - name: Qué máximos acepta WebAssembly.Memory (inicial 128 MB)
+        run: |
+          $js = @'
+          const pruebas = [32768, 24576, 16384, 12288, 8192, 4096, 2048]
+          for (const max of pruebas) {
+            try { const m = new WebAssembly.Memory({ initial: 2048, maximum: max }); console.log('maximo', max * 64 / 1024, 'MB: ok, tamaño', m.buffer.byteLength / 1048576, 'MB') }
+            catch (e) { console.log('maximo', max * 64 / 1024, 'MB: FALLA', e.message) }
+          }
+          '@
+          Set-Content -Path prueba.js -Value $js
+          & "C:\n\node-v18.17.1-win-${{ matrix.arq }}\node.exe" prueba.js
+          exit 0
