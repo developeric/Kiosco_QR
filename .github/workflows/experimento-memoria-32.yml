@@ -1,4 +1,4 @@
-# Experimento (se lanza a mano): ¿qué tamaño de memoria WebAssembly acepta Node de 32 bits? PGlite pide un máximo de 2 GB.
+# Experimento (se lanza a mano): ¿por qué PGlite no arranca en Node de 32 bits al crear la base? Prueba distintos máximos de memoria.
 name: Experimento memoria 32 bits
 on:
   workflow_dispatch:
@@ -9,25 +9,43 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arq: [x86, x64]
+        arq: [x86]
     defaults:
       run:
         shell: pwsh
     steps:
-      - name: Bajar Node 18.17.1 oficial (${{ matrix.arq }})
+      - uses: actions/checkout@v4
+      - name: Bajar Node 18.17.1 oficial (${{ matrix.arq }}) y PGlite
         run: |
           Invoke-WebRequest "https://nodejs.org/dist/v18.17.1/node-v18.17.1-win-${{ matrix.arq }}.zip" -OutFile node.zip
           Expand-Archive node.zip -DestinationPath C:\n
-          & "C:\n\node-v18.17.1-win-${{ matrix.arq }}\node.exe" -p "process.version + ' ' + process.arch"
-      - name: Qué máximos acepta WebAssembly.Memory (inicial 128 MB)
+          npm install --prefix C:\p @electric-sql/pglite@0.6.3 --silent
+          Get-ChildItem C:\p\node_modules\@electric-sql\pglite\dist\chunk-*.js | Where-Object { (Select-String -Path $_ -Pattern 'maximum:32768' -Quiet) } | ForEach-Object { $_.Name }
+      - name: Crear base nueva y reabrirla con distintos máximos de memoria
         run: |
           $js = @'
-          const pruebas = [32768, 24576, 16384, 12288, 8192, 4096, 2048]
-          for (const max of pruebas) {
-            try { const m = new WebAssembly.Memory({ initial: 2048, maximum: max }); console.log('maximo', max * 64 / 1024, 'MB: ok, tamaño', m.buffer.byteLength / 1048576, 'MB') }
-            catch (e) { console.log('maximo', max * 64 / 1024, 'MB: FALLA', e.message) }
-          }
+          const { PGlite } = await import('file:///C:/p/node_modules/@electric-sql/pglite/dist/index.js')
+          const dir = process.argv[2]
+          const t0 = Date.now()
+          const bd = new PGlite(dir)
+          await bd.waitReady
+          await bd.exec('create table if not exists t(x int); insert into t values (1)')
+          const r = await bd.query('select count(*)::int as n from t')
+          console.log('   ok:', JSON.stringify(r.rows), (Date.now() - t0) + ' ms, RSS', Math.round(process.memoryUsage().rss / 1048576), 'MB')
+          await bd.close()
           '@
-          Set-Content -Path prueba.js -Value $js
-          & "C:\n\node-v18.17.1-win-${{ matrix.arq }}\node.exe" prueba.js
+          Set-Content -Path C:\p\prueba.mjs -Value $js
+          $nodo = "C:\n\node-v18.17.1-win-${{ matrix.arq }}\node.exe"
+          $chunks = Get-ChildItem C:\p\node_modules\@electric-sql\pglite\dist\chunk-*.js | Where-Object { (Select-String -Path $_ -Pattern 'maximum:32768' -Quiet) }
+          foreach ($max in 32768, 16384, 8192, 4096) {
+            foreach ($c in $chunks) { $t = Get-Content $c -Raw; $t = $t -replace 'maximum:\d+\}', "maximum:$max}"; Set-Content $c $t -NoNewline }
+            Write-Host "=== maximo $max paginas ($($max*64/1024) MB) - base NUEVA"
+            Remove-Item C:\bd$max -Recurse -Force -ErrorAction SilentlyContinue
+            & $nodo C:\p\prueba.mjs C:\bd$max 2>&1 | Select-Object -First 4
+            Write-Host "--- mismo maximo - base que YA EXISTE"
+            & $nodo C:\p\prueba.mjs C:\bd$max 2>&1 | Select-Object -First 4
+          }
+          Write-Host "=== con las opciones del paquete (--liftoff-only --wasm-lazy-compilation), maximo 4096, base nueva"
+          Remove-Item C:\bdopc -Recurse -Force -ErrorAction SilentlyContinue
+          & $nodo --liftoff-only --wasm-lazy-compilation C:\p\prueba.mjs C:\bdopc 2>&1 | Select-Object -First 4
           exit 0
