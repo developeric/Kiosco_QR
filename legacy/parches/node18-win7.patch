@@ -1,0 +1,98 @@
+# Parche para que Node.js 18.20.2 (oficial) funcione en Windows 7 / Server 2008 R2.
+# Sale de comparar nodejs/node v18.20.2 con https://github.com/Alex313031/node18-win7 (solo cambian estos 3 archivos).
+#  - deps/uv/src/win/util.c : uv_os_gethostname usa gethostname() (GetHostNameW no existe en Windows 7)
+#  - src/node_main.cc       : la verificación de versión exige Windows 7 en vez de 8.1
+#  - common.gypi            : optimización /O2 en lugar de /Ox
+# Se aplica con:  git apply --ignore-whitespace legacy/parches/node18-win7.patch   (dentro de la carpeta de Node)
+diff --git a/common.gypi b/common.gypi
+index 38471d46..87e3f9e0 100644
+--- a/common.gypi
++++ b/common.gypi
+@@ -246,7 +246,7 @@
+             'FavorSizeOrSpeed': 1,          # /Ot, favor speed over size
+             'InlineFunctionExpansion': 2,   # /Ob2, inline anything eligible
+             'OmitFramePointers': 'true',
+-            'Optimization': 3,              # /Ox, full optimization
++            'Optimization': 2,              # /O2, full optimization
+             'RuntimeLibrary': '<(MSVC_runtimeType)',
+             'RuntimeTypeInfo': 'false',
+           }
+diff --git a/deps/uv/src/win/util.c b/deps/uv/src/win/util.c
+index 99432053..fa9ff350 100644
+--- a/deps/uv/src/win/util.c
++++ b/deps/uv/src/win/util.c
+@@ -1586,36 +1586,26 @@ int uv_os_unsetenv(const char* name) {
+ 
+ 
+ int uv_os_gethostname(char* buffer, size_t* size) {
+-  WCHAR buf[UV_MAXHOSTNAMESIZE];
++  char buf[UV_MAXHOSTNAMESIZE];
+   size_t len;
+-  char* utf8_str;
+-  int convert_result;
+ 
+   if (buffer == NULL || size == NULL || *size == 0)
+     return UV_EINVAL;
+ 
+   uv__once_init(); /* Initialize winsock */
+ 
+-  if (pGetHostNameW == NULL)
+-    return UV_ENOSYS;
+-
+-  if (pGetHostNameW(buf, UV_MAXHOSTNAMESIZE) != 0)
++  if (gethostname(buf, sizeof(buf)) != 0)
+     return uv_translate_sys_error(WSAGetLastError());
+ 
+-  convert_result = uv__convert_utf16_to_utf8(buf, -1, &utf8_str);
+-
+-  if (convert_result != 0)
+-    return convert_result;
++  buf[sizeof(buf) - 1] = '\0'; /* Null terminate, just to be safe. */
++  len = strlen(buf);
+ 
+-  len = strlen(utf8_str);
+   if (len >= *size) {
+     *size = len + 1;
+-    uv__free(utf8_str);
+     return UV_ENOBUFS;
+   }
+ 
+-  memcpy(buffer, utf8_str, len + 1);
+-  uv__free(utf8_str);
++  memcpy(buffer, buf, len + 1);
+   *size = len;
+   return 0;
+ }
+diff --git a/src/node_main.cc b/src/node_main.cc
+index 8099b2a3..86b53adf 100644
+--- a/src/node_main.cc
++++ b/src/node_main.cc
+@@ -27,25 +27,10 @@
+ #include <VersionHelpers.h>
+ #include <WinError.h>
+ 
+-#define SKIP_CHECK_VAR "NODE_SKIP_PLATFORM_CHECK"
+-#define SKIP_CHECK_VALUE "1"
+-#define SKIP_CHECK_STRLEN (sizeof(SKIP_CHECK_VALUE) - 1)
+-
+ int wmain(int argc, wchar_t* wargv[]) {
+-  // Windows Server 2012 (not R2) is supported until 10/10/2023, so we allow it
+-  // to run in the experimental support tier.
+-  char buf[SKIP_CHECK_STRLEN + 1];
+-  if (!IsWindows8Point1OrGreater() &&
+-      !(IsWindowsServer() && IsWindows8OrGreater()) &&
+-      (GetEnvironmentVariableA(SKIP_CHECK_VAR, buf, sizeof(buf)) !=
+-           SKIP_CHECK_STRLEN ||
+-       strncmp(buf, SKIP_CHECK_VALUE, SKIP_CHECK_STRLEN) != 0)) {
+-    fprintf(stderr, "Node.js is only supported on Windows 8.1, Windows "
+-                    "Server 2012 R2, or higher.\n"
+-                    "Setting the " SKIP_CHECK_VAR " environment variable "
+-                    "to 1 skips this\ncheck, but Node.js might not execute "
+-                    "correctly. Any issues encountered on\nunsupported "
+-                    "platforms will not be fixed.");
++  if (!IsWindows7OrGreater()) {
++    fprintf(stderr, "This application is only supported on Windows 7, "
++                    "Windows Server 2008 R2, or higher.");
+     exit(ERROR_EXE_MACHINE_TYPE_MISMATCH);
+   }
+ 

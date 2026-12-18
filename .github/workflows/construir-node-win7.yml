@@ -1,0 +1,101 @@
+# Compila Node.js 18.20.2 OFICIAL + el parche de legacy/parches/node18-win7.patch (3 archivos, revisable) en 32 y 64 bits,
+# comprueba que corra esta app, y lo publica como la versión "node18-win7" de este repositorio.
+# Tarda más de una hora. Se lanza a mano: Actions > "Construir Node 18 para Windows 7" > Run workflow.
+name: Construir Node 18 para Windows 7
+on:
+  workflow_dispatch:
+
+jobs:
+  construir:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
+    runs-on: windows-2022
+    timeout-minutes: 300
+    steps:
+      - name: Que git no cambie los finales de línea (el parche está en formato Linux)
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: nodejs/node
+          ref: v18.20.2
+          path: node-src
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+
+      - name: Aplicar el parche de Windows 7
+        working-directory: node-src
+        run: git apply --ignore-whitespace ../legacy/parches/node18-win7.patch
+
+      - name: Compilar Node (${{ matrix.arch }})
+        working-directory: node-src
+        shell: cmd
+        run: vcbuild.bat release ${{ matrix.arch }} nosign noetw nonpm nocorepack
+
+      - name: El Node compilado arranca
+        shell: pwsh
+        run: |
+          $nodo = "$PWD\node-src\out\Release\node.exe"
+          & $nodo -p "process.version + ' ' + process.arch + ' ' + process.platform"
+          if ($LASTEXITCODE -ne 0) { throw 'node.exe no arranca' }
+          & $nodo -e "console.log(require('os').hostname().length > 0 ? 'hostname ok' : 'hostname vacio')"
+          Copy-Item $nodo "$PWD\node-win7-${{ matrix.arch }}.exe"
+
+      - name: Correr esta app con ese Node (recorrido completo + corte brusco)
+        shell: pwsh
+        run: |
+          npm ci --silent
+          npm run build --silent
+          npm run build:api --silent
+          $env:DATOS_DIR = "$PWD\datos-prueba"; $env:PORT = '3000'
+          $nodo = "$PWD\node-win7-${{ matrix.arch }}.exe"
+          $p = Start-Process $nodo -ArgumentList 'server\dist\index.js' -PassThru -WindowStyle Hidden -RedirectStandardOutput salida.log -RedirectStandardError error.log
+          Start-Sleep -Seconds 20
+          Get-Content salida.log, error.log -ErrorAction SilentlyContinue
+          node scripts/probar-windows.mjs antes
+          if ($LASTEXITCODE -ne 0) { throw 'falló el recorrido' }
+          Stop-Process -Id $p.Id -Force
+          Start-Sleep -Seconds 2
+          $p = Start-Process $nodo -ArgumentList 'server\dist\index.js' -PassThru -WindowStyle Hidden -RedirectStandardOutput salida2.log -RedirectStandardError error2.log
+          Start-Sleep -Seconds 20
+          node scripts/probar-windows.mjs despues
+          if ($LASTEXITCODE -ne 0) { throw 'falló tras el corte brusco' }
+          Stop-Process -Id $p.Id -Force
+          exit 0
+
+      - name: Huella SHA-256
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash node-win7-${{ matrix.arch }}.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  node-win7-${{ matrix.arch }}.exe" | Set-Content -Encoding ascii node-win7-${{ matrix.arch }}.exe.sha256
+          Get-Content node-win7-${{ matrix.arch }}.exe.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: node-win7-${{ matrix.arch }}
+          path: |
+            node-win7-${{ matrix.arch }}.exe
+            node-win7-${{ matrix.arch }}.exe.sha256
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: salida, merge-multiple: true }
+      - name: Publicar la versión node18-win7
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la salida
+          gh release delete node18-win7 --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          gh release create node18-win7 salida/* --repo "$GITHUB_REPOSITORY" --latest=false \
+            --title "Node 18.20.2 para Windows 7 (32 y 64 bits)" \
+            --notes "Node.js 18.20.2 oficial + parche de legacy/parches/node18-win7.patch, compilado en GitHub Actions. Lo usa el paquete para Windows viejos."
