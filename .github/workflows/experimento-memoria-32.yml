@@ -21,7 +21,11 @@ jobs:
           Expand-Archive node.zip -DestinationPath C:\n
           npm install --prefix C:\p @electric-sql/pglite@0.6.3 --silent
           Get-ChildItem C:\p\node_modules\@electric-sql\pglite\dist\chunk-*.js | Where-Object { (Select-String -Path $_ -Pattern 'maximum:32768' -Quiet) } | ForEach-Object { $_.Name }
-      - name: Crear base nueva y reabrirla con distintos máximos de memoria
+      - name: Bajar también Node 64 bits
+        run: |
+          Invoke-WebRequest "https://nodejs.org/dist/v18.17.1/node-v18.17.1-win-x64.zip" -OutFile node64.zip
+          Expand-Archive node64.zip -DestinationPath C:\n64
+      - name: Base creada con Node de 64 bits, abierta con Node de 32 bits (sin tocar PGlite)
         run: |
           $js = @'
           const { PGlite } = await import('file:///C:/p/node_modules/@electric-sql/pglite/dist/index.js')
@@ -31,21 +35,20 @@ jobs:
           await bd.waitReady
           await bd.exec('create table if not exists t(x int); insert into t values (1)')
           const r = await bd.query('select count(*)::int as n from t')
-          console.log('   ok:', JSON.stringify(r.rows), (Date.now() - t0) + ' ms, RSS', Math.round(process.memoryUsage().rss / 1048576), 'MB')
+          console.log('   ok:', process.arch, JSON.stringify(r.rows), (Date.now() - t0) + ' ms, RSS', Math.round(process.memoryUsage().rss / 1048576), 'MB')
           await bd.close()
           '@
           Set-Content -Path C:\p\prueba.mjs -Value $js
-          $nodo = "C:\n\node-v18.17.1-win-${{ matrix.arq }}\node.exe"
+          $n86 = "C:\n\node-v18.17.1-win-x86\node.exe"; $n64 = "C:\n64\node-v18.17.1-win-x64\node.exe"
+          Write-Host "=== crear con 64 bits"; & $n64 C:\p\prueba.mjs C:\bdcruzada 2>&1 | Select-Object -First 3
+          Write-Host "=== abrir esa base con 32 bits (PGlite sin tocar)"; & $n86 C:\p\prueba.mjs C:\bdcruzada 2>&1 | Select-Object -First 3
+          Write-Host "=== abrir con 32 bits y las opciones del paquete"; & $n86 --liftoff-only --wasm-lazy-compilation C:\p\prueba.mjs C:\bdcruzada 2>&1 | Select-Object -First 3
+          Write-Host "=== 32 bits, base NUEVA, maximos intermedios"
           $chunks = Get-ChildItem C:\p\node_modules\@electric-sql\pglite\dist\chunk-*.js | Where-Object { (Select-String -Path $_ -Pattern 'maximum:32768' -Quiet) }
-          foreach ($max in 32768, 16384, 8192, 4096) {
+          foreach ($max in 6144, 5120) {
             foreach ($c in $chunks) { $t = Get-Content $c -Raw; $t = $t -replace 'maximum:\d+\}', "maximum:$max}"; Set-Content $c $t -NoNewline }
-            Write-Host "=== maximo $max paginas ($($max*64/1024) MB) - base NUEVA"
-            Remove-Item C:\bd$max -Recurse -Force -ErrorAction SilentlyContinue
-            & $nodo C:\p\prueba.mjs C:\bd$max 2>&1 | Select-Object -First 4
-            Write-Host "--- mismo maximo - base que YA EXISTE"
-            & $nodo C:\p\prueba.mjs C:\bd$max 2>&1 | Select-Object -First 4
+            Write-Host "--- maximo $max paginas ($($max*64/1024) MB), base nueva"
+            Remove-Item C:\bdi$max -Recurse -Force -ErrorAction SilentlyContinue
+            & $n86 C:\p\prueba.mjs C:\bdi$max 2>&1 | Select-Object -First 2
           }
-          Write-Host "=== con las opciones del paquete (--liftoff-only --wasm-lazy-compilation), maximo 4096, base nueva"
-          Remove-Item C:\bdopc -Recurse -Force -ErrorAction SilentlyContinue
-          & $nodo --liftoff-only --wasm-lazy-compilation C:\p\prueba.mjs C:\bdopc 2>&1 | Select-Object -First 4
           exit 0
