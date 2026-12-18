@@ -15,7 +15,7 @@ echo.
 rem 1) Acceso directo en el escritorio
 powershell -NoProfile -Command "$s=New-Object -ComObject WScript.Shell; $l=$s.CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Kiosco.lnk'); $l.TargetPath='wscript.exe'; $l.Arguments='\"%~dp0Abrir Kiosco.vbs\"'; $l.WorkingDirectory='%~dp0'; $l.Description='Abrir el Kiosco'; $l.Save()"
 rem 2) El servidor se prende solo cuando se inicia Windows (sin abrir ventanas)
-powershell -NoProfile -Command "$s=New-Object -ComObject WScript.Shell; $l=$s.CreateShortcut([Environment]::GetFolderPath('Startup')+'\Kiosco (servidor).lnk'); $l.TargetPath='wscript.exe'; $l.Arguments='\"%~dp0Abrir Kiosco.vbs\" solo-servidor'; $l.WorkingDirectory='%~dp0'; $l.WindowStyle=7; $l.Save()"
+powershell -NoProfile -Command "$s=New-Object -ComObject WScript.Shell; $l=$s.CreateShortcut([Environment]::GetFolderPath('Startup')+'\Kiosco (servidor).lnk'); $l.TargetPath='wscript.exe'; $l.Arguments='\"%~dp0Abrir Kiosco.vbs\"'; $l.WorkingDirectory='%~dp0'; $l.WindowStyle=7; $l.Save()"
 echo  Listo. Ahora se abre el Kiosco...
 wscript.exe "%~dp0Abrir Kiosco.vbs"
 echo.

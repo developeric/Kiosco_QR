@@ -17,7 +17,7 @@ l.Save
 
 Set l = sh.CreateShortcut(sh.SpecialFolders("Startup") & "\Kiosco (servidor).lnk")
 l.TargetPath = "wscript.exe"
-l.Arguments = """" & base & "\Abrir Kiosco.vbs"" solo-servidor"
+l.Arguments = """" & base & "\Abrir Kiosco.vbs"""
 l.WorkingDirectory = base
 l.WindowStyle = 7
 l.Save

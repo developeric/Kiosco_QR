@@ -9,7 +9,8 @@ Todo se guarda en la carpeta "datos".
 INSTALAR (una sola vez)
   1. Copiar esta carpeta completa a C:\Kiosco  (no dentro de Descargas ni del Escritorio).
   2. Doble clic en "Instalar.bat". Revisa la PC y, si esta todo bien, crea el icono "Kiosco" en el escritorio
-     y hace que el sistema se prenda solo cuando se inicia Windows.
+     y hace que el sistema se prenda y se abra solo cada vez que se inicia Windows
+     (para no abrirlo a mano). Si se cierra la ventana, se vuelve a abrir con el icono "Kiosco".
   3. El Kiosco se abre en su propia ventana (trae su navegador moderno adentro: no usa el Internet Explorer
      ni el Chrome viejo de la PC).
   4. La primera vez aparece un asistente: nombre del local, dueno, PIN, WhatsApp y logo.

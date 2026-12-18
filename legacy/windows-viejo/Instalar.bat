@@ -15,6 +15,6 @@ echo  Listo. Ahora se abre el Kiosco...
 wscript.exe "%~dp0Abrir Kiosco.vbs"
 echo.
 echo  Se abre desde el icono "Kiosco" del escritorio, en su propia ventana.
-echo  El servidor se prende solo cuando se inicia Windows.
+echo  El Kiosco se prende y se abre solo cada vez que se inicia Windows.
 echo.
 pause

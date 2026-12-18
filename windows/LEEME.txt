@@ -6,7 +6,8 @@ Este sistema funciona 100% en esta PC: no necesita internet. Todo se guarda en l
 INSTALAR (una sola vez)
   1. Copiar esta carpeta completa a C:\Kiosco  (no dentro de Descargas ni del Escritorio).
   2. Doble clic en "Instalar.bat". Crea el icono "Kiosco" en el escritorio y hace que el sistema
-     se prenda solo cuando se inicia Windows.
+     se prenda y se abra solo cada vez que se inicia Windows
+     (para no abrirlo a mano). Si se cierra la ventana, se vuelve a abrir con el icono "Kiosco".
   3. En el navegador (Chrome o Edge): menu de los tres puntos > "Instalar Kiosco" / "Instalar como aplicacion".
      Despues se abre desde su propio icono.
   4. La primera vez aparece un asistente: nombre del local, dueno, PIN, WhatsApp y logo.
