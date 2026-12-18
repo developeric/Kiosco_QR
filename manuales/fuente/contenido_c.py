@@ -180,3 +180,152 @@ def seccion_pasos():
             [34, 66],
         )
     )
+
+
+LINK_VIEJO = "https://github.com/developeric/Kiosco_QR/releases/download/windows-viejo/Kiosco-Windows-Viejo.zip"
+
+
+def consola(texto):
+    return f'<div class="consola">{texto}</div>'
+
+
+def instalacion_windows7():
+    cuerpo = (
+        p("Esta guía sirve para <b>Windows 7</b> (con Service Pack 1), <b>8</b>, <b>8.1</b> y para cualquier PC de <b>32 bits</b>. El paquete trae todo adentro: no hace falta internet en esa PC, ni instalar nada más, ni usar el Internet Explorer.")
+        + tip(
+            "El paquete se probó en Windows de 64 y de 32 bits con las mismas herramientas que lleva. En una PC con Windows 7 de verdad, <b>la primera instalación es la prueba definitiva</b>. Si algo no anda, mandá el archivo <code>C:\\Kiosco\\datos\\kiosco.log</code> a quien te dio el sistema: ahí queda escrito el motivo.",
+            "Antes de empezar",
+        )
+        + "<h2>1 · Lo que necesita la PC</h2>"
+        + tabla(
+            ["Qué", "Mínimo", "Cómo mirarlo"],
+            [
+                ["Windows", "7 con <b>Service Pack 1</b>, 8 u 8.1 (32 o 64 bits)", "Paso 2"],
+                ["Memoria (RAM)", "2 GB recomendado. Con menos de 2 GB anda más lento; con menos de 1,5 GB, muy lento", "Paso 2"],
+                ["Espacio en disco", "<b>3 GB libres</b> (el zip pesa unos 500 MB y descomprimido ocupa unos 1,2 GB)", "Equipo → clic derecho en el disco C: → Propiedades"],
+                ["Procesador", "Cualquiera posterior a 2005 (con SSE3). El navegador del paquete lo necesita", "—"],
+                ["Fecha y hora", "<b>Correctas.</b> Las PCs viejas las pierden cuando se gasta la pila de la placa", "Reloj de la barra de tareas"],
+            ],
+            [18, 54, 28],
+        )
+        + "<h2>2 · Ver qué Windows tiene la PC</h2>"
+        + pasos(
+            [
+                "Tocá <b>Inicio</b>, hacé <b>clic derecho</b> en <b>Equipo</b> y elegí <b>Propiedades</b>.",
+                "Mirá la línea <b>Edición de Windows</b>: tiene que decir <b>Windows 7</b> y, debajo, <b>Service Pack 1</b>.",
+                "Mirá <b>Tipo de sistema</b>: dice <b>32 bits</b> o <b>64 bits</b>. Anotalo (el paquete elige solo la versión correcta, pero sirve saberlo). Ahí también aparece la <b>memoria instalada</b>.",
+            ]
+        )
+        + no(
+            "Si <b>no</b> dice Service Pack 1, el instalador se frena. Hay que instalarlo desde <b>Windows Update</b> (Panel de control). Si en esa PC Windows Update ya no funciona, no se puede instalar el Kiosco ahí: usá otra PC.",
+            "Service Pack 1",
+        )
+        + "<h2>3 · Conseguir el archivo</h2>"
+        + p(f"El archivo se llama <b>Kiosco-Windows-Viejo.zip</b> (unos 500 MB). Se baja de:")
+        + f'<div class="arbol" style="white-space:normal;word-break:break-all">{LINK_VIEJO}</div>'
+        + tip(
+            "<b>Lo más seguro es bajarlo en otra computadora moderna y pasarlo con un pendrive.</b> Los navegadores viejos de Windows 7 suelen no poder abrir las páginas actuales y la descarga puede fallar. Si la PC con Windows 7 baja bien el archivo, también sirve."
+        )
+        + "<h2>4 · Descomprimir en C:\\</h2>"
+        + pasos(
+            [
+                "Copiá el zip al escritorio de la PC (o dejalo en el pendrive).",
+                "<b>Clic derecho</b> sobre <b>Kiosco-Windows-Viejo.zip</b> → <b>Extraer todo…</b>",
+                "En <b>Seleccionar un destino</b>, <b>borrá lo que dice y escribí</b> <code>C:\\</code> (solo eso). Dejá tildado <i>Mostrar archivos extraídos al finalizar</i> y tocá <b>Extraer</b>.",
+                "Esperá: son más de 11.000 archivos y en una PC lenta tarda varios minutos. No lo interrumpas.",
+                "Al terminar tiene que existir la carpeta <code>C:\\Kiosco</code>, con adentro <code>app</code>, <code>node</code>, <code>navegador</code>, <code>Instalar.bat</code> y <code>LEEME.txt</code>.",
+            ]
+        )
+        + ojo(
+            "La carpeta tiene que quedar <b>exactamente</b> en <code>C:\\Kiosco</code>, no dentro de Descargas ni del Escritorio, ni como <code>C:\\Kiosco-Windows-Viejo\\Kiosco</code>. Si quedó mal, <b>movela</b> a <code>C:\\Kiosco</code> antes de instalar. Ahí se guardan después todos los datos del negocio.",
+            "Dónde queda la carpeta",
+        )
+        + "<h2>5 · Instalar</h2>"
+        + pasos(
+            [
+                "Abrí <code>C:\\Kiosco</code> y hacé <b>doble clic en Instalar.bat</b>.",
+                "Se abre una ventana negra que <b>revisa la PC</b> y muestra una lista. Esperá a que termine.",
+                "Si todo está bien, crea el icono <b>Kiosco</b> en el escritorio, hace que el sistema se prenda solo cada vez que arranca Windows, y <b>abre el Kiosco</b>.",
+                "Cuando diga <i>Presione una tecla para continuar</i>, apretá una tecla: se cierra la ventana negra.",
+            ]
+        )
+        + p("Así se ve la revisión cuando está todo en orden (los datos de tu PC van a ser otros):")
+        + consola(
+            "  === Kiosco: instalacion (Windows 7 / 8 / 8.1) ===\n\n"
+            "  Revisando que esta PC pueda correr el Kiosco...\n\n"
+            "  [ OK ] Microsoft Windows 7 Professional - 64 bits\n"
+            "  [ OK ] Se puede guardar datos en C:\\Kiosco\\datos\n"
+            "  [ OK ] Carpeta bien ubicada (C:\\Kiosco)\n"
+            "  [ OK ] Puerto 3000 libre\n"
+            "  [ OK ] Memoria: 4 GB\n"
+            "  [ OK ] Espacio libre en disco: 120 GB\n"
+            "  [ OK ] Fecha y hora de la PC: 18/12/2026 10:30:00 (verificala: tiene que ser la de hoy)\n\n"
+            "  Todo en orden."
+        )
+        + tabla(
+            ["Marca", "Qué significa"],
+            [
+                ["<b>[ OK ]</b>", "Esa parte está bien."],
+                ["<b>[ !! ]</b>", "Aviso: <b>se puede instalar igual</b>, pero conviene mirarlo (por ejemplo poca memoria, o la carpeta fuera de C:\\Kiosco)."],
+                ["<b>[ XX ]</b>", "Problema: <b>la instalación se frena</b>. Resolvé lo que dice y volvé a abrir <b>Instalar.bat</b>."],
+            ],
+            [16, 84],
+        )
+        + "<h3>Si aparece [ XX ]</h3>"
+        + tabla(
+            ["Mensaje", "Qué hacer"],
+            [
+                ["<i>Windows 7 sin el Service Pack 1</i>", "Instalá el Service Pack 1 desde Windows Update y volvé a abrir Instalar.bat."],
+                ["<i>Falta el archivo node\\…\\node.exe</i> o <i>Falta la carpeta app</i>", "El zip se descomprimió mal o quedó incompleto. Borrá <code>C:\\Kiosco</code> y descomprimí de nuevo el zip entero."],
+                ["<i>No se puede escribir en la carpeta…</i>", "Mové la carpeta a <code>C:\\Kiosco</code>, o hacé <b>clic derecho</b> en Instalar.bat → <b>Ejecutar como administrador</b>."],
+                ["<i>Otro programa está usando el puerto 3000</i>", "Cerrá ese programa o reiniciá la PC y probá de nuevo."],
+            ],
+            [38, 62],
+        )
+        + "<h2>6 · El primer arranque</h2>"
+        + pasos(
+            [
+                "Se abre el Kiosco <b>en su propia ventana</b> (trae su navegador adentro; no es Internet Explorer). <b>El primer arranque puede tardar hasta un minuto</b> en una PC lenta: esperá, no lo cierres.",
+                "La primera vez aparece el <b>asistente de bienvenida</b> (nombre del local, dueño y PIN, WhatsApp, logo y categorías). Todo se puede omitir menos el dueño y el PIN. Está explicado en <b>00-Instalacion-y-primer-uso.pdf</b>.",
+                "<b>Anotá el PIN del dueño</b> en un lugar seguro.",
+            ]
+        )
+        + "<h2>7 · Uso de todos los días</h2>"
+        + lista(
+            [
+                "Se abre con el icono <b>Kiosco</b> del escritorio. Si el sistema no estaba prendido, lo prende solo.",
+                "También se prende y se abre solo cada vez que se inicia Windows.",
+                "Si se cierra la ventana por error, se vuelve a abrir con el icono.",
+                "Para apagar el sistema del todo (por ejemplo antes de copiar la carpeta): <code>C:\\Kiosco\\Cerrar Kiosco.bat</code>.",
+                "El sistema guarda <b>una copia de seguridad por hora</b> y al cerrar cada turno, en <code>C:\\Kiosco\\datos\\copias</code>.",
+            ]
+        )
+        + tip(
+            "<b>Muy recomendado:</b> una copia en un pendrive. Creá un archivo de texto <code>copias-extra.txt</code> dentro de <code>C:\\Kiosco</code> con <b>una sola línea</b>: la carpeta del pendrive, por ejemplo <code>E:\\CopiasKiosco</code>. Después ejecutá <b>Cerrar Kiosco.bat</b> y abrí de nuevo el Kiosco. Si el pendrive no está enchufado, el sistema sigue funcionando.",
+            "Copias en un pendrive",
+        )
+        + "<h2>Si algo no anda</h2>"
+        + tabla(
+            ["Qué pasa", "Qué hacer"],
+            [
+                ["Tarda mucho en abrir", "En una PC lenta el primer arranque puede tardar un minuto. Con menos de 2 GB de memoria, cerrá los otros programas."],
+                ["La ventana queda en blanco o no abre", "Esperá un minuto. Si sigue igual, abrí <code>C:\\Kiosco\\datos\\kiosco.log</code> con el Bloc de notas: ahí queda escrito el motivo."],
+                ["El antivirus lo bloquea o lo borra", "Agregá la carpeta <code>C:\\Kiosco</code> a las <b>excepciones</b> del antivirus y descomprimí de nuevo si faltan archivos."],
+                ["Las ventas salen con fechas equivocadas", "La fecha y hora de la PC están mal. Corregilas en el reloj de Windows (y cambiá la pila de la placa si se vuelve a desajustar)."],
+                ["Dice <i>El kiosco ya está abierto</i>", "Ya hay uno funcionando: abrí el icono <b>Kiosco</b>, o ejecutá <b>Cerrar Kiosco.bat</b> y abrilo de nuevo."],
+                ["Se olvidó el PIN del dueño", "Pedí ayuda a quien instaló el sistema."],
+                ["Hay que pasar el Kiosco a otra PC", "Descargá una copia en <b>Ajustes → Copia de seguridad</b>, instalá en la PC nueva <b>sin abrirlo</b> y arrastrá la copia encima de <b>Restaurar copia.bat</b>."],
+            ],
+            [34, 66],
+        )
+        + "<h2>Actualizar a una versión nueva</h2>"
+        + pasos(
+            [
+                "Ejecutá <b>Cerrar Kiosco.bat</b>.",
+                "Bajá el zip nuevo y descomprimilo <b>en otra carpeta</b> (por ejemplo, en el escritorio).",
+                "Copiá las carpetas <code>app</code>, <code>node</code> y <code>navegador</code> del zip nuevo a <code>C:\\Kiosco</code>, reemplazando las que hay.",
+                "<b>No toques la carpeta <code>datos</code></b>: ahí está todo el negocio. Abrí el Kiosco con el icono.",
+            ]
+        )
+    )
+    return seccion("instalacion-windows-7", "Instalar el Kiosco en Windows 7", cuerpo, primera=True)

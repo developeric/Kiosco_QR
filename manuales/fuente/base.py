@@ -52,6 +52,7 @@ tr { break-inside: avoid; }
 .indice li { margin-bottom: 1mm; }
 .indice .doc { font-weight: 700; color: #1d4ed8; margin-top: 3mm; break-after: avoid; list-style: none; margin-left: -6mm; }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.consola { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.6pt; background: #111827; color: #e5e7eb; border-radius: 2mm; padding: 3mm 4.5mm; white-space: pre; margin: 2.5mm 0 4mm; line-height: 1.5; break-inside: avoid; }
 .arbol { font-family: 'DejaVu Sans Mono', monospace; font-size: 9pt; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 2mm; padding: 2.5mm 4mm; white-space: pre; margin: 2.5mm 0 4mm; line-height: 1.45; break-inside: avoid; }
 .hoja p { margin-bottom: 1.6mm; }
 """
