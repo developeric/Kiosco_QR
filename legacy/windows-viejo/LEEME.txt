@@ -1,0 +1,45 @@
+KIOSCO PARA WINDOWS VIEJOS (7, 8 y 8.1) - SIN INTERNET
+=====================================================
+
+Este paquete es para PCs con Windows 7 (con Service Pack 1), 8 u 8.1, de 32 o de 64 bits.
+Trae todo adentro: no hay que instalar nada mas ni tener internet. Si la PC tiene Windows 10 u 11,
+usar mejor el paquete normal (Kiosco-Windows.zip).
+Todo se guarda en la carpeta "datos".
+
+INSTALAR (una sola vez)
+  1. Copiar esta carpeta completa a C:\Kiosco  (no dentro de Descargas ni del Escritorio).
+  2. Doble clic en "Instalar.bat". Revisa la PC y, si esta todo bien, crea el icono "Kiosco" en el escritorio
+     y hace que el sistema se prenda solo cuando se inicia Windows.
+  3. El Kiosco se abre en su propia ventana (trae su navegador moderno adentro: no usa el Internet Explorer
+     ni el Chrome viejo de la PC).
+  4. La primera vez aparece un asistente: nombre del local, dueno, PIN, WhatsApp y logo.
+
+USO DIARIO
+  - Abrir el icono "Kiosco". Si el sistema no estaba prendido, lo prende solo.
+  - Cada HORA (y al cerrar cada turno) el sistema guarda una copia de seguridad solo, en  C:\Kiosco\datos\copias
+    Ahi hay dos carpetas: "ultima" y "anteultima". Si no cambio nada desde la anterior, no hace otra.
+  - En Ajustes > Copia de seguridad se ve cuando se hizo cada una, y hay un boton "Hacer copia ahora".
+
+COPIAS EN UN PENDRIVE (muy recomendado)
+  Crear un archivo de texto llamado "copias-extra.txt" (en esta carpeta) con una sola linea: la carpeta del
+  pendrive. Ejemplo:   E:\CopiasKiosco
+  Despues, "Cerrar Kiosco.bat" y volver a abrir el Kiosco. Si el pendrive no esta, sigue funcionando.
+
+SI SE ROMPE O SE CAMBIA LA PC
+  1. Instalar el Kiosco en la PC nueva (pasos de arriba) SIN abrirlo todavia por primera vez.
+  2. Arrastrar el archivo de copia mas nuevo (kiosco-copia-....json.gz, dentro de "ultima") encima de "Restaurar copia.bat".
+  3. Abrir el Kiosco.
+
+SI LA PC ES MUY VIEJA - COSAS QUE PUEDEN PASAR
+  - La fecha y hora de la PC tienen que ser las correctas (las PCs viejas pierden la hora cuando se les gasta la pila).
+  - El navegador que viene en el paquete necesita una PC con procesador "SSE3" (cualquiera posterior a 2005).
+  - Si hay antivirus que lo bloquea: agregar la carpeta C:\Kiosco a las excepciones.
+  - Con poca memoria (menos de 2 GB) anda mas lento: cerrar otros programas.
+  - El primer arranque puede tardar un minuto en una PC lenta.
+
+ACTUALIZAR
+  1. "Cerrar Kiosco.bat".  2. Reemplazar las carpetas "app", "node" y "navegador" por las de la version nueva. NO tocar "datos".
+
+PROBLEMAS
+  - Mirar datos\kiosco.log (ahi queda escrito el motivo).
+  - "El kiosco ya esta abierto": ya hay uno funcionando. Abrir el icono o usar "Cerrar Kiosco.bat".
