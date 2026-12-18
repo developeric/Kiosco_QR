@@ -12,6 +12,7 @@ import Mensaje from '../../components/Mensaje'
 import Modal from '../../components/Modal'
 import { boton } from '../../components/botones'
 import { formatearPesos } from '../../utils/dinero'
+import { esCategoriaPorPeso } from '../../utils/categoriasIniciales'
 import type { Categoria, Producto } from '../../types'
 
 interface Props {
@@ -61,6 +62,21 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
     if (e.key === 'Enter') {
       e.preventDefault()
       nombreRef.current?.focus()
+    }
+  }
+
+  // En un producto nuevo, elegir una categoría "A granel" ya tilda "Precio por kilo" (se puede destildar)
+  // Si "por kilo" lo tildó la categoría y después se cambia a otra, se destilda solo (si lo tocó la persona, se respeta).
+  const kiloPorCategoria = useRef(false)
+  const elegirCategoria = (valor: string) => {
+    setCategoriaId(valor)
+    if (producto) return
+    if (esCategoriaPorPeso(categorias.find((c) => String(c.id) === valor)?.nombre)) {
+      setPorKilo(true)
+      kiloPorCategoria.current = true
+    } else if (kiloPorCategoria.current) {
+      setPorKilo(false)
+      kiloPorCategoria.current = false
     }
   }
 
@@ -168,7 +184,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
           <label htmlFor="categoria" className={ETIQUETA}>
             Categoría
           </label>
-          <select id="categoria" value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)} className={CAMPO}>
+          <select id="categoria" value={categoriaId} onChange={(e) => elegirCategoria(e.target.value)} className={CAMPO}>
             <option value="">Sin categoría</option>
             {categorias.map((c) => (
               <option key={c.id} value={c.id}>
@@ -217,6 +233,7 @@ export default function ProductoFormModal({ producto, codigoInicial = '', catego
               checked={porKilo}
               onChange={(e) => {
                 setPorKilo(e.target.checked)
+                kiloPorCategoria.current = false // ya lo decidió la persona
                 if (e.target.checked) setRetornable(false)
               }}
               className="h-5 w-5 accent-blue-600"

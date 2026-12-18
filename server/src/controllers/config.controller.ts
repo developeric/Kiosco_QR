@@ -54,6 +54,16 @@ export function validarWhatsapp(entrada: unknown): string | null {
   return whatsapp
 }
 
+export async function pendientes(_req: Request, res: Response) {
+  res.json({ pendientes: await configService.obtenerPendientes() })
+}
+
+export async function descartarPendiente(req: Request, res: Response) {
+  if (!configService.esPasoOmitible(req.body.clave)) throw new ErrorHttp(400, 'Ese paso no existe')
+  await configService.descartarPendiente(req.body.clave)
+  res.json({ pendientes: await configService.obtenerPendientes() })
+}
+
 export async function guardar(req: Request, res: Response) {
   const nombre = validarNombreKiosco(req.body.nombre)
   const logo = validarLogo(req.body.logo)

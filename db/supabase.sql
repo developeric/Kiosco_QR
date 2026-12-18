@@ -373,6 +373,7 @@ CREATE TABLE IF NOT EXISTS configuracion (
   nombre         VARCHAR(40) NOT NULL DEFAULT 'Mi kiosco',
   logo           TEXT,
   whatsapp       VARCHAR(20),                       -- a dónde se manda el resumen del día (solo dígitos, con código de país)
+  pendientes     VARCHAR(100) NOT NULL DEFAULT '',  -- pasos del asistente de primer uso que se omitieron (separados por coma)
   actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 INSERT INTO configuracion (id) VALUES (1) ON CONFLICT DO NOTHING;

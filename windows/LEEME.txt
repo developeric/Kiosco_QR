@@ -10,7 +10,9 @@ INSTALAR (una sola vez)
      (para no abrirlo a mano). Si se cierra la ventana, se vuelve a abrir con el icono "Kiosco".
   3. En el navegador (Chrome o Edge): menu de los tres puntos > "Instalar Kiosco" / "Instalar como aplicacion".
      Despues se abre desde su propio icono.
-  4. La primera vez aparece un asistente: nombre del local, dueno, PIN, WhatsApp y logo.
+  4. La primera vez aparece un asistente: nombre del local, dueno, PIN, WhatsApp, logo y categorias.
+     Todo se puede omitir (boton "Omitir", arriba a la derecha) menos el dueno y el PIN; lo omitido
+     queda marcado con un tilde rojo hasta completarlo.
 
 USO DIARIO
   - Abrir el icono "Kiosco". Si el sistema no estaba prendido, lo prende solo.

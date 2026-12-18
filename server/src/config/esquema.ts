@@ -18,6 +18,7 @@ export function asegurarEsquema() {
     await db.query('SELECT pg_advisory_xact_lock(7001)')
     await db.query(`
       ALTER TABLE IF EXISTS configuracion ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(20);
+      ALTER TABLE IF EXISTS configuracion ADD COLUMN IF NOT EXISTS pendientes VARCHAR(100) NOT NULL DEFAULT '';
       ALTER TABLE ventas ADD COLUMN IF NOT EXISTS uuid_cliente UUID;
       ALTER TABLE ventas ADD COLUMN IF NOT EXISTS cargada_offline BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE productos ADD COLUMN IF NOT EXISTS retornable BOOLEAN NOT NULL DEFAULT FALSE;

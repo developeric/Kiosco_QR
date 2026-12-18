@@ -17,8 +17,10 @@ import { NavLink } from "react-router-dom";
 import { useCierreTurno } from "../features/turnos/useCierreTurno";
 import { PESTANAS } from "../features/panel/BarraInferior";
 import { useConfigKiosco } from "../hooks/useConfigKiosco";
+import { usePendientes } from "../hooks/usePendientes";
 import { useSidebar } from "../hooks/useSidebar";
 import LogoKiosco from "./LogoKiosco";
+import PuntoRojo from "./PuntoRojo";
 
 interface Props {
   esDueno: boolean;
@@ -43,6 +45,10 @@ export default function BarraLateral({
   const { nombre: nombreKiosco } = useConfigKiosco();
   const { abierto, alternar } = useSidebar();
   const cierre = useCierreTurno(onTurnoCerrado);
+  // Tilde rojo en lo que el dueño dejó para después en el asistente de primer uso
+  const pendientes = usePendientes(esDueno);
+  const faltaEnAjustes = pendientes.some((k) => k !== "categorias");
+  const faltaEnInventario = pendientes.includes("categorias");
 
   // Las pantallas dejan lugar a la izquierda mientras el menú está abierto (ver index.css)
   useEffect(() => {
@@ -53,10 +59,13 @@ export default function BarraLateral({
     document.body.classList.toggle("sidebar-abierto", abierto);
   }, [abierto]);
 
-  const enlace = (a: string, texto: string, icono: ReactNode, fin = false) => (
+  const enlace = (a: string, texto: string, icono: ReactNode, fin = false, pendiente = false) => (
     <li key={a}>
       <NavLink to={a} end={fin} className={clase}>
-        <span className="text-lg">{icono}</span>
+        <span className="relative text-lg">
+          {icono}
+          {pendiente && <PuntoRojo />}
+        </span>
         {texto}
       </NavLink>
     </li>
@@ -91,9 +100,9 @@ export default function BarraLateral({
         <nav className="flex-1 overflow-y-auto px-3">
           <ul className="space-y-1">
             {enlace("/caja", "Vender", <LuShoppingCart />)}
-            {esDueno && enlace("/inventario", "Inventario", <LuBoxes />)}
+            {esDueno && enlace("/inventario", "Inventario", <LuBoxes />, false, faltaEnInventario)}
             {enlace("/fiados", "Fiados", <LuNotebookPen />)}
-            {esDueno && enlace("/administracion", "Ajustes", <LuSettings />)}
+            {esDueno && enlace("/administracion", "Ajustes", <LuSettings />, false, faltaEnAjustes)}
             {tieneTurno && (
               <li>
                 <button

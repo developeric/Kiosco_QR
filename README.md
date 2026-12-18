@@ -55,7 +55,7 @@ No hace falta Node, Git ni internet en la PC: el zip trae todo. Pasos:
 1. Descargar el zip. Clic derecho sobre el archivo → **Propiedades → Desbloquear** → Aceptar (evita avisos de Windows).
 2. Descomprimirlo en `C:\` (queda la carpeta `C:\Kiosco`).
 3. Doble clic en `Instalar.bat`. Después se abre desde el icono **Kiosco** del escritorio.
-4. La primera vez aparece un asistente para cargar el nombre del local, el dueño, el PIN, el WhatsApp y el logo.
+4. La primera vez aparece un asistente para cargar el nombre del local, el dueño, el PIN, el WhatsApp, el logo y las categorías (con unas de ejemplo). Todo se puede omitir menos el dueño y el PIN; lo omitido queda marcado con un tilde rojo hasta completarlo.
 
 Requiere Windows 10 u 11 de 64 bits. Más detalles en el `LEEME.txt` que viene dentro del zip.
 

@@ -3,14 +3,17 @@ import { useEffect, useRef, useState } from 'react'
 import { LuImagePlus, LuSave, LuTrash2 } from 'react-icons/lu'
 import * as configApi from '../../api/config.api'
 import Mensaje from '../../components/Mensaje'
+import TildeRojo from '../../components/TildeRojo'
 import { boton } from '../../components/botones'
 import { aplicarConfig, useConfigKiosco } from '../../hooks/useConfigKiosco'
+import { refrescarPendientes, usePendientes } from '../../hooks/usePendientes'
 import { recordarWhatsapp } from '../../hooks/useWhatsapp'
 import { fotoACuadradoPng } from '../../utils/imagen'
 import { numeroParaMostrar } from '../../utils/whatsapp'
 
 export default function SeccionKiosco() {
   const guardado = useConfigKiosco()
+  const pendientes = usePendientes(true)
   const [nombre, setNombre] = useState(guardado.nombre)
   const [logo, setLogo] = useState<string | null>(guardado.logo)
   const [whatsapp, setWhatsapp] = useState('')
@@ -54,6 +57,7 @@ export default function SeccionKiosco() {
         setWhatsapp(numeroParaMostrar(guardadoAhora.whatsapp))
       }
       setOk('Listo: los cambios ya se ven en toda la app')
+      void refrescarPendientes() // si completó algo que había dejado para después, se le saca el tilde rojo
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -66,7 +70,7 @@ export default function SeccionKiosco() {
       <p className="text-sm text-texto-suave">Cómo se llama tu kiosco y a qué WhatsApp querés recibir el resumen. El nombre aparece al entrar, en el menú y en la app instalada en el celular.</p>
 
       <label className="block">
-        <span className="mb-1 block text-sm font-semibold">Nombre del kiosco</span>
+        <span className="mb-1 flex items-center gap-2 text-sm font-semibold">Nombre del kiosco {pendientes.includes('local') && <TildeRojo />}</span>
         <input
           value={nombre}
           onChange={(e) => (setNombre(e.target.value), setOk(''))}
@@ -77,7 +81,7 @@ export default function SeccionKiosco() {
       </label>
 
       <label className="block">
-        <span className="mb-1 block text-sm font-semibold">WhatsApp para el resumen del día</span>
+        <span className="mb-1 flex items-center gap-2 text-sm font-semibold">WhatsApp para el resumen del día {pendientes.includes('whatsapp') && <TildeRojo />}</span>
         <input
           type="tel"
           inputMode="tel"
@@ -93,7 +97,7 @@ export default function SeccionKiosco() {
       </label>
 
       <div>
-        <span className="mb-1 block text-sm font-semibold">Logo</span>
+        <span className="mb-1 flex items-center gap-2 text-sm font-semibold">Logo {pendientes.includes('logo') && <TildeRojo />}</span>
         <div className="flex items-center gap-4">
           {/* Vista previa: así se va a ver (redondo). Sin foto, se usa el dibujo de la app. */}
           <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-superficie-alt ring-2 ring-borde">

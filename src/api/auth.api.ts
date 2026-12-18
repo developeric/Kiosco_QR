@@ -7,14 +7,17 @@ type Sesion = { token: string; usuario: Usuario }
 export const estado = () => pedir<{ necesitaDueno: boolean }>('/auth/estado')
 
 export interface DatosKiosco {
-  nombre: string
+  nombre: string // vacío si se omitió el paso (queda "Mi kiosco")
   logo: string | null
   whatsapp: string
 }
 
-// "kiosco" (opcional): los datos del local que carga el asistente de primer uso
-export const crearDueno = (nombre: string, pin: string, kiosco?: DatosKiosco) =>
-  pedir<Sesion>('/auth/crear-dueno', { method: 'POST', body: { nombre, pin, kiosco } })
+// Lo que se puede dejar para después en el asistente de primer uso
+export type PasoPendiente = 'local' | 'whatsapp' | 'logo' | 'categorias'
+
+// "kiosco", "categorias" y "omitidos" (opcionales): lo que carga el asistente de primer uso
+export const crearDueno = (nombre: string, pin: string, kiosco?: DatosKiosco, categorias?: string[], omitidos?: PasoPendiente[]) =>
+  pedir<Sesion>('/auth/crear-dueno', { method: 'POST', body: { nombre, pin, kiosco, categorias, omitidos } })
 
 export const listarUsuarios = () => pedir<Usuario[]>('/auth/usuarios')
 

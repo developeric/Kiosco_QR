@@ -1,19 +1,31 @@
 // Primera vez que se abre la app: un asistente corto que deja el kiosco listo (nombre del local, dueño, PIN,
-// WhatsApp y logo). Aparece UNA sola vez: después el servidor no deja crear otro dueño.
+// WhatsApp, logo y categorías). Aparece UNA sola vez: después el servidor no deja crear otro dueño.
+// El dueño y el PIN son obligatorios (sin ellos nadie puede entrar). Los demás pasos se pueden OMITIR con el botón de
+// arriba a la derecha: quedan pendientes y la app avisa con un tilde rojo hasta que se completen.
 import { useRef, useState } from 'react'
-import { LuArrowLeft, LuArrowRight, LuCheck, LuImagePlus, LuTrash2 } from 'react-icons/lu'
+import { LuArrowLeft, LuArrowRight, LuCheck, LuImagePlus, LuSkipForward, LuTrash2 } from 'react-icons/lu'
 import * as authApi from '../../api/auth.api'
+import type { PasoPendiente } from '../../api/auth.api'
 import { guardarSesion } from '../../api/sesion'
 import InputPin from '../../components/InputPin'
 import LogoKiosco from '../../components/LogoKiosco'
 import Mensaje from '../../components/Mensaje'
 import { boton } from '../../components/botones'
 import { aplicarConfig } from '../../hooks/useConfigKiosco'
+import { CATEGORIAS_INICIALES, NOMBRES_INICIALES } from '../../utils/categoriasIniciales'
 import { fotoACuadradoPng } from '../../utils/imagen'
 import type { Usuario } from '../../types'
 
 const CAMPO = 'w-full rounded-lg border-2 border-blue-400 bg-superficie p-3 outline-none placeholder:text-texto-tenue focus:border-blue-600'
-const PASOS = ['Tu local', 'Dueño', 'PIN', 'WhatsApp', 'Logo']
+const PASOS = ['Tu local', 'Dueño', 'PIN', 'WhatsApp', 'Logo', 'Categorías']
+// Qué se guarda como "pendiente" si el paso queda sin completar (el dueño y el PIN no se pueden omitir)
+const CLAVE_PASO: (PasoPendiente | null)[] = ['local', null, null, 'whatsapp', 'logo', 'categorias']
+const ETIQUETA_PENDIENTE: Record<PasoPendiente, string> = {
+  local: 'el nombre del local',
+  whatsapp: 'el WhatsApp',
+  logo: 'el logo',
+  categorias: 'las categorías',
+}
 
 export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) => void }) {
   const [paso, setPaso] = useState(0)
@@ -23,14 +35,26 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
   const [pin2, setPin2] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [logo, setLogo] = useState<string | null>(null)
+  const [categorias, setCategorias] = useState<string[]>(NOMBRES_INICIALES) // todas tildadas para empezar
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const ultimo = paso === PASOS.length - 1
+  const omitible = CLAVE_PASO[paso] !== null
+
+  // Lo que quedaría sin hacer con lo que hay cargado hasta ahora
+  const pendientes = (cats = categorias): PasoPendiente[] => {
+    const lista: PasoPendiente[] = []
+    if (!local.trim()) lista.push('local')
+    if (!whatsapp.trim()) lista.push('whatsapp')
+    if (!logo) lista.push('logo')
+    if (cats.length === 0) lista.push('categorias')
+    return lista
+  }
 
   // Devuelve el mensaje si el paso actual no está bien completado
   const revisar = (): string => {
-    if (paso === 0 && local.trim().length < 2) return 'Escribí el nombre del local (al menos 2 letras)'
+    if (paso === 0 && local.trim().length < 2) return 'Escribí el nombre del local (al menos 2 letras) o tocá Omitir'
     if (paso === 1 && nombre.trim().length < 2) return 'Escribí tu nombre (al menos 2 letras)'
     if (paso === 2) {
       if (pin.length < 4) return 'El PIN tiene que tener de 4 a 6 números'
@@ -51,12 +75,12 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
     }
   }
 
-  const crear = async () => {
+  const crear = async (cats = categorias) => {
     setGuardando(true)
     try {
-      const { token, usuario } = await authApi.crearDueno(nombre.trim(), pin, { nombre: local.trim(), logo, whatsapp: whatsapp.trim() })
+      const { token, usuario } = await authApi.crearDueno(nombre.trim(), pin, { nombre: local.trim(), logo, whatsapp: whatsapp.trim() }, cats, pendientes(cats))
       guardarSesion(token, usuario)
-      aplicarConfig({ nombre: local.trim(), logo })
+      aplicarConfig({ nombre: local.trim() || 'Mi kiosco', logo })
       onCreado(usuario)
     } catch (err) {
       const mensaje = (err as Error).message
@@ -65,6 +89,17 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
       if (/WhatsApp/.test(mensaje)) setPaso(3)
       setGuardando(false)
     }
+  }
+
+  // "Omitir": borra lo que hubiera en este paso, lo deja pendiente y sigue
+  const omitir = () => {
+    setError('')
+    if (paso === 0) setLocal('')
+    if (paso === 3) setWhatsapp('')
+    if (paso === 4) setLogo(null)
+    if (paso === 5) setCategorias([])
+    if (ultimo) void crear([])
+    else setPaso(paso + 1)
   }
 
   const siguiente = (e: React.FormEvent) => {
@@ -85,11 +120,23 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <form onSubmit={siguiente} className="relative grid w-full max-w-sm gap-4 rounded-xl bg-superficie p-6 shadow" autoComplete="off">
+        {/* Omitir: arriba a la derecha. Deja el paso para después (queda un tilde rojo hasta completarlo) */}
+        {omitible && (
+          <button
+            type="button"
+            onClick={omitir}
+            disabled={guardando}
+            title="Dejar este paso para después"
+            className="absolute top-3 right-3 flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-texto-suave hover:bg-superficie-hover disabled:opacity-50"
+          >
+            Omitir <LuSkipForward />
+          </button>
+        )}
         <div className="flex flex-col items-center gap-2 text-center">
           {/* El logo del último paso se ve acá apenas se elige */}
           {logo ? <img src={logo} alt="" className="size-14 rounded-full object-cover ring-2 ring-borde" /> : <LogoKiosco className="size-14" />}
           <h1 className="text-xl font-bold">{local.trim() || 'Bienvenido'}</h1>
-          <p className="text-sm text-texto-suave">Vamos a dejar todo listo. Son 5 pasos cortos.</p>
+          <p className="text-sm text-texto-suave">Vamos a dejar todo listo. Son 6 pasos cortos.</p>
         </div>
 
         {/* Avance: una barrita por paso */}
@@ -110,7 +157,7 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
               ¿Cómo se llama tu local?
             </label>
             <input id="local" autoFocus value={local} onChange={(e) => setLocal(e.target.value)} maxLength={40} className={CAMPO} placeholder="Ej: Kiosco Don Pepe" />
-            <p className="mt-1 text-xs text-texto-tenue">Aparece al entrar, en el menú y en la app instalada en el celular.</p>
+            <p className="mt-1 text-xs text-texto-tenue">Aparece al entrar, en el menú y en la app instalada en el celular. Si lo omitís, se llama &quot;Mi kiosco&quot; hasta que lo cambies en Ajustes.</p>
           </div>
         )}
 
@@ -158,7 +205,7 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
               className={CAMPO}
               placeholder="Ej: 11 2345 6789"
             />
-            <p className="mt-1 text-xs text-texto-tenue">Con el código de área, sin 0 ni 15. Al cerrar el turno aparece un botón que abre WhatsApp con el resumen ya escrito. Podés dejarlo vacío y cargarlo después en Ajustes.</p>
+            <p className="mt-1 text-xs text-texto-tenue">Con el código de área, sin 0 ni 15. Al cerrar el turno aparece un botón que abre WhatsApp con el resumen ya escrito. Si lo omitís, lo cargás después en Ajustes.</p>
           </div>
         )}
 
@@ -181,7 +228,53 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
               </div>
               <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" onChange={elegirFoto} className="hidden" />
             </div>
-            <p className="mt-2 text-xs text-texto-tenue">Una imagen PNG o JPG; se recorta al centro y se muestra en círculo. Si no tenés, seguí sin logo y lo cargás después en Ajustes.</p>
+            <p className="mt-2 text-xs text-texto-tenue">Una imagen PNG o JPG; se recorta al centro y se muestra en círculo. Si no tenés, omitilo y lo cargás después en Ajustes.</p>
+          </div>
+        )}
+
+        {paso === 5 && (
+          <div>
+            <span className="mb-1 block text-sm font-semibold">Categorías de tu kiosco</span>
+            <p className="mb-2 text-xs text-texto-tenue">
+              Ordenan tu inventario y sirven para subir precios de una categoría entera. Te dejamos unas de ejemplo: tildá las que quieras y después las podés cambiar, borrar o sumar otras desde Inventario.
+            </p>
+            <ul className="grid max-h-64 gap-1 overflow-y-auto pr-1">
+              {CATEGORIAS_INICIALES.map((c) => {
+                const marcada = categorias.includes(c.nombre)
+                return (
+                  <li key={c.nombre}>
+                    <label className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-2 ${marcada ? 'border-blue-400 bg-blue-50 dark:bg-blue-950/30' : 'border-borde'}`}>
+                      <input
+                        type="checkbox"
+                        checked={marcada}
+                        onChange={() => setCategorias(marcada ? categorias.filter((n) => n !== c.nombre) : [...categorias, c.nombre])}
+                        className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
+                      />
+                      <span className="min-w-0 text-sm">
+                        <span className="font-medium">{c.nombre}</span>
+                        <span className="block text-xs text-texto-tenue">{c.detalle}</span>
+                        {c.especial === 'retornable' && <span className="mt-0.5 block text-xs font-medium text-blue-700 dark:text-blue-300">Sus productos pueden ser retornables: se cobra el envase si el cliente no trae el suyo.</span>}
+                        {c.especial === 'peso' && <span className="mt-0.5 block text-xs font-medium text-blue-700 dark:text-blue-300">Para lo que se vende por kilo: al vender escribís los kilos y el precio se calcula solo.</span>}
+                      </span>
+                    </label>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
+
+        {/* En el último paso: lo que va a quedar pendiente, con tilde rojo */}
+        {ultimo && pendientes().length > 0 && (
+          <div className="rounded-lg bg-red-50 p-3 text-xs text-red-800 dark:bg-red-950/30 dark:text-red-200">
+            <p className="mb-1 font-semibold">Te va a quedar pendiente (lo completás después):</p>
+            <ul className="grid gap-0.5">
+              {pendientes().map((k) => (
+                <li key={k} className="flex items-center gap-1.5">
+                  <span className="grid size-4 shrink-0 place-items-center rounded-full bg-red-600 text-white"><LuCheck className="size-3" /></span> {ETIQUETA_PENDIENTE[k]}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -191,7 +284,7 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
           <button type="submit" disabled={guardando} className={ultimo ? boton.exito : boton.primario}>
             {ultimo ? (
               <>
-                <LuCheck /> {guardando ? 'Creando…' : logo ? 'Terminar y entrar' : 'Terminar sin logo y entrar'}
+                <LuCheck /> {guardando ? 'Creando…' : 'Terminar y entrar'}
               </>
             ) : (
               <>
@@ -199,12 +292,6 @@ export default function CrearDueno({ onCreado }: { onCreado: (usuario: Usuario) 
               </>
             )}
           </button>
-          {/* WhatsApp es opcional: se puede saltear sin escribir nada */}
-          {paso === 3 && !whatsapp.trim() && (
-            <button type="button" onClick={() => setPaso(4)} className="text-sm text-texto-suave underline">
-              Ahora no
-            </button>
-          )}
           {paso > 0 && (
             <button type="button" onClick={volver} disabled={guardando} className="flex items-center justify-center gap-1 text-sm text-texto-suave">
               <LuArrowLeft /> Atrás

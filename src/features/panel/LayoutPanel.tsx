@@ -7,6 +7,7 @@ import * as api from '../../api/panel.api'
 import SelectorSemana from '../../components/SelectorSemana'
 import { useDatos } from '../../hooks/useDatos'
 import { rangoInicial, type Rango } from '../../utils/fechas'
+import AvisoPendientes from './AvisoPendientes'
 import BarraInferior from './BarraInferior'
 import EstadoKiosco from './EstadoKiosco'
 
@@ -81,6 +82,7 @@ export default function LayoutPanel({ onVolver }: { onVolver?: () => void }) {
         </header>
 
         <main className="px-4 lg:px-0">
+          <AvisoPendientes activo={pathname === '/panel'} />
           <Outlet context={{ rango, version }} />
         </main>
       </div>

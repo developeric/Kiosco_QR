@@ -18,6 +18,8 @@ function asegurarTabla() {
     )
     // El número de WhatsApp al que se manda el resumen del día (solo dígitos, con código de país: 5491123456789)
     await pool.query(`ALTER TABLE configuracion ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(20)`)
+    // Pasos del asistente de primer uso que se omitieron y siguen sin hacerse (claves separadas por coma)
+    await pool.query(`ALTER TABLE configuracion ADD COLUMN IF NOT EXISTS pendientes VARCHAR(100) NOT NULL DEFAULT ''`)
     await pool.query(`INSERT INTO configuracion (id) VALUES (1) ON CONFLICT DO NOTHING`)
   })().catch((e) => {
     tablaLista = null // si falló, que se reintente en el próximo pedido
@@ -50,4 +52,46 @@ export async function guardarConfig(usuarioId: number, nombre: string, logo: str
   }
   await registrarAuditoria({ usuarioId, accion: 'config_actualizada', entidad: 'configuracion', entidadId: 1, detalle: { nombre, conLogo: logo !== null, conWhatsapp: whatsapp ? true : whatsapp === null ? false : undefined } })
   return obtenerConfig()
+}
+
+// ----- Pasos del asistente de primer uso que se omitieron -----
+export const PASOS_OMITIBLES = ['local', 'whatsapp', 'logo', 'categorias'] as const
+export type PasoOmitible = (typeof PASOS_OMITIBLES)[number]
+
+export function esPasoOmitible(x: unknown): x is PasoOmitible {
+  return typeof x === 'string' && (PASOS_OMITIBLES as readonly string[]).includes(x)
+}
+
+async function guardarPendientes(lista: PasoOmitible[]) {
+  await pool.query(`UPDATE configuracion SET pendientes = $1 WHERE id = 1`, [lista.join(',')])
+}
+
+// Lo que el asistente dejó para después (se llama una sola vez, al crear el dueño)
+export async function marcarPendientes(lista: PasoOmitible[]) {
+  await asegurarTabla()
+  await guardarPendientes([...new Set(lista)])
+}
+
+// Los pasos omitidos que SIGUEN sin hacerse. Cada uno se da por hecho solo cuando el dato ya existe,
+// así no hace falta avisar nada al completarlo desde Ajustes o Inventario.
+export async function obtenerPendientes(): Promise<PasoOmitible[]> {
+  await asegurarTabla()
+  const { rows } = await pool.query(`SELECT nombre, logo, whatsapp, pendientes, (SELECT COUNT(*) FROM categorias) AS categorias FROM configuracion WHERE id = 1`)
+  const fila = rows[0]
+  const guardados = String(fila.pendientes ?? '').split(',').filter(esPasoOmitible)
+  const resuelto: Record<PasoOmitible, boolean> = {
+    local: fila.nombre !== NOMBRE_POR_DEFECTO,
+    whatsapp: fila.whatsapp !== null,
+    logo: fila.logo !== null,
+    categorias: Number(fila.categorias) > 0,
+  }
+  const siguen = guardados.filter((p) => !resuelto[p])
+  if (siguen.length !== guardados.length) await guardarPendientes(siguen) // limpia los que ya se hicieron
+  return siguen
+}
+
+// "Ya no quiero hacerlo": deja de avisar de ese paso
+export async function descartarPendiente(clave: PasoOmitible) {
+  const actuales = await obtenerPendientes()
+  await guardarPendientes(actuales.filter((p) => p !== clave))
 }
